@@ -1,0 +1,8 @@
+{
+  "id": "workflow-case-001",
+  "mode": "workflow",
+  "title": "Basic Blender animation setup",
+  "step_count": 12,
+  "ignored_features": ["advanced rigging", "custom shader nodes", "physics simulation", "render optimization"],
+  "highlight_target": {"x": 760, "y": 180, "width": 260, "height": 120}
+}

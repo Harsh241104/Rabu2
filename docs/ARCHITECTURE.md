@@ -1,0 +1,153 @@
+# Project Rabu — Repository Architecture
+
+## Repository tree
+
+```text
+Rabu2/
+├── AGENTS.md
+├── PLANS.md
+├── README.md
+├── pyproject.toml
+├── .env.example
+├── .gitignore
+├── src/
+│   └── rabu/
+│       ├── __init__.py
+│       ├── __main__.py
+│       ├── app.py                  # Application composition and lifecycle
+│       ├── config.py               # Environment and CLI configuration
+│       ├── domain/                 # Pure business models and contracts
+│       │   ├── models.py
+│       │   ├── enums.py
+│       │   └── errors.py
+│       ├── desktop/                # Windows/PySide6 integration
+│       │   ├── window.py
+│       │   ├── capture.py
+│       │   └── overlay.py
+│       ├── guidance/               # Hint and roadmap state machines
+│       │   ├── engine.py
+│       │   ├── bug_mode.py
+│       │   └── workflow_mode.py
+│       ├── privacy/                # Local redaction and consent boundary
+│       │   ├── consent.py
+│       │   └── redaction.py
+│       ├── providers/              # Replaceable online/local implementations
+│       │   ├── base.py
+│       │   ├── demo.py
+│       │   ├── online.py
+│       │   └── local.py
+│       ├── plans/                  # Validated online plans replayable offline
+│       │   ├── cache.py
+│       │   └── validator.py
+│       ├── verification/           # Safe local checks, never auto-executed
+│       │   ├── base.py
+│       │   └── python_checks.py
+│       ├── storage/                # SQLite session persistence
+│       │   ├── database.py
+│       │   └── repository.py
+│       ├── summary/                # Session summary generation/rendering
+│       │   └── renderer.py
+│       └── ui/web/                 # Local HTML5 Canvas interface
+│           ├── index.html
+│           ├── styles.css
+│           └── pet.js
+├── demo/
+│   ├── fixtures/
+│   │   ├── bug_case.json
+│   │   └── workflow_case.json
+│   └── screenshots/                # Pre-recorded, non-sensitive demo images
+├── tests/
+│   ├── unit/
+│   ├── integration/
+│   └── fixtures/
+├── scripts/
+│   ├── run_demo.ps1
+│   └── check_quality.ps1
+└── docs/
+    ├── IDEA.md
+    ├── PRD.md
+    ├── ARCHITECTURE.md
+    ├── USER_STORIES.md
+    ├── TESTING.md
+    ├── SECURITY.md
+    ├── DEMO_SCRIPT.md
+    └── DECISIONS.md
+```
+
+## Component model
+
+```text
+Desktop Shell
+├── Canvas Pet UI
+├── Guidance Panel
+├── Analyze Controller
+├── Screen Capture Adapter
+├── Privacy Redaction Layer
+├── Guidance Engine
+│   ├── Simple/Bug Mode
+│   └── Complex Workflow Mode
+├── AI Provider Adapter
+│   ├── Demo Provider
+│   ├── Online Provider
+│   └── Local Provider
+├── Highlight Overlay
+├── Session Store (SQLite)
+└── Summary Renderer
+```
+
+## Data flow
+
+```text
+Analyze click
+  → Capture approved screen
+  → Redact likely secrets
+  → Demo fixture, online provider, or local provider
+  → Validate structured response
+  → Save validated roadmap/steps to local plan cache
+  → Select guidance mode
+  → Render hint/roadmap
+  → Render highlight
+  → Store session event
+```
+
+## Boundary rules
+
+- The UI must not call any AI provider directly.
+- The AI provider must return validated structured data.
+- The privacy layer must run before the cloud provider.
+- The session store and plan cache must not persist raw screenshots.
+- Temporary screenshot data must be deleted after analysis or failure.
+- The guidance engine controls hint progression and roadmap progression.
+- Every provider must use the same response schema.
+- Offline mode reads only local demo fixtures and cached plans.
+
+## Suggested response types
+
+```text
+AnalysisResult
+├── mode: bug | workflow
+├── confidence
+├── title
+├── explanation
+├── hint_ladder or roadmap
+├── ignored_features
+├── highlight_target
+├── verification_status
+└── source: demo | online | local | cached
+```
+
+## Online-to-offline plan lifecycle
+
+```text
+Online research/provider
+  → structured plan validation
+  → local plan cache
+  → network unavailable
+  → cached roadmap playback + local pet + session storage
+```
+
+The cache stores steps, explanations, prerequisites, ignored features, and progress metadata. It does not store raw screenshots unless a future feature explicitly adds encrypted, user-controlled archival.
+
+## Deferred architecture
+
+Webcam analysis, voice services, vector memory, mandatory local GPU models, and autonomous file editing are intentionally not part of the initial architecture. Provider selection remains configurable so the product is not tied to Gemini, ChatGPT, or any other single service.

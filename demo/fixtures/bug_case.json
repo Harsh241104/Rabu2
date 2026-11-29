@@ -1,0 +1,8 @@
+{
+  "id": "bug-case-001",
+  "mode": "bug",
+  "title": "Broken Python function",
+  "description": "A small Python function returns the wrong result because of an incorrect condition.",
+  "expected_hint_levels": 4,
+  "highlight_target": {"x": 120, "y": 240, "width": 480, "height": 42}
+}

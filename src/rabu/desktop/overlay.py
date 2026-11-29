@@ -1,0 +1,1 @@
+"""Transparent highlight overlay boundary."""

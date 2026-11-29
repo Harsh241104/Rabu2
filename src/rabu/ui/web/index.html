@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rabu</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main id="rabu-app" aria-label="Project Rabu">
+      <canvas id="pet-canvas" width="180" height="180" aria-label="Rabu desk pet"></canvas>
+      <section class="panel">
+        <div class="status"><span id="mode">Tutor Mode</span><span id="state">Ready</span></div>
+        <button id="analyze" type="button">Analyze</button>
+        <div id="guidance" aria-live="polite">Approve a screenshot to begin.</div>
+      </section>
+    </main>
+    <script src="pet.js"></script>
+  </body>
+</html>

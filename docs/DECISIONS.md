@@ -1,0 +1,25 @@
+# Architecture Decision Record
+
+## Decision 001 — Windows-only MVP
+
+The first release targets Windows only. This reduces platform complexity and improves the chance of delivering a reliable desktop demo within one month.
+
+## Decision 002 — User-triggered analysis
+
+The MVP uses an Analyze button instead of continuous screen monitoring. This creates a clear privacy boundary and makes behavior easier to test.
+
+## Decision 003 — Canvas desk pet
+
+The avatar uses HTML5 Canvas and ASCII-inspired liquid-to-solid animation instead of a VRM or heavy 3D asset. This reduces memory use and external asset dependencies.
+
+## Decision 004 — Two guidance modes
+
+Rabu separates isolated bugs from complex workflows because they require different teaching strategies: a hint ladder versus a roadmap.
+
+## Decision 005 — Demo provider parity
+
+Demo and live providers must use the same structured response contract. This keeps the judge experience reliable while preserving a realistic live integration.
+
+## Decision 006 — Tutor Mode first
+
+File editing is excluded from Tutor Mode. Co-Pilot Mode is optional and must not delay the core demonstration.

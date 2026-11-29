@@ -1,0 +1,13 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: transparent;
+  color: #e7f7ff;
+}
+
+body { margin: 0; background: transparent; }
+#rabu-app { width: 300px; padding: 12px; border-radius: 18px; background: rgba(8, 18, 40, .92); }
+.status { display: flex; justify-content: space-between; color: #6fffd2; font-size: .8rem; }
+button { cursor: pointer; border: 0; border-radius: 10px; padding: 9px 14px; background: #19d9a5; color: #06151b; font-weight: 700; }
+.panel { display: grid; gap: 10px; }
+#guidance { min-height: 50px; line-height: 1.4; }
