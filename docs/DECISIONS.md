@@ -23,3 +23,13 @@ Demo and live providers must use the same structured response contract. This kee
 ## Decision 006 — Tutor Mode first
 
 File editing is excluded from Tutor Mode. Co-Pilot Mode is optional and must not delay the core demonstration.
+## Decision 007 — Phase 1 foundation
+
+- Use standard-library dataclasses for provider response contracts to keep the
+  MVP lightweight and dependency-neutral.
+- Treat Analyze consent as a one-shot receipt. The service consumes it before
+  reading the screenshot, so provider calls cannot happen without an explicit
+  Analyze action.
+- Keep screenshots transient: the connected service reads and redacts the
+  temporary input inside `try` and removes the path in `finally` on both
+  success and failure. Raw screenshot bytes are not persisted by this slice.
