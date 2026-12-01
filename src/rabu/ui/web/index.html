@@ -11,8 +11,18 @@
       <canvas id="pet-canvas" width="180" height="180" aria-label="Rabu desk pet"></canvas>
       <section class="panel">
         <div class="status"><span id="mode">Tutor Mode</span><span id="state">Ready</span></div>
+        <label for="demo-scenario">Demo scenario</label>
+        <select id="demo-scenario">
+          <option value="bug">Simple/Bug</option>
+          <option value="workflow">Complex Workflow</option>
+        </select>
         <button id="analyze" type="button">Analyze</button>
         <div id="guidance" aria-live="polite">Approve a screenshot to begin.</div>
+        <div class="controls">
+          <button id="next" type="button" disabled>Next</button>
+          <button id="repeat" type="button" disabled>Repeat</button>
+          <button id="reveal" type="button" disabled>Reveal</button>
+        </div>
       </section>
     </main>
     <script src="pet.js"></script>
