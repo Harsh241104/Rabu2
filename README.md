@@ -24,7 +24,7 @@ python -m pip install -e ".[dev]"
 python -m rabu --demo-mode
 ```
 
-For a compact handoff to a new model, start with [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md). Read [docs/IDEA.md](docs/IDEA.md), [PLANS.md](PLANS.md), and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) when more detail is needed.
+For a compact handoff to a new model, start with [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md). Follow the implementation process in [docs/WORKFLOW.md](docs/WORKFLOW.md). Read [docs/IDEA.md](docs/IDEA.md), [PLANS.md](PLANS.md), and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) when more detail is needed.
 
 ## Privacy behavior
 

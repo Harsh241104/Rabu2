@@ -56,3 +56,4 @@ No macOS/Linux support, continuous monitoring, webcam, voice, heavy 3D/VRM asset
 - Technical boundaries: `docs/ARCHITECTURE.md`
 - Security requirements: `docs/SECURITY.md`
 - Demo behavior: `docs/DEMO_SCRIPT.md`
+- Working workflow: `docs/WORKFLOW.md`
