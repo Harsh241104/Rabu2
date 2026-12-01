@@ -126,6 +126,37 @@ Analyze click
   → Store session event
 ```
 
+## Detailed user-guidance flow
+
+For a workflow such as creating a pull request from VS Code, the user remains
+the actor. Rabu supplies one instruction and one screen highlight at a time:
+
+```mermaid
+flowchart TD
+    A[User clicks Analyze in Rabu]
+    B[Capture approved VS Code screen]
+    C[Redact likely secrets locally]
+    D[Provider returns validated PR roadmap]
+    E[Cache roadmap without raw screenshot]
+    F[Select current roadmap step]
+    G[Draw highlight rectangle and instruction]
+    H[User performs the action in VS Code]
+    I[User clicks Next in Rabu]
+    J{More steps?}
+    K[Show next highlight]
+    L[User creates the pull request]
+
+    A --> B --> C --> D
+    D --> E
+    D --> F --> G --> H --> I --> J
+    J -- Yes --> K --> G
+    J -- No --> L
+```
+
+Rabu highlights a target area; it does not click VS Code, submit a pull
+request, modify files, or continuously monitor the screen. See
+`docs/EXAMPLE_VSCODE_PR_WORKFLOW.md` for the complete example roadmap.
+
 ## Boundary rules
 
 - The UI must not call any AI provider directly.

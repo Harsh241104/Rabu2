@@ -64,6 +64,10 @@ Use this map to locate the implementation for each product feature.
 - Bug guidance tests: `tests/unit/test_bug_guidance.py`
 - Smoke test: `tests/unit/test_smoke.py`
 
+## Product examples
+
+- VS Code pull-request workflow and highlighting example: `docs/EXAMPLE_VSCODE_PR_WORKFLOW.md`
+
 ## Practical rule
 
 Start from the feature entry point, then follow its dependencies inward:
