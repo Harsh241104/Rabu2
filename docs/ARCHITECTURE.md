@@ -74,7 +74,23 @@ Rabu2/
     └── DECISIONS.md
 ```
 
-## Component model
+## Frontend/backend view and component model
+
+Rabu does not currently have a separate frontend server and backend server. It
+is a local Windows desktop process:
+
+- **Frontend:** the HTML/CSS/Canvas files under `src/rabu/ui/web/`, hosted by
+  the desktop shell under `src/rabu/desktop/`.
+- **Application backend:** the Python modules under `src/rabu/`, including the
+  domain models, privacy boundary, guidance engine, provider adapters, plan
+  cache, storage, and summaries.
+- **External services:** optional online AI providers accessed only through
+  `src/rabu/providers/`. They are integrations, not Rabu's own backend.
+
+`src/rabu/app.py` is the composition root that connects the frontend-facing
+actions to the Python application services. A separate HTTP backend would add
+deployment and privacy complexity without helping the Windows MVP, so it is
+intentionally not part of the current architecture.
 
 ```text
 Desktop Shell
