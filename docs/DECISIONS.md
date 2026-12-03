@@ -42,3 +42,12 @@ File editing is excluded from Tutor Mode. Co-Pilot Mode is optional and must not
 - Responses must be the provider-neutral `AnalysisResponse` JSON shape and are
   validated before they can be cached or rendered.
 - Authentication is supplied through configuration and is never logged.
+
+## Decision 009 - Normalized, per-step highlights
+
+- Highlight rectangles use integer coordinates in a 0..1000 screenshot space,
+  keeping cached plans independent of monitor resolution and Windows DPI.
+- Workflow steps may override the response-level fallback target. Rendering
+  remains in the desktop overlay; guidance and cache stay toolkit-independent.
+- UI Automation is an optional, one-shot Analyze snapshot. Vision coordinates
+  remain the fallback for custom or canvas-rendered applications.

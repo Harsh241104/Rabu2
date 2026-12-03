@@ -8,7 +8,6 @@ from rabu.guidance.engine import GuidanceEngine
 from rabu.plans.cache import PlanCache
 from rabu.providers.demo import DemoProvider
 
-
 FIXTURES = Path(__file__).parents[2] / "demo" / "fixtures"
 
 

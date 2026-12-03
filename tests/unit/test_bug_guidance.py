@@ -10,7 +10,6 @@ from rabu.guidance.bug_mode import BugGuidanceSession
 from rabu.guidance.engine import GuidanceEngine
 from rabu.providers.demo import DemoProvider
 
-
 FIXTURES = Path(__file__).parents[2] / "demo" / "fixtures"
 
 

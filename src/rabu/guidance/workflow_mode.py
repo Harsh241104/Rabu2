@@ -39,7 +39,7 @@ class WorkflowGuidanceSession:
 
     @property
     def highlight_target(self) -> HighlightTarget | None:
-        return self.response.highlight_target
+        return self.current_step.highlight_target or self.response.highlight_target
 
     @property
     def is_complete(self) -> bool:

@@ -86,6 +86,20 @@ The project will be built vertically: each milestone must produce a working, dem
 - Require explicit user confirmation.
 - Add tests proving Tutor Mode cannot modify files.
 
+### Optional M9 - Windows UI Automation enhancement
+
+- Add an optional Windows UI Automation adapter for native control names and
+  screen bounds.
+- Invoke UIA only once during an explicit Analyze action; never poll or monitor
+  the desktop continuously.
+- Pass only compact, locally redacted control metadata to the configured
+  provider and never include passwords, secrets, or raw screenshots in UIA
+  data.
+- Match native controls to per-step highlights when available, while retaining
+  normalized vision coordinates as the fallback for custom and canvas apps.
+- Keep UIA optional so the MVP remains lightweight and works without an
+  additional automation dependency.
+
 ## Priority rule
 
 If time is limited, preserve this order:

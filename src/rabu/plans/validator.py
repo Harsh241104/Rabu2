@@ -26,7 +26,21 @@ def response_to_mapping(response: AnalysisResponse) -> dict[str, Any]:
             for hint in response.hints
         ],
         "steps": [
-            {"number": step.number, "title": step.title, "explanation": step.explanation}
+            {
+                "number": step.number,
+                "title": step.title,
+                "explanation": step.explanation,
+                "highlight_target": (
+                    {
+                        "x": step.highlight_target.x,
+                        "y": step.highlight_target.y,
+                        "width": step.highlight_target.width,
+                        "height": step.highlight_target.height,
+                    }
+                    if step.highlight_target
+                    else None
+                ),
+            }
             for step in response.steps
         ],
         "ignored_features": list(response.ignored_features),

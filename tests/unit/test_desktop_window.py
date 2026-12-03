@@ -1,0 +1,148 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QImage
+from PySide6.QtWidgets import QFileDialog, QWidget
+
+from rabu.app import AnalysisRun
+from rabu.desktop.capture import ApprovedFileCapture
+from rabu.desktop.pet import create_pet_widget
+from rabu.desktop.window import RabuWindow, _default_image_directory
+from rabu.domain.enums import GuidanceMode
+from rabu.domain.models import AnalysisResponse, HighlightTarget, Hint, RoadmapStep
+from rabu.guidance.engine import GuidanceEngine
+
+
+def test_default_image_directory_points_to_existing_local_directory() -> None:
+    directory = Path(_default_image_directory())
+
+    assert directory.is_dir()
+
+
+def test_choose_and_analyze_reports_when_no_local_file_is_selected(
+    qtbot: object, monkeypatch: object
+) -> None:
+    window = RabuWindow()
+    qtbot.addWidget(window)  # type: ignore[attr-defined]
+    captured_args: dict[str, str] = {}
+
+    def fake_get_open_file_name(
+        _parent: object, _caption: str, directory: str, file_filter: str
+    ) -> tuple[str, str]:
+        captured_args["directory"] = directory
+        captured_args["filter"] = file_filter
+        return "", ""
+
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", fake_get_open_file_name)  # type: ignore[attr-defined]
+    window._choose_and_analyze()  # type: ignore[attr-defined]
+
+    assert Path(captured_args["directory"]).is_dir()
+    assert "*.png" in captured_args["filter"]
+    assert "*.webp" in captured_args["filter"]
+    assert "No local image selected" in window._status.text()  # type: ignore[attr-defined]
+
+
+def test_choose_and_analyze_rejects_non_file_selection(
+    qtbot: object, monkeypatch: object, tmp_path: Path
+) -> None:
+    window = RabuWindow()
+    qtbot.addWidget(window)  # type: ignore[attr-defined]
+
+    monkeypatch.setattr(  # type: ignore[attr-defined]
+        QFileDialog,
+        "getOpenFileName",
+        lambda *_args: (str(tmp_path / "missing.png"), ""),
+    )
+    window._choose_and_analyze()  # type: ignore[attr-defined]
+
+    assert "not a readable local image file" in window._status.text()  # type: ignore[attr-defined]
+    assert window._pet.state == "error"  # type: ignore[attr-defined]
+
+
+def test_approved_file_capture_normalizes_valid_image_to_png(tmp_path: Path) -> None:
+    source = tmp_path / "screen.bmp"
+    image = QImage(4, 4, QImage.Format.Format_RGB32)
+    image.fill(0xFF112233)
+    assert image.save(str(source))
+
+    captured = ApprovedFileCapture(source).capture()
+    try:
+        assert captured.suffix == ".png"
+        assert captured.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    finally:
+        captured.unlink(missing_ok=True)
+
+
+def test_pet_widget_transitions_and_renders(qtbot: object) -> None:
+    pet = create_pet_widget()
+    assert isinstance(pet, QWidget)
+    qtbot.addWidget(pet)  # type: ignore[attr-defined]
+
+    assert pet.state == "idle"  # type: ignore[attr-defined]
+    for next_state in ("analyzing", "guiding", "waiting", "completed", "error"):
+        pet.set_state(next_state)  # type: ignore[attr-defined]
+        assert pet.state == next_state  # type: ignore[attr-defined]
+    pet.set_state("idle")  # type: ignore[attr-defined]
+    assert not pet.grab().isNull()
+
+
+def test_companion_window_uses_frameless_topmost_look_and_updates_pet_state(qtbot: object) -> None:
+    window = RabuWindow()
+    qtbot.addWidget(window)  # type: ignore[attr-defined]
+
+    flags = window.windowFlags()  # type: ignore[attr-defined]
+    assert bool(flags & Qt.WindowType.FramelessWindowHint)
+    assert bool(flags & Qt.WindowType.WindowStaysOnTopHint)
+    assert window._pet.state == "idle"  # type: ignore[attr-defined]
+    assert window._state_badge.text() == "IDLE"  # type: ignore[attr-defined]
+
+    response = AnalysisResponse(
+        mode=GuidanceMode.WORKFLOW,
+        title="Setup steps",
+        summary="Follow one step at a time.",
+        steps=tuple(
+            RoadmapStep(
+                i,
+                f"Step {i}",
+                f"Do step {i}.",
+                HighlightTarget(100, 100, 80, 80) if i == 1 else None,
+            )
+            for i in range(1, 11)
+        ),
+        ignored_features=("advanced",),
+    )
+    run = AnalysisRun(response, GuidanceEngine().start(response))
+    window._analysis_finished(run)  # type: ignore[attr-defined]
+    assert window._pet.state == "guiding"  # type: ignore[attr-defined]
+    assert window._state_badge.text() == "GUIDING"  # type: ignore[attr-defined]
+    assert window._overlay is not None  # type: ignore[attr-defined]
+    assert window._overlay._target == HighlightTarget(100, 100, 80, 80)  # type: ignore[attr-defined]
+
+    window._repeat_guidance()  # type: ignore[attr-defined]
+    assert window._pet.state == "waiting"  # type: ignore[attr-defined]
+
+    for _ in range(9):
+        window._next_guidance()  # type: ignore[attr-defined]
+    assert window._pet.state == "completed"  # type: ignore[attr-defined]
+    assert window._state_badge.text() == "COMPLETED"  # type: ignore[attr-defined]
+    assert window._overlay._target is None  # type: ignore[attr-defined]
+    window.close()  # type: ignore[attr-defined]
+
+
+def test_companion_window_marks_completed_when_bug_resolution_revealed(qtbot: object) -> None:
+    window = RabuWindow()
+    qtbot.addWidget(window)  # type: ignore[attr-defined]
+    response = AnalysisResponse(
+        mode=GuidanceMode.BUG,
+        title="Check loop",
+        summary="Off by one.",
+        hints=tuple(Hint(i, f"Hint {i}", f"Text {i}") for i in range(1, 5)),
+    )
+    run = AnalysisRun(response, GuidanceEngine().start(response))
+    window._analysis_finished(run)  # type: ignore[attr-defined]
+    assert window._pet.state == "guiding"  # type: ignore[attr-defined]
+
+    window._reveal_guidance()  # type: ignore[attr-defined]
+    assert window._pet.state == "completed"  # type: ignore[attr-defined]

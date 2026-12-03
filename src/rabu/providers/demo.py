@@ -36,7 +36,17 @@ class DemoProvider:
             data.update(
                 summary="A basic animation workflow with advanced options intentionally omitted.",
                 steps=[
-                    {"number": index, "title": f"Workflow step {index}", "explanation": "Complete this basic setup step."}
+                    {
+                        "number": index,
+                        "title": f"Workflow step {index}",
+                        "explanation": "Complete this basic setup step.",
+                        "highlight_target": {
+                            "x": 80 + (index - 1) * 12,
+                            "y": 120 + (index % 3) * 80,
+                            "width": 160,
+                            "height": 90,
+                        },
+                    }
                     for index in range(1, int(data["step_count"]) + 1)
                 ],
             )

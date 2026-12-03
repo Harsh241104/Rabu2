@@ -23,7 +23,8 @@ Rabu2/
 │       ├── desktop/                # Windows/PySide6 integration
 │       │   ├── window.py
 │       │   ├── capture.py
-│       │   └── overlay.py
+│       │   ├── overlay.py
+│       │   └── uia.py
 │       ├── guidance/               # Hint and roadmap state machines
 │       │   ├── engine.py
 │       │   ├── bug_mode.py
@@ -194,6 +195,10 @@ Online research/provider
 ```
 
 The cache stores steps, explanations, prerequisites, ignored features, and progress metadata. It does not store raw screenshots unless a future feature explicitly adds encrypted, user-controlled archival.
+
+Highlight rectangles are normalized integers from 0 to 1000. Workflow steps
+carry their own optional rectangle and fall back to the response-level target.
+The Qt overlay maps that space to the selected screen geometry once per render.
 
 ## Deferred architecture
 

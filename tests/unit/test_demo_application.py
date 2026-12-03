@@ -8,7 +8,6 @@ from rabu.desktop.overlay import InMemoryOverlay
 from rabu.domain.enums import GuidanceMode
 from rabu.providers.demo import DemoProvider
 
-
 FIXTURES = Path(__file__).parents[2] / "demo" / "fixtures"
 
 

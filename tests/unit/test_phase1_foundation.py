@@ -10,9 +10,16 @@ from rabu.domain.enums import GuidanceMode
 from rabu.domain.models import AnalysisRequest, AnalysisResponse
 from rabu.plans.cache import PlanCache
 from rabu.privacy.consent import AnalyzeConsent
+from rabu.privacy.redaction import redact_bytes
 from rabu.providers.demo import DemoProvider
 
 FIXTURES = Path(__file__).parents[2] / "demo" / "fixtures"
+
+
+def test_binary_png_bytes_are_not_corrupted_by_redaction() -> None:
+    image = b"\x89PNG\r\n\x1a\napi_key=visible-in-image-data"
+
+    assert redact_bytes(image) == image
 
 
 def test_approved_file_capture_copies_input_without_deleting_original(tmp_path: Path) -> None:

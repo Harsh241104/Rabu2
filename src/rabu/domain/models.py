@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Mapping
+from typing import Any
 
 from .enums import GuidanceMode
 
@@ -16,8 +17,18 @@ class HighlightTarget:
     height: int
 
     @classmethod
-    def from_mapping(cls, value: Mapping[str, Any]) -> "HighlightTarget":
-        return cls(*(int(value[key]) for key in ("x", "y", "width", "height")))
+    def from_mapping(cls, value: Mapping[str, Any]) -> HighlightTarget:
+        target = cls(*(int(value[key]) for key in ("x", "y", "width", "height")))
+        target.validate()
+        return target
+
+    def validate(self) -> None:
+        if min(self.x, self.y) < 0:
+            raise ValueError("highlight coordinates cannot be negative")
+        if self.width <= 0 or self.height <= 0:
+            raise ValueError("highlight width and height must be positive")
+        if self.x + self.width > 1000 or self.y + self.height > 1000:
+            raise ValueError("highlight target must fit within normalized 0..1000 bounds")
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,12 +43,14 @@ class RoadmapStep:
     number: int
     title: str
     explanation: str
+    highlight_target: HighlightTarget | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class AnalysisRequest:
     screenshot: bytes
     source: str = "screen"
+    uia_metadata: tuple[Mapping[str, Any], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,14 +64,21 @@ class AnalysisResponse:
     highlight_target: HighlightTarget | None = None
 
     @classmethod
-    def from_mapping(cls, value: Mapping[str, Any]) -> "AnalysisResponse":
+    def from_mapping(cls, value: Mapping[str, Any]) -> AnalysisResponse:
         mode = GuidanceMode(str(value["mode"]))
         hints = tuple(
             Hint(int(item["level"]), str(item["title"]), str(item["text"]))
             for item in value.get("hints", [])
         )
         steps = tuple(
-            RoadmapStep(int(item["number"]), str(item["title"]), str(item["explanation"]))
+            RoadmapStep(
+                int(item["number"]),
+                str(item["title"]),
+                str(item["explanation"]),
+                HighlightTarget.from_mapping(item["highlight_target"])
+                if item.get("highlight_target")
+                else None,
+            )
             for item in value.get("steps", [])
         )
         target = value.get("highlight_target")
@@ -85,3 +105,8 @@ class AnalysisResponse:
                 raise ValueError("bug responses cannot contain workflow steps")
         elif not 10 <= len(self.steps) <= 20:
             raise ValueError("workflow responses must contain 10 to 20 steps")
+        if self.highlight_target:
+            self.highlight_target.validate()
+        for step in self.steps:
+            if step.highlight_target:
+                step.highlight_target.validate()

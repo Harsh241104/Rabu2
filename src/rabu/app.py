@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from rabu.desktop.capture import ScreenCapture
 from rabu.desktop.overlay import InMemoryOverlay
@@ -39,10 +41,14 @@ class AnalysisService:
         screenshot_path: Path,
         consent: AnalyzeConsent,
         plan_id: str | None = None,
+        uia_metadata: tuple[Mapping[str, Any], ...] = (),
     ) -> AnalysisResponse:
         self.consent.consume(consent)
         try:
-            request = AnalysisRequest(screenshot=redact_bytes(screenshot_path.read_bytes()))
+            request = AnalysisRequest(
+                screenshot=redact_bytes(screenshot_path.read_bytes()),
+                uia_metadata=uia_metadata,
+            )
             response = self.provider.analyze(request)
             response.validate()
             if self.cache is not None and plan_id is not None:
@@ -61,17 +67,24 @@ class DemoApplication:
         provider: AnalysisProvider,
         overlay: InMemoryOverlay | None = None,
         consent: ConsentManager | None = None,
+        cache: PlanCache | None = None,
+        uia_snapshot: Callable[[], tuple[Mapping[str, Any], ...]] | None = None,
     ) -> None:
         self.capture = capture
         self.overlay = overlay or InMemoryOverlay()
-        self.analysis = AnalysisService(provider, consent)
+        self.analysis = AnalysisService(provider, consent, cache)
+        self.uia_snapshot = uia_snapshot
         self.guidance = GuidanceEngine()
         self.run: AnalysisRun | None = None
 
-    def analyze(self) -> AnalysisRun:
+    def analyze(self, plan_id: str | None = None) -> AnalysisRun:
         receipt = self.analysis.consent.approve_analyze()
         path = self.capture.capture()
-        response = self.analysis.analyze(path, receipt)
+        try:
+            metadata = self.uia_snapshot() if self.uia_snapshot is not None else ()
+        except Exception:  # noqa: BLE001 - optional UIA must not bypass screenshot cleanup.
+            metadata = ()
+        response = self.analysis.analyze(path, receipt, plan_id, metadata)
         session = self.guidance.start(response)
         self.run = AnalysisRun(response, session)
         self._show_current()
@@ -85,9 +98,9 @@ class DemoApplication:
             result = session.next_hint()
             self._show_current()
             return result
-        result = session.next_step()
+        workflow_result = session.next_step()
         self._show_current()
-        return result
+        return workflow_result
 
     def repeat(self) -> object:
         if self.run is None:
@@ -112,4 +125,4 @@ class DemoApplication:
             self.overlay.show(self.run.response.highlight_target, hint.text)
         else:
             step = session.current_step
-            self.overlay.show(self.run.response.highlight_target, step.explanation)
+            self.overlay.show(session.highlight_target, step.explanation, session.step_number)

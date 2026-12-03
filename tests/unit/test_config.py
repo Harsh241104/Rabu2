@@ -49,3 +49,18 @@ def test_load_environment_does_not_override_existing_values(tmp_path, monkeypatc
 
     assert ProviderConfig.from_environment().endpoint == "https://existing.test"
     assert ProviderConfig.from_environment().api_key == "file-key"
+
+
+def test_provider_config_allows_localhost_without_api_key_and_reads_fallback(monkeypatch) -> None:
+    monkeypatch.setenv("RABU_PROVIDER_ENDPOINT", "http://localhost:11434/v1/chat/completions")
+    monkeypatch.delenv("RABU_PROVIDER_API_KEY", raising=False)
+    monkeypatch.setenv("RABU_PROVIDER_MODEL", "qwen2.5vl:3b")
+    monkeypatch.setenv("RABU_PROVIDER_FALLBACK_ENDPOINT", "https://fallback.test/v1/chat/completions")
+    monkeypatch.setenv("RABU_PROVIDER_FALLBACK_MODEL", "fallback-vision")
+
+    config = ProviderConfig.from_environment()
+
+    assert config.api_key is None
+    assert config.model == "qwen2.5vl:3b"
+    assert config.fallback_endpoint == "https://fallback.test/v1/chat/completions"
+    assert config.fallback_model == "fallback-vision"

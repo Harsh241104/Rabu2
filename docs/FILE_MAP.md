@@ -16,6 +16,7 @@ Use this map to locate the implementation for each product feature.
 - Windows application window: `src/rabu/desktop/window.py`
 - User-approved screen capture: `src/rabu/desktop/capture.py`
 - Screen highlight overlay: `src/rabu/desktop/overlay.py`
+- One-shot optional Windows UI Automation snapshot: `src/rabu/desktop/uia.py`
 
 ## Shared domain contracts
 

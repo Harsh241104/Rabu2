@@ -9,6 +9,7 @@ from rabu.app import DemoApplication
 from rabu.config import ProviderConfig, load_environment
 from rabu.desktop.capture import ApprovedFileCapture, DemoCapture
 from rabu.domain.enums import GuidanceMode
+from rabu.domain.models import Hint, RoadmapStep
 from rabu.plans.cache import PlanCache
 from rabu.providers.demo import DemoProvider
 from rabu.providers.online import OnlineProvider, ProviderError
@@ -37,7 +38,13 @@ def main() -> int:
         )
         run = application.analyze()
         print(f"Rabu demo ready: {run.response.title}")
-        print(f"Step 1: {application.repeat().text if mode is GuidanceMode.BUG else application.repeat().explanation}")
+        current = application.repeat()
+        if mode is GuidanceMode.BUG:
+            assert isinstance(current, Hint)
+            print(f"Step 1: {current.text}")
+        else:
+            assert isinstance(current, RoadmapStep)
+            print(f"Step 1: {current.explanation}")
     elif args.analyze:
         try:
             application = DemoApplication(
@@ -48,7 +55,10 @@ def main() -> int:
             run = application.analyze()
             print(f"Analysis ready: {run.response.title}")
             print(run.response.summary)
-        except (OSError, ValueError, ProviderError) as exc:
+        except ValueError as exc:
+            print(f"Setup error: {exc}")
+            return 1
+        except (OSError, ProviderError) as exc:
             print(f"Analysis failed: {exc}")
             return 1
     elif args.desktop:
