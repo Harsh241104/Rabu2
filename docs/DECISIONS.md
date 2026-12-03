@@ -33,3 +33,12 @@ File editing is excluded from Tutor Mode. Co-Pilot Mode is optional and must not
 - Keep screenshots transient: the connected service reads and redacts the
   temporary input inside `try` and removes the path in `finally` on both
   success and failure. Raw screenshot bytes are not persisted by this slice.
+
+## Decision 008 — Provider-neutral HTTP contract
+
+- The first connected adapter uses a configured JSON HTTP endpoint rather than
+  coupling the application to one AI vendor.
+- Requests contain the redacted screenshot as base64 plus its source label.
+- Responses must be the provider-neutral `AnalysisResponse` JSON shape and are
+  validated before they can be cached or rendered.
+- Authentication is supplied through configuration and is never logged.

@@ -1,1 +1,46 @@
 """Application configuration and environment parsing."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+
+def load_environment(path: Path = Path(".env")) -> None:
+    """Load simple KEY=VALUE entries without logging secret values."""
+    if not path.is_file():
+        return
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key and key.replace("_", "").isalnum() and key[0].isalpha():
+            os.environ.setdefault(key, value)
+
+
+@dataclass(frozen=True, slots=True)
+class ProviderConfig:
+    """Settings for a provider-neutral JSON HTTP endpoint."""
+
+    endpoint: str
+    api_key: str | None = None
+    timeout_seconds: float = 30.0
+
+    @classmethod
+    def from_environment(cls) -> ProviderConfig:
+        endpoint = os.getenv("RABU_PROVIDER_ENDPOINT", "").strip()
+        api_key = os.getenv("RABU_PROVIDER_API_KEY") or None
+        timeout = float(os.getenv("RABU_PROVIDER_TIMEOUT", "30"))
+        if timeout <= 0:
+            raise ValueError("RABU_PROVIDER_TIMEOUT must be positive")
+        if "your-provider.example" in endpoint:
+            raise ValueError(
+                "RABU_PROVIDER_ENDPOINT still uses the example placeholder; configure a real provider URL"
+            )
+        if api_key in {"replace-with-your-key", "your-api-key"}:
+            raise ValueError("RABU_PROVIDER_API_KEY still uses the example placeholder")
+        return cls(endpoint, api_key, timeout)

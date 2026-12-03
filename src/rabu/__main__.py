@@ -6,9 +6,12 @@ import argparse
 from pathlib import Path
 
 from rabu.app import DemoApplication
-from rabu.desktop.capture import DemoCapture
+from rabu.config import ProviderConfig, load_environment
+from rabu.desktop.capture import ApprovedFileCapture, DemoCapture
 from rabu.domain.enums import GuidanceMode
+from rabu.plans.cache import PlanCache
 from rabu.providers.demo import DemoProvider
+from rabu.providers.online import OnlineProvider, ProviderError
 
 
 def main() -> int:
@@ -19,7 +22,11 @@ def main() -> int:
         help="Use deterministic local demo scenarios without cloud credentials.",
     )
     parser.add_argument("--scenario", choices=("bug", "workflow"), default="bug")
+    parser.add_argument("--analyze", type=Path, metavar="IMAGE", help="Analyze one explicitly approved image.")
+    parser.add_argument("--plan-id", default="latest", help="Cache identifier for --analyze.")
+    parser.add_argument("--desktop", action="store_true", help="Launch the optional Windows desktop shell.")
     args = parser.parse_args()
+    load_environment()
     if args.demo_mode:
         mode = GuidanceMode(args.scenario)
         fixture = "bug_case.json" if mode is GuidanceMode.BUG else "workflow_case.json"
@@ -31,8 +38,29 @@ def main() -> int:
         run = application.analyze()
         print(f"Rabu demo ready: {run.response.title}")
         print(f"Step 1: {application.repeat().text if mode is GuidanceMode.BUG else application.repeat().explanation}")
+    elif args.analyze:
+        try:
+            application = DemoApplication(
+                ApprovedFileCapture(args.analyze),
+                OnlineProvider(ProviderConfig.from_environment()),
+            )
+            application.analysis.cache = PlanCache(Path(".data") / "plans")
+            run = application.analyze()
+            print(f"Analysis ready: {run.response.title}")
+            print(run.response.summary)
+        except (OSError, ValueError, ProviderError) as exc:
+            print(f"Analysis failed: {exc}")
+            return 1
+    elif args.desktop:
+        try:
+            from rabu.desktop.window import launch_desktop
+        except ImportError as exc:
+            print("Desktop mode requires the optional 'desktop' dependencies: PySide6.")
+            print(exc)
+            return 1
+        return launch_desktop()
     else:
-        print("Project Rabu ready. Use --demo-mode for the offline demo.")
+        print("Project Rabu ready. Use --demo-mode or --analyze IMAGE after configuring .env.")
     return 0
 
 

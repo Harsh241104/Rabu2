@@ -1,4 +1,4 @@
-# Example: create a pull request from VS Code
+ # Example: create a pull request from VS Code
 
 This example shows how Rabu guides a user through creating a pull request. Rabu
 does not click VS Code controls or edit files automatically. It highlights the

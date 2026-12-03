@@ -24,6 +24,31 @@ python -m pip install -e ".[dev]"
 python -m rabu --demo-mode
 ```
 
+For the connected path, copy `.env.example` to `.env`, set the provider endpoint
+and API key, then explicitly approve one image for analysis:
+
+The values in `.env.example` are placeholders; they must be replaced with a
+real JSON endpoint that accepts Rabu's provider-neutral request and returns the
+structured `AnalysisResponse` contract.
+
+```powershell
+python -m rabu --analyze .\approved-screen.png --plan-id first-analysis
+```
+
+The command copies the selected image to a short-lived temporary file, performs
+local redaction before upload, validates the provider response, deletes the
+temporary file, and stores only the structured result under `.data/plans/`.
+
+To launch the Windows shell, install the optional desktop dependency and run:
+
+```powershell
+python -m pip install -e ".[desktop,dev]"
+python -m rabu --desktop
+```
+
+The shell asks the user to choose a screenshot before analysis. Continuous screen
+monitoring is not enabled.
+
 For a compact handoff to a new model, start with [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md). Follow the implementation process in [docs/WORKFLOW.md](docs/WORKFLOW.md). Read [docs/IDEA.md](docs/IDEA.md), [PLANS.md](PLANS.md), and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) when more detail is needed.
 
 ## Privacy behavior
