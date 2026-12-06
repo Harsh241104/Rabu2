@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 from rabu.app import DemoApplication
@@ -25,10 +26,31 @@ def main() -> int:
     parser.add_argument("--scenario", choices=("bug", "workflow"), default="bug")
     parser.add_argument("--analyze", type=Path, metavar="IMAGE", help="Analyze one explicitly approved image.")
     parser.add_argument("--plan-id", default="latest", help="Cache identifier for --analyze.")
+    parser.add_argument(
+        "--offline-plan",
+        metavar="PLAN_ID",
+        help="Replay a previously cached plan without contacting a provider.",
+    )
     parser.add_argument("--desktop", action="store_true", help="Launch the optional Windows desktop shell.")
     args = parser.parse_args()
     load_environment()
-    if args.demo_mode:
+    if args.offline_plan:
+        try:
+            cache = PlanCache(Path(".data") / "plans")
+            response, progress = cache.load(args.offline_plan)
+            from rabu.guidance.bug_mode import BugGuidanceSession
+            from rabu.guidance.engine import GuidanceEngine
+
+            session = GuidanceEngine().start(response, progress)
+            print(f"Offline plan: {response.title}")
+            if isinstance(session, BugGuidanceSession):
+                print(f"Hint {session.level}: {session.current_hint.text}")
+            else:
+                print(f"Step {session.step_number}: {session.current_step.explanation}")
+        except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+            print(f"Offline plan unavailable: {exc}")
+            return 1
+    elif args.demo_mode:
         mode = GuidanceMode(args.scenario)
         fixture = "bug_case.json" if mode is GuidanceMode.BUG else "workflow_case.json"
         payload = (Path(__file__).parents[2] / "demo" / "fixtures" / fixture).read_bytes()

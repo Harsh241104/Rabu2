@@ -23,7 +23,8 @@ class PlanCache:
             raise ValueError("plan_id must contain only letters, numbers, '_' or '-'")
         validate_plan(response)
         payload = response_to_mapping(response)
-        payload["progress"] = max(0, min(progress, len(response.steps) or len(response.hints)))
+        item_count = len(response.steps) if response.steps else len(response.hints)
+        payload["progress"] = max(0, min(progress, item_count - 1))
         path = self.directory / f"{plan_id}.json"
         path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
         return path

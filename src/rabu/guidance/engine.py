@@ -9,7 +9,13 @@ from rabu.guidance.workflow_mode import WorkflowGuidanceSession
 
 
 class GuidanceEngine:
-    def start(self, response: AnalysisResponse) -> BugGuidanceSession | WorkflowGuidanceSession:
+    def start(
+        self,
+        response: AnalysisResponse,
+        progress: int = 0,
+    ) -> BugGuidanceSession | WorkflowGuidanceSession:
+        if progress < 0:
+            raise ValueError("guidance progress cannot be negative")
         if response.mode is GuidanceMode.BUG:
-            return BugGuidanceSession(response)
-        return WorkflowGuidanceSession(response)
+            return BugGuidanceSession(response, _level=min(progress + 1, 4))
+        return WorkflowGuidanceSession(response, _index=min(progress, len(response.steps) - 1))

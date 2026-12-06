@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 from rabu.domain.enums import GuidanceMode
@@ -59,3 +60,29 @@ def test_plan_cache_rejects_unsafe_plan_ids(tmp_path: Path) -> None:
         pass
     else:
         raise AssertionError("unsafe plan id should be rejected")
+
+
+def test_guidance_engine_restores_workflow_progress() -> None:
+    session = GuidanceEngine().start(workflow_response(), progress=2)
+
+    assert session.step_number == 3
+    assert session.current_step.number == 3
+
+
+def test_guidance_engine_restores_bug_level() -> None:
+    response = DemoProvider(FIXTURES, GuidanceMode.BUG).analyze(AnalysisRequest(b"demo"))
+    session = GuidanceEngine().start(response, progress=2)
+
+    assert session.level == 3
+    assert session.current_hint.level == 3
+
+
+def test_cli_replays_cached_plan_offline(tmp_path: Path, monkeypatch) -> None:
+    from rabu.__main__ import main
+
+    monkeypatch.chdir(tmp_path)
+    cache = PlanCache(tmp_path / ".data" / "plans")
+    cache.save("workflow-demo", workflow_response(), progress=2)
+    monkeypatch.setattr(sys, "argv", ["rabu", "--offline-plan", "workflow-demo"])
+
+    assert main() == 0
