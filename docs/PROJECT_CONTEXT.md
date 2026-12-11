@@ -44,7 +44,7 @@ After an online plan is cached, offline mode can replay the roadmap, preserve pr
 - The CLI supports `--demo-mode`, `--analyze IMAGE`, and `--offline-plan PLAN_ID`.
 - The next implementation slice is the connected Analyze → provider → structured response flow.
 
-The remaining release work is packaging, Windows resource measurements, and optional local verification/Co-Pilot features.
+The remaining release work is packaging, Windows resource measurements, and optional local verification/Co-Pilot features. A later optional milestone may add explicit, trusted-source documentation and tutorial research that produces validated, offline-replayable roadmaps.
 
 ## Scope exclusions
 

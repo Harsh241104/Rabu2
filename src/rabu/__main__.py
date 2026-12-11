@@ -13,6 +13,7 @@ from rabu.domain.enums import GuidanceMode
 from rabu.domain.models import Hint, RoadmapStep
 from rabu.plans.cache import PlanCache
 from rabu.providers.demo import DemoProvider
+from rabu.providers.ollama import OllamaRuntime, OllamaStartupError
 from rabu.providers.online import OnlineProvider, ProviderError
 
 
@@ -76,10 +77,13 @@ def main() -> int:
             assert isinstance(current, RoadmapStep)
             print(f"Step 1: {current.explanation}")
     elif args.analyze:
+        runtime = OllamaRuntime()
         try:
+            config = ProviderConfig.from_environment()
+            runtime.ensure(config)
             application = DemoApplication(
                 ApprovedFileCapture(args.analyze),
-                OnlineProvider(ProviderConfig.from_environment()),
+                OnlineProvider(config),
             )
             application.analysis.cache = PlanCache(Path(".data") / "plans")
             run = application.analyze()
@@ -91,6 +95,11 @@ def main() -> int:
         except (OSError, ProviderError) as exc:
             print(f"Analysis failed: {exc}")
             return 1
+        except OllamaStartupError as exc:
+            print(f"Local Ollama startup failed: {exc}")
+            return 1
+        finally:
+            runtime.stop()
     else:
         print("Project Rabu ready. Use --demo-mode or --analyze IMAGE after configuring .env.")
     return 0

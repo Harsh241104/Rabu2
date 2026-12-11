@@ -194,3 +194,22 @@ def test_online_provider_retries_503_and_uses_fallback_endpoint() -> None:
         "https://primary.test/generateContent",
         "https://fallback.test/openai/v1/chat/completions",
     ]
+
+
+def test_online_provider_reports_primary_and_fallback_failures() -> None:
+    def transport(request: Request, _timeout: float) -> bytes:
+        raise TimeoutError("slow")
+
+    provider = OnlineProvider(
+        ProviderConfig(
+            "https://primary.test/generateContent",
+            api_key="primary-key",
+            fallback_endpoint="http://localhost:11434/v1/chat/completions",
+            fallback_model="qwen2.5vl:3b",
+        ),
+        transport,
+        max_retries=0,
+    )
+
+    with pytest.raises(ProviderError, match="primary.test.*localhost:11434"):
+        provider.analyze(AnalysisRequest(b"\x89PNG\r\n\x1a\nimage"))

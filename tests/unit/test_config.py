@@ -64,3 +64,12 @@ def test_provider_config_allows_localhost_without_api_key_and_reads_fallback(mon
     assert config.model == "qwen2.5vl:3b"
     assert config.fallback_endpoint == "https://fallback.test/v1/chat/completions"
     assert config.fallback_model == "fallback-vision"
+
+
+def test_local_fallback_gets_longer_default_timeout(monkeypatch) -> None:
+    monkeypatch.setenv("RABU_PROVIDER_ENDPOINT", "https://provider.test/analyze")
+    monkeypatch.setenv("RABU_PROVIDER_API_KEY", "test-key")
+    monkeypatch.setenv("RABU_PROVIDER_FALLBACK_ENDPOINT", "http://localhost:11434/v1/chat/completions")
+    monkeypatch.delenv("RABU_PROVIDER_FALLBACK_TIMEOUT", raising=False)
+
+    assert ProviderConfig.from_environment().fallback_timeout_seconds == 120

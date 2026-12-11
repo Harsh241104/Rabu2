@@ -100,6 +100,23 @@ The project will be built vertically: each milestone must produce a working, dem
 - Keep UIA optional so the MVP remains lightweight and works without an
   additional automation dependency.
 
+### Optional M10 - Official documentation and tutorial research
+
+- Let the user provide an app, extension, or workflow target and an optional
+  official documentation or help URL.
+- Retrieve only user-requested, trusted sources first: official documentation,
+  official help pages, and official video channels.
+- Extract relevant text, images, and available video transcripts; do not treat
+  arbitrary web pages or videos as authoritative by default.
+- Convert the research into the existing provider-neutral roadmap schema and
+  validate it before displaying or caching it.
+- Cache the validated roadmap and source references locally so the workflow can
+  be replayed offline without repeating the research request.
+- Keep web research separate from screenshot analysis and require explicit user
+  action before fetching external content.
+- Redact secrets, avoid uploading private screenshots, respect source access
+  limits and licensing, and do not add continuous browsing or monitoring.
+
 ## Priority rule
 
 If time is limited, preserve this order:
@@ -114,6 +131,7 @@ If time is limited, preserve this order:
 8. Offline cached-plan playback.
 9. Session summary.
 10. Co-Pilot Mode.
+11. Official documentation and tutorial research.
 
 ## Definition of done
 

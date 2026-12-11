@@ -1,0 +1,35 @@
+from __future__ import annotations
+
+from rabu.config import ProviderConfig
+from rabu.providers.ollama import OllamaRuntime, OllamaStartupError
+
+
+def test_remote_provider_does_not_start_ollama(monkeypatch) -> None:
+    monkeypatch.setattr("rabu.providers.ollama.shutil.which", lambda _: (_ for _ in ()).throw(AssertionError()))
+
+    OllamaRuntime().ensure(ProviderConfig("https://provider.test/analyze", api_key="key"))
+
+
+def test_local_provider_reports_missing_ollama(monkeypatch) -> None:
+    monkeypatch.setattr("rabu.providers.ollama._is_ready", lambda _: False)
+    monkeypatch.setattr("rabu.providers.ollama.shutil.which", lambda _: None)
+
+    try:
+        OllamaRuntime().ensure(ProviderConfig("http://localhost:11434/v1/chat/completions"))
+    except OllamaStartupError as exc:
+        assert "not found on PATH" in str(exc)
+    else:
+        raise AssertionError("missing Ollama should be reported")
+
+
+def test_fallback_local_endpoint_is_eligible_for_startup(monkeypatch) -> None:
+    monkeypatch.setattr("rabu.providers.ollama._is_ready", lambda _: True)
+    runtime = OllamaRuntime()
+
+    runtime.ensure(
+        ProviderConfig(
+            "https://provider.test/analyze",
+            api_key="key",
+            fallback_endpoint="http://localhost:11434/v1/chat/completions",
+        )
+    )

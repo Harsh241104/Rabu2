@@ -59,7 +59,7 @@ class OnlineProvider:
 
     def analyze(self, request: AnalysisRequest) -> AnalysisResponse:
         targets = [
-            (self.config.endpoint, self.config.api_key, self.config.model),
+            (self.config.endpoint, self.config.api_key, self.config.model, self.config.timeout_seconds),
         ]
         if self.config.fallback_endpoint:
             same_host = (
@@ -74,17 +74,18 @@ class OnlineProvider:
                     self.config.fallback_endpoint,
                     fallback_key,
                     self.config.fallback_model or self.config.model,
+                    self.config.fallback_timeout_seconds,
                 )
             )
 
-        last_error: ProviderError | None = None
-        for endpoint, api_key, model in targets:
+        errors: list[str] = []
+        for endpoint, api_key, model, timeout in targets:
             try:
-                return self._analyze_target(request, endpoint, api_key, model)
+                return self._analyze_target(request, endpoint, api_key, model, timeout)
             except ProviderError as exc:
-                last_error = exc
-        assert last_error is not None
-        raise last_error
+                host = urlparse(endpoint).netloc or endpoint
+                errors.append(f"{host}: {exc}")
+        raise ProviderError("All configured providers failed: " + " | ".join(errors))
 
     def _analyze_target(
         self,
@@ -92,9 +93,10 @@ class OnlineProvider:
         endpoint: str,
         api_key: str | None,
         model: str | None,
+        timeout: float,
     ) -> AnalysisResponse:
         http_request = _build_http_request(request, endpoint, api_key, model)
-        raw = self._send_with_retries(http_request)
+        raw = self._send_with_retries(http_request, timeout)
         try:
             decoded = json.loads(raw)
             text = _extract_response_text(decoded, endpoint)
@@ -102,10 +104,10 @@ class OnlineProvider:
         except (ValueError, TypeError, KeyError, IndexError, json.JSONDecodeError) as exc:
             raise ProviderError("Provider returned an invalid analysis response") from exc
 
-    def _send_with_retries(self, http_request: Request) -> bytes:
+    def _send_with_retries(self, http_request: Request, timeout: float) -> bytes:
         for attempt in range(self.max_retries + 1):
             try:
-                return self.transport(http_request, self.config.timeout_seconds)
+                return self.transport(http_request, timeout)
             except HTTPError as exc:
                 if exc.code in _TRANSIENT_HTTP_CODES and attempt < self.max_retries:
                     if self.backoff_seconds > 0:

@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import cast
 
 from rabu.app import AnalysisRun, DemoApplication
-from rabu.config import ProviderConfig
+from rabu.config import ProviderConfig, load_environment
 from rabu.desktop.capture import ApprovedFileCapture, DemoCapture, FullScreenCapture, ScreenCapture
 from rabu.desktop.overlay import ScreenHighlightOverlay
 from rabu.desktop.pet import PetDisplay, create_pet_widget
@@ -19,6 +19,7 @@ from rabu.domain.enums import GuidanceMode
 from rabu.guidance.bug_mode import BugGuidanceSession
 from rabu.plans.cache import PlanCache
 from rabu.providers.demo import DemoProvider
+from rabu.providers.ollama import OllamaRuntime, OllamaStartupError
 from rabu.providers.online import OnlineProvider
 from rabu.storage.repository import SessionRepository
 
@@ -202,6 +203,14 @@ class RabuWindow:
                 self._drag_offset: QPoint | None = None
                 self._positioned = False
                 self._demo_mode = demo_mode
+                self._ollama = OllamaRuntime()
+                if not demo_mode:
+                    try:
+                        load_environment()
+                        self._ollama.ensure(ProviderConfig.from_environment())
+                    except (ValueError, OllamaStartupError):
+                        # Configuration errors are shown when the user starts Analyze.
+                        pass
 
                 card = QFrame()
                 card.setObjectName("companionCard")
@@ -347,6 +356,7 @@ class RabuWindow:
             def closeEvent(self, event: QCloseEvent) -> None:
                 if self._overlay is not None:
                     self._overlay.clear()
+                self._ollama.stop()
                 event.accept()
 
             def mousePressEvent(self, event: QMouseEvent) -> None:
@@ -418,8 +428,10 @@ class RabuWindow:
             ) -> None:
                 if provider is None:
                     try:
-                        provider = OnlineProvider(ProviderConfig.from_environment())
-                    except (ValueError, OSError) as exc:
+                        config = ProviderConfig.from_environment()
+                        self._ollama.ensure(config)
+                        provider = OnlineProvider(config)
+                    except (ValueError, OSError, OllamaStartupError) as exc:
                         self._status.setText(f"Configuration error: {exc}")
                         self._set_pet_state("error")
                         return
