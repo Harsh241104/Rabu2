@@ -117,6 +117,7 @@ def test_companion_window_uses_frameless_topmost_look_and_updates_pet_state(qtbo
     window._analysis_finished(run)  # type: ignore[attr-defined]
     assert window._pet.state == "guiding"  # type: ignore[attr-defined]
     assert window._state_badge.text() == "GUIDING"  # type: ignore[attr-defined]
+    assert window._mode.text() == "Tutor Mode - Complex Workflow Mode - Screenshot approved"  # type: ignore[attr-defined]
     assert window._overlay is not None  # type: ignore[attr-defined]
     assert window._overlay._target == HighlightTarget(100, 100, 80, 80)  # type: ignore[attr-defined]
 
@@ -131,6 +132,18 @@ def test_companion_window_uses_frameless_topmost_look_and_updates_pet_state(qtbo
     window.close()  # type: ignore[attr-defined]
 
 
+def test_demo_window_exposes_both_deterministic_scenarios(qtbot: object) -> None:
+    window = RabuWindow(demo_mode=True, scenario=GuidanceMode.WORKFLOW)
+    qtbot.addWidget(window)  # type: ignore[attr-defined]
+
+    assert window._demo_mode is True  # type: ignore[attr-defined]
+    assert window._scenario.currentData() == GuidanceMode.WORKFLOW.value  # type: ignore[attr-defined]
+    assert window._scenario.isVisible() is False  # type: ignore[attr-defined]
+
+    window._toggle_actions()  # type: ignore[attr-defined]
+    assert window._scenario.isHidden() is False  # type: ignore[attr-defined]
+
+
 def test_companion_window_marks_completed_when_bug_resolution_revealed(qtbot: object) -> None:
     window = RabuWindow()
     qtbot.addWidget(window)  # type: ignore[attr-defined]
@@ -143,6 +156,7 @@ def test_companion_window_marks_completed_when_bug_resolution_revealed(qtbot: ob
     run = AnalysisRun(response, GuidanceEngine().start(response))
     window._analysis_finished(run)  # type: ignore[attr-defined]
     assert window._pet.state == "guiding"  # type: ignore[attr-defined]
+    assert window._mode.text() == "Tutor Mode - Simple/Bug Mode - Screenshot approved"  # type: ignore[attr-defined]
 
     window._reveal_guidance()  # type: ignore[attr-defined]
     assert window._pet.state == "completed"  # type: ignore[attr-defined]

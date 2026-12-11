@@ -17,6 +17,8 @@ from rabu.plans.cache import PlanCache
 from rabu.privacy.consent import AnalyzeConsent, ConsentManager
 from rabu.privacy.redaction import redact_bytes
 from rabu.providers.base import AnalysisProvider
+from rabu.storage.repository import SessionEvent, SessionRecord, SessionRepository
+from rabu.summary.renderer import render_summary
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,10 +33,12 @@ class AnalysisService:
         provider: AnalysisProvider,
         consent: ConsentManager | None = None,
         cache: PlanCache | None = None,
+        sessions: SessionRepository | None = None,
     ) -> None:
         self.provider = provider
         self.consent = consent or ConsentManager()
         self.cache = cache
+        self.sessions = sessions
 
     def analyze(
         self,
@@ -69,10 +73,11 @@ class DemoApplication:
         consent: ConsentManager | None = None,
         cache: PlanCache | None = None,
         uia_snapshot: Callable[[], tuple[Mapping[str, Any], ...]] | None = None,
+        sessions: SessionRepository | None = None,
     ) -> None:
         self.capture = capture
         self.overlay = overlay or InMemoryOverlay()
-        self.analysis = AnalysisService(provider, consent, cache)
+        self.analysis = AnalysisService(provider, consent, cache, sessions)
         self.uia_snapshot = uia_snapshot
         self.guidance = GuidanceEngine()
         self.run: AnalysisRun | None = None
@@ -87,8 +92,29 @@ class DemoApplication:
         response = self.analysis.analyze(path, receipt, plan_id, metadata)
         session = self.guidance.start(response)
         self.run = AnalysisRun(response, session)
+        if self.analysis.sessions is not None:
+            self._session_id = self.analysis.sessions.start(response.mode, response.title, "analysis")
+            self._record_current("analysis")
         self._show_current()
         return self.run
+
+    def end_session(self) -> str:
+        if self.run is None:
+            raise RuntimeError("Analyze must run before ending a session")
+        if self.analysis.sessions is None or getattr(self, "_session_id", None) is None:
+            return render_summary(
+                SessionRecord(
+                    session_id="local",
+                    started_at="",
+                    ended_at=None,
+                    mode=self.run.response.mode,
+                    title=self.run.response.title,
+                    source="local",
+                ),
+                (),
+            )
+        record, events = self.analysis.sessions.finish(self._session_id)
+        return render_summary(record, events)
 
     def next(self) -> object:
         if self.run is None:
@@ -96,9 +122,11 @@ class DemoApplication:
         session = self.run.session
         if isinstance(session, BugGuidanceSession):
             result = session.next_hint()
+            self._record_current("hint")
             self._show_current()
             return result
         workflow_result = session.next_step()
+        self._record_current("step")
         self._show_current()
         return workflow_result
 
@@ -106,6 +134,7 @@ class DemoApplication:
         if self.run is None:
             raise RuntimeError("Analyze must run before guidance can repeat")
         result = self.run.session.repeat()
+        self._record_current("repeat")
         self._show_current()
         return result
 
@@ -113,8 +142,24 @@ class DemoApplication:
         if self.run is None or not isinstance(self.run.session, BugGuidanceSession):
             raise RuntimeError("full resolution is only available for an analyzed bug")
         result = self.run.session.reveal_full_resolution()
+        self._record_current("hint")
         self._show_current()
         return result
+
+    def _record_current(self, event_type: str) -> None:
+        if self.analysis.sessions is None or getattr(self, "_session_id", None) is None or self.run is None:
+            return
+        session = self.run.session
+        if isinstance(session, BugGuidanceSession):
+            self.analysis.sessions.record(
+                self._session_id,
+                SessionEvent(event_type, session.current_hint.title, session.level),
+            )
+        else:
+            self.analysis.sessions.record(
+                self._session_id,
+                SessionEvent(event_type, session.current_step.title, session.step_number),
+            )
 
     def _show_current(self) -> None:
         if self.run is None:

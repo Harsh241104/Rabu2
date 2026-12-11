@@ -38,11 +38,13 @@ After an online plan is cached, offline mode can replay the roadmap, preserve pr
 ## Current repository state
 
 - Planning and architecture documents exist in `docs/`.
-- Python package scaffold exists in `src/rabu/`.
+- Python package implements the connected Analyze/provider flow, deterministic demos, desktop shell, guidance modes, plan caching, offline replay, and local session summaries.
 - Demo fixtures exist in `demo/fixtures/`.
 - A smoke test exists in `tests/unit/`.
-- The current CLI scaffold supports `--demo-mode` and prints a readiness message.
+- The CLI supports `--demo-mode`, `--analyze IMAGE`, and `--offline-plan PLAN_ID`.
 - The next implementation slice is the connected Analyze → provider → structured response flow.
+
+The remaining release work is packaging, Windows resource measurements, and optional local verification/Co-Pilot features.
 
 ## Scope exclusions
 

@@ -6,7 +6,7 @@ Rabu is provider-neutral: an enabled free, local, or user-configured AI provider
 
 ## Current status
 
-The repository currently contains the product specification, architecture, and implementation scaffold. The first implementation milestone is the connected online guidance flow; cached offline playback and deterministic demo mode follow immediately after it is stable.
+The repository contains the product specification and a working connected guidance flow. Deterministic bug/workflow demos, cached offline playback, the Windows companion shell, and local session summaries are implemented. Remaining release work is packaging and performance evidence.
 
 ## Planned modes
 
@@ -58,3 +58,4 @@ For a compact handoff to a new model, start with [docs/PROJECT_CONTEXT.md](docs/
 - Temporary screenshot data is deleted after analysis or failure.
 - Raw screenshots are not stored in SQLite or logs.
 - `--demo-mode` and cached-plan playback work offline.
+- Session history and end-session summaries are stored locally in `.data/sessions.sqlite3` when using the desktop shell.

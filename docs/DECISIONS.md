@@ -51,3 +51,12 @@ File editing is excluded from Tutor Mode. Co-Pilot Mode is optional and must not
   remains in the desktop overlay; guidance and cache stay toolkit-independent.
 - UI Automation is an optional, one-shot Analyze snapshot. Vision coordinates
   remain the fallback for custom or canvas-rendered applications.
+
+## Decision 010 - Local structured session history
+
+- Session history uses SQLite and stores only mode, title, source, timestamps,
+  and bounded guidance-event text.
+- Raw screenshots, API keys, provider prompts, and binary capture data are not
+  written to the session database.
+- Summaries are rendered locally from stored events and treat event text as
+  untrusted data.

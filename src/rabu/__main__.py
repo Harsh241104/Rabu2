@@ -50,6 +50,14 @@ def main() -> int:
         except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
             print(f"Offline plan unavailable: {exc}")
             return 1
+    elif args.desktop:
+        try:
+            from rabu.desktop.window import launch_desktop
+        except ImportError as exc:
+            print("Desktop mode requires the optional 'desktop' dependencies: PySide6.")
+            print(exc)
+            return 1
+        return launch_desktop(demo_mode=args.demo_mode, scenario=GuidanceMode(args.scenario))
     elif args.demo_mode:
         mode = GuidanceMode(args.scenario)
         fixture = "bug_case.json" if mode is GuidanceMode.BUG else "workflow_case.json"
@@ -83,14 +91,6 @@ def main() -> int:
         except (OSError, ProviderError) as exc:
             print(f"Analysis failed: {exc}")
             return 1
-    elif args.desktop:
-        try:
-            from rabu.desktop.window import launch_desktop
-        except ImportError as exc:
-            print("Desktop mode requires the optional 'desktop' dependencies: PySide6.")
-            print(exc)
-            return 1
-        return launch_desktop()
     else:
         print("Project Rabu ready. Use --demo-mode or --analyze IMAGE after configuring .env.")
     return 0

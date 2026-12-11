@@ -1,5 +1,9 @@
 """Small Windows corner companion for explicit, one-shot Analyze actions."""
 
+# RabuWindow is a factory around an optional PySide6 implementation class.
+# Its __new__ return annotation intentionally reflects the public factory type.
+# ruff: noqa: PYI034
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -7,13 +11,16 @@ from typing import cast
 
 from rabu.app import AnalysisRun, DemoApplication
 from rabu.config import ProviderConfig
-from rabu.desktop.capture import ApprovedFileCapture, FullScreenCapture, ScreenCapture
+from rabu.desktop.capture import ApprovedFileCapture, DemoCapture, FullScreenCapture, ScreenCapture
 from rabu.desktop.overlay import ScreenHighlightOverlay
 from rabu.desktop.pet import PetDisplay, create_pet_widget
 from rabu.desktop.uia import snapshot_interactive_controls
+from rabu.domain.enums import GuidanceMode
 from rabu.guidance.bug_mode import BugGuidanceSession
 from rabu.plans.cache import PlanCache
+from rabu.providers.demo import DemoProvider
 from rabu.providers.online import OnlineProvider
+from rabu.storage.repository import SessionRepository
 
 
 def _default_image_directory() -> str:
@@ -126,12 +133,14 @@ QPushButton#windowCtrl:hover {
 """
 
 
-def launch_desktop() -> int:
+def launch_desktop(
+    *, demo_mode: bool = False, scenario: GuidanceMode = GuidanceMode.BUG
+) -> int:
     """Launch the optional PySide6 shell and return its exit code."""
     from PySide6.QtWidgets import QApplication, QMainWindow
 
     app = QApplication.instance() or QApplication([])
-    window = cast(QMainWindow, RabuWindow())
+    window = cast(QMainWindow, RabuWindow(demo_mode=demo_mode, scenario=scenario))
     window.show()
     return app.exec()
 
@@ -139,11 +148,17 @@ def launch_desktop() -> int:
 class RabuWindow:
     """Factory kept behind the optional PySide6 import boundary."""
 
-    def __new__(cls) -> RabuWindow:  # noqa: PYI034 - returns internal _Window widget.
+    def __new__(
+        cls,
+        *,
+        demo_mode: bool = False,
+        scenario: GuidanceMode = GuidanceMode.BUG,
+    ) -> RabuWindow:
         from PySide6.QtCore import QObject, QPoint, Qt, QThread, Signal
         from PySide6.QtGui import QCloseEvent, QMouseEvent, QShowEvent
         from PySide6.QtWidgets import (
             QApplication,
+            QComboBox,
             QFileDialog,
             QFrame,
             QHBoxLayout,
@@ -180,11 +195,13 @@ class RabuWindow:
 
                 self._overlay = ScreenHighlightOverlay() if ScreenHighlightOverlay is not None else None
                 self._run: AnalysisRun | None = None
+                self._service: DemoApplication | None = None
                 self._thread: QThread | None = None
                 self._worker: QObject | None = None
                 self._last_source: Path | None = None
                 self._drag_offset: QPoint | None = None
                 self._positioned = False
+                self._demo_mode = demo_mode
 
                 card = QFrame()
                 card.setObjectName("companionCard")
@@ -220,6 +237,10 @@ class RabuWindow:
                 self._status.setWordWrap(True)
                 self._status.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
+                self._mode = QLabel("Tutor Mode - No screenshot shared")
+                self._mode.setObjectName("summaryLabel")
+                self._mode.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
                 self._summary = QLabel("")
                 self._summary.setObjectName("summaryLabel")
                 self._summary.setWordWrap(True)
@@ -244,10 +265,17 @@ class RabuWindow:
                 self._retry.setObjectName("secondaryBtn")
                 self._retry.hide()
 
+                self._scenario = QComboBox()
+                self._scenario.addItem("Simple/Bug demo", GuidanceMode.BUG)
+                self._scenario.addItem("Complex Workflow demo", GuidanceMode.WORKFLOW)
+                self._scenario.setCurrentIndex(0 if scenario is GuidanceMode.BUG else 1)
+                self._scenario.setVisible(demo_mode)
+
                 self._next = QPushButton("Next")
                 self._repeat = QPushButton("Repeat")
                 self._reveal = QPushButton("Reveal")
-                for button in (self._retry, self._next, self._repeat, self._reveal):
+                self._end = QPushButton("End Session")
+                for button in (self._retry, self._next, self._repeat, self._reveal, self._end):
                     button.setObjectName("secondaryBtn")
                     button.setEnabled(False)
 
@@ -256,12 +284,14 @@ class RabuWindow:
                 controls.addWidget(self._next)
                 controls.addWidget(self._repeat)
                 controls.addWidget(self._reveal)
+                controls.addWidget(self._end)
 
                 self._actions = QFrame()
                 actions_layout = QVBoxLayout(self._actions)
                 actions_layout.setContentsMargins(0, 0, 0, 0)
                 actions_layout.setSpacing(6)
                 actions_layout.addWidget(self._capture)
+                actions_layout.addWidget(self._scenario)
                 actions_layout.addWidget(self._choose_button)
                 actions_layout.addWidget(self._retry)
                 actions_layout.addLayout(controls)
@@ -273,6 +303,7 @@ class RabuWindow:
                 layout.addLayout(header)
                 layout.addWidget(pet_widget, alignment=Qt.AlignmentFlag.AlignHCenter)
                 layout.addWidget(self._status)
+                layout.addWidget(self._mode)
                 layout.addWidget(self._summary)
                 layout.addWidget(guidance_box)
                 layout.addWidget(self._analyze)
@@ -291,10 +322,13 @@ class RabuWindow:
                 self._next.clicked.connect(self._next_guidance)
                 self._repeat.clicked.connect(self._repeat_guidance)
                 self._reveal.clicked.connect(self._reveal_guidance)
+                self._end.clicked.connect(self._end_session)
 
             def _toggle_actions(self) -> None:
                 visible = not self._actions.isVisible()
                 self._actions.setVisible(visible)
+                if self._demo_mode:
+                    self._scenario.setVisible(visible)
                 self._analyze.setText("Close actions" if visible else "Analyze")
 
             def showEvent(self, event: QShowEvent) -> None:
@@ -351,13 +385,24 @@ class RabuWindow:
                     return
                 self._last_source = selected
                 self._actions.hide()
+                self._scenario.hide()
                 self._analyze.setText("Analyze")
                 self._start_analysis(ApprovedFileCapture(selected))
 
             def _capture_and_analyze(self) -> None:
                 self._actions.hide()
+                self._scenario.hide()
                 self._analyze.setText("Analyze")
-                self._start_analysis(FullScreenCapture())
+                if self._demo_mode:
+                    selected = GuidanceMode(str(self._scenario.currentData()))
+                    fixture_name = "bug_case.json" if selected is GuidanceMode.BUG else "workflow_case.json"
+                    fixture_dir = Path(__file__).parents[3] / "demo" / "fixtures"
+                    self._start_analysis(
+                        DemoCapture((fixture_dir / fixture_name).read_bytes()),
+                        DemoProvider(fixture_dir, selected),
+                    )
+                else:
+                    self._start_analysis(FullScreenCapture())
 
             def _retry_analysis(self) -> None:
                 if self._last_source is not None and self._last_source.is_file():
@@ -368,13 +413,16 @@ class RabuWindow:
                     self._retry.hide()
                     self._set_pet_state("error")
 
-            def _start_analysis(self, capture: ScreenCapture) -> None:
-                try:
-                    provider = OnlineProvider(ProviderConfig.from_environment())
-                except (ValueError, OSError) as exc:
-                    self._status.setText(f"Configuration error: {exc}")
-                    self._set_pet_state("error")
-                    return
+            def _start_analysis(
+                self, capture: ScreenCapture, provider: OnlineProvider | DemoProvider | None = None
+            ) -> None:
+                if provider is None:
+                    try:
+                        provider = OnlineProvider(ProviderConfig.from_environment())
+                    except (ValueError, OSError) as exc:
+                        self._status.setText(f"Configuration error: {exc}")
+                        self._set_pet_state("error")
+                        return
                 if self._overlay is not None:
                     self._overlay.clear()
                 self._status.setText("Analyzing approved screenshot…")
@@ -383,11 +431,12 @@ class RabuWindow:
                 self._capture.setEnabled(False)
                 self._retry.setEnabled(False)
                 self._retry.hide()
+                self._end.setEnabled(False)
 
                 captured_path: Path | None = None
                 try:
                     captured_path = capture.capture()
-                    uia_controls = snapshot_interactive_controls()
+                    uia_controls = () if self._demo_mode else snapshot_interactive_controls()
                 except Exception as exc:  # noqa: BLE001 - UI boundary reports safe text.
                     if captured_path is not None:
                         captured_path.unlink(missing_ok=True)
@@ -399,7 +448,9 @@ class RabuWindow:
                     provider,
                     cache=PlanCache(Path(".data") / "plans"),
                     uia_snapshot=lambda: uia_controls,
+                    sessions=SessionRepository(Path(".data") / "sessions.sqlite3"),
                 )
+                self._service = service
                 self._thread = QThread(self)
                 self._worker = _Worker(service)
                 self._worker.moveToThread(self._thread)
@@ -421,11 +472,18 @@ class RabuWindow:
             def _analysis_finished(self, run: AnalysisRun) -> None:
                 self._run = run
                 self._status.setText(run.response.title)
+                mode_name = (
+                    "Simple/Bug Mode"
+                    if run.response.mode.value == "bug"
+                    else "Complex Workflow Mode"
+                )
+                self._mode.setText(f"Tutor Mode - {mode_name} - Screenshot approved")
                 self._analyze.setEnabled(True)
                 self._capture.setEnabled(True)
                 self._retry.setEnabled(False)
                 self._retry.hide()
                 self._repeat.setEnabled(True)
+                self._end.setEnabled(True)
                 self._summary.setText(run.response.summary)
                 self._summary.setVisible(bool(run.response.summary.strip()))
                 self._set_pet_state("guiding")
@@ -433,12 +491,32 @@ class RabuWindow:
 
             def _analysis_failed(self, message: str) -> None:
                 self._status.setText(f"Analysis failed: {message}")
+                self._mode.setText("Tutor Mode - No result saved")
                 self._analyze.setEnabled(True)
                 self._capture.setEnabled(True)
                 self._set_pet_state("error")
                 can_retry = self._last_source is not None and self._last_source.is_file()
                 self._retry.setEnabled(can_retry)
                 self._retry.setVisible(can_retry)
+                self._end.setEnabled(False)
+
+            def _end_session(self) -> None:
+                if self._service is None or self._run is None:
+                    return
+                try:
+                    summary = self._service.end_session()
+                except (KeyError, RuntimeError) as exc:
+                    self._status.setText(f"Session could not be ended: {exc}")
+                    return
+                self._summary.setText(summary)
+                self._summary.setVisible(True)
+                self._status.setText("Session ended locally")
+                self._mode.setText("Tutor Mode - Summary saved locally")
+                self._end.setEnabled(False)
+                self._next.setEnabled(False)
+                self._repeat.setEnabled(False)
+                self._reveal.setEnabled(False)
+                self._set_pet_state("completed")
 
             def _render_current(self) -> None:
                 if self._run is None:
