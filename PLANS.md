@@ -16,11 +16,25 @@ The project will be built vertically: each milestone must produce a working, dem
 | M5 | Implemented with an open reliability issue | Live Gemini returned valid hints and a roadmap. Ollama returned hints, but the latest workflow retry timed out. |
 | M6 | Implemented | Saved plans, offline resume, local history and native session summaries. |
 | M7 | Acceptance in progress | Windows package and both self-checks passed. Clean-machine visual review and the original user scenario remain unverified. |
+| M7.1 | Planned | Polish the PySide6 desktop UI and add keyboard shortcuts. |
 | M8 | Optional, deferred | No project editing or diff approval UI. |
 | M9 | Partial | Optional one-shot control metadata exists. Reliable native control matching across applications is unverified. |
 | M10 | Optional, deferred | No official documentation or tutorial retrieval. |
 
-The architecture refactor and desktop UI phases 1–4 are integrated. The next checks are to reproduce the failed workflow on the updated build, investigate local model latency and complete Windows acceptance. See [release evidence](docs/RELEASE_EVIDENCE.md) for the latest results.
+## Completed and verified
+
+- [x] Separate desktop, application, domain and adapter responsibilities. Add automated dependency checks.
+- [x] Integrate UI phases 1–4, including task input, provider settings, privacy and fallback indicators, progress, saved plans, history and local Python syntax checks.
+- [x] Validate live Gemini hints and a 10-step roadmap using synthetic inputs. Verify offline replay and a simulated primary outage with live Ollama fallback.
+- [x] Omit invalid optional highlights, request a bounded text-only correction for eligible drafts and report safe validation errors.
+- [x] Pass 93 tests, Ruff lint and both packaged demo self-checks. See [release evidence](docs/RELEASE_EVIDENCE.md) for test conditions and limitations.
+
+## Remaining work in recommended order
+
+1. **Provider reliability (M5).** Recheck the reported workflow on the updated build with fresh approval. Investigate Ollama selecting bug mode for a walkthrough and timing out on retry. Verify the full Gemini-to-Ollama fallback path beyond the simulated outage.
+2. **Desktop usability (M7.1).** Implement the polish and shortcut checklist below, then rebuild the Windows package.
+3. **Release acceptance (M7).** Format the eight outstanding Python files, rerun quality checks and complete both demos on a clean Windows machine. Check highlight alignment at several display scales and record results in [release evidence](docs/RELEASE_EVIDENCE.md).
+4. **Optional follow-up.** Improve native control matching (M9), research trusted sources (M10) and consider confirmed editing (M8). Further ideas include user-approved step verification, personalized practice suggestions and general Mermaid or KaTeX rendering.
 
 ## Milestones
 
@@ -93,6 +107,37 @@ The architecture refactor and desktop UI phases 1–4 are integrated. The next c
 - Record demo evidence and resource measurements.
 - Run the final acceptance checklist.
 
+### M7.1 — Desktop UI polish and keyboard shortcuts
+
+Target the active PySide6 window and dialogs. Keep the desktop companion lightweight.
+
+- [ ] Improve spacing, contrast, typography and button hierarchy. Make the current step, progress and next available action easy to find.
+- [ ] Keep long guidance, error messages and provider destinations readable at 100%, 125% and 150% Windows scaling. Check small screens and monitor edges.
+- [ ] Refine pet transitions for idle, analyzing, guiding, waiting, completed and error states. Keep animations responsive and measure idle resource use.
+- [ ] Add visible keyboard focus, logical Tab order, shortcut tooltips and an in-app shortcut guide.
+- [ ] Connect shortcuts to the same actions and enabled states as the buttons. Keep shortcuts local to Rabu and preserve text editing in task, settings and code fields.
+
+**Proposed defaults**
+
+| Shortcut | Action |
+| --- | --- |
+| Ctrl+Shift+A | Open Analyze and focus the task field, or the scenario selector in demo mode |
+| Ctrl+Right | Advance one hint or roadmap step when enabled |
+| Ctrl+Shift+R | Repeat the current guidance |
+| Ctrl+Shift+L | Open Saved plans |
+| Ctrl+H | Open History |
+| Ctrl+Shift+P | Open Verify Python |
+| Ctrl+, | Open Settings |
+| F1 | Show keyboard shortcuts |
+| Esc | Dismiss the current panel or dialog and return focus |
+
+**Acceptance checks**
+
+- [ ] Complete both demos using the keyboard alone. Tab to **Reveal** and explicitly activate it for level 4. Advancing must stop at level 3 in bug mode.
+- [ ] Verify that opening Analyze never captures or uploads an image. Require explicit activation of the selected analysis action. Esc must not end a session or discard progress.
+- [ ] Add Qt tests for focus, disabled actions, typing conflicts, modal dialogs, consent and hint gating. Verify shortcuts stay inactive when another application has focus.
+- [ ] Update the [README](README.md) and [demo walkthrough](docs/DEMO_SCRIPT.md) with the shipped mappings after testing.
+
 ### Optional M8 — Co-Pilot Mode
 
 - Only begin after the core demo is stable.
@@ -141,7 +186,7 @@ If time is limited, preserve this order:
 4. Complex Workflow Mode.
 5. Local plan cache.
 6. Demo mode.
-7. Native Qt pet and visual polish.
+7. Native Qt pet, visual polish and keyboard shortcuts.
 8. Offline cached-plan playback.
 9. Session summary.
 10. Co-Pilot Mode.
