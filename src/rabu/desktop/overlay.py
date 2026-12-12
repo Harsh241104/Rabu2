@@ -30,7 +30,7 @@ class InMemoryOverlay:
 
 
 try:  # Optional desktop dependency; headless/demo imports remain lightweight.
-    from PySide6.QtCore import QPoint, QRectF, Qt
+    from PySide6.QtCore import QRectF, Qt
     from PySide6.QtGui import QColor, QPainter, QPen
     from PySide6.QtWidgets import QWidget
 except ImportError:  # pragma: no cover - exercised only when desktop extras are absent.
@@ -77,7 +77,10 @@ else:
             )
 
         def show(  # type: ignore[override]
-            self, target: HighlightTarget | None, instruction: str = "", step_number: int | None = None
+            self,
+            target: HighlightTarget | None,
+            instruction: str = "",
+            step_number: int | None = None,
         ) -> None:
             del instruction
             self._target = target
@@ -99,6 +102,13 @@ else:
             self.clear()
             event.accept()  # type: ignore[attr-defined]
 
+        def badge_rect(self, rect: QRectF) -> QRectF:
+            x = rect.right() + 6
+            if x + 28 > self.width():
+                x = rect.left() - 34
+            y = min(max(0.0, rect.center().y() - 14), self.height() - 28)
+            return QRectF(max(0.0, x), y, 28, 28)
+
         def paintEvent(self, event: object) -> None:
             del event
             if self._target is None:
@@ -110,9 +120,9 @@ else:
             rect = self.map_target(self._target, self.width(), self.height())
             painter.drawEllipse(rect)
             if self._step_number is not None:
-                badge = rect.topLeft() + QPoint(-4, -4)
+                badge = self.badge_rect(rect)
                 painter.setBrush(QColor(255, 190, 40, 235))
-                painter.drawEllipse(QRectF(badge.x(), badge.y(), 28, 28))
+                painter.drawEllipse(badge)
                 painter.setPen(QColor(30, 25, 10))
-                painter.drawText(QRectF(badge.x(), badge.y(), 28, 28), Qt.AlignmentFlag.AlignCenter, str(self._step_number))
+                painter.drawText(badge, Qt.AlignmentFlag.AlignCenter, str(self._step_number))
             painter.end()

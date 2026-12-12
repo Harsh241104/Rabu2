@@ -92,3 +92,18 @@ File editing is excluded from Tutor Mode. Co-Pilot Mode is optional and must not
 - Drop malformed optional highlight boxes and number roadmap steps by list position. Validate the active mode before caching or display. Never invent missing hints or promote the resolution to an earlier hint.
 - When a bounded draft has a recognized mode but invalid guidance, allow one text-only correction at the same endpoint before fallback. Exclude the original image and request context, redact the draft, and rebuild transport headers for the smaller request.
 - Report safe field and count errors without exposing raw model content.
+
+## Decision 015 - Keep desktop design guidance local to Rabu
+
+- Adapt Anthropic's frontend-design skill in `.agents/skills/frontend-design` for PySide6 and synthetic demo reviews. Preserve its Apache license. The skill supplies contributor guidance only.
+- Review upstream changes as a diff before updating. Preserve the local consent and offline rules and exclude automatic screenshots, downloads and executable helpers.
+
+## Decision 016 - Keep guidance beside a compact desk pet
+
+- Group the QPainter pet with status and source information. Show session controls below the current guidance only during a session. Keep Reveal specific to bug hints.
+- Animate the pet only during visible analysis at about 15 updates per second. Use one-shot layout adjustments when panels change. Keep capture and provider logic outside the presentation changes.
+
+## Decision 017 - Verify the VS Code Extensions icon locally
+
+- For explicit full-screen analysis, check the existing image for a unique three-square pattern in the standard left activity bar. Keep only normalized bounds in the capture adapter. For matching English Extensions icon steps, omit the marker when detection is uncertain.
+- Place step badges beside small targets. Positions describe the approved frame and cannot follow later window moves.

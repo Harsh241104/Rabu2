@@ -10,6 +10,8 @@ from shutil import copyfileobj
 from tempfile import NamedTemporaryFile
 
 from rabu.application.ports import ScreenCapture
+from rabu.desktop.icons import extensions_icon
+from rabu.domain.models import HighlightTarget
 
 __all__ = ["ApprovedFileCapture", "DemoCapture", "FullScreenCapture", "ScreenCapture"]
 
@@ -61,6 +63,8 @@ class ApprovedFileCapture:
 class FullScreenCapture:
     """Capture the screen once, after the Analyze action has approved it."""
 
+    extensions_target: HighlightTarget | None = None
+
     def capture(self) -> Path:
         from tempfile import NamedTemporaryFile
 
@@ -72,6 +76,7 @@ class FullScreenCapture:
         image = screen.grabWindow(0)
         if image.isNull():
             raise RuntimeError("Windows screen capture returned an empty image")
+        self.extensions_target = extensions_icon(image)
         with NamedTemporaryFile(prefix="rabu-screen-", suffix=".png", delete=False) as target:
             path = Path(target.name)
         if not image.save(str(path), "PNG"):

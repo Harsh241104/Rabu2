@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import itertools
 from pathlib import Path
 from typing import cast
 
@@ -40,7 +41,7 @@ QLineEdit, QComboBox {
     background: #102b43; color: #e7f7ff; border: 1px solid #296078;
     padding: 8px; border-radius: 8px; selection-background-color: #17695f;
 }
-QLineEdit:focus { border-color: #6fffd2; }
+QLineEdit:focus, QComboBox:focus { border-color: #6fffd2; }
 QProgressBar { border: none; border-radius: 3px; background: #254558; }
 QProgressBar::chunk { background: #6fffd2; border-radius: 3px; }
 QScrollArea, QScrollArea > QWidget > QWidget { border: none; background: transparent; }
@@ -50,7 +51,7 @@ QPushButton#toolBtn:hover { background: #133549; color: white; }
 QPushButton#toolBtn:disabled { color: #507480; }
 QLabel#brandLabel {
     color: #6fffd2;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 1px;
 }
@@ -60,17 +61,17 @@ QLabel#stateBadge {
     border: 1px solid #245066;
     border-radius: 8px;
     padding: 2px 8px;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
 }
 QLabel#statusLabel {
-    color: #9ffff0;
-    font-size: 12px;
+    color: #f0f8ff;
+    font-size: 15px;
     font-weight: 600;
 }
 QLabel#summaryLabel {
     color: #b7d8e6;
-    font-size: 11px;
+    font-size: 12px;
 }
 QFrame#guidanceBox {
     background-color: #0d2637;
@@ -79,9 +80,9 @@ QFrame#guidanceBox {
 }
 QLabel#guidanceLabel {
     color: #e7f7ff;
-    font-size: 13px;
+    font-size: 14px;
 }
-QPushButton#primaryBtn {
+QPushButton#nextBtn, QPushButton#primaryBtn {
     background-color: #19d9a5;
     color: #06151b;
     border: none;
@@ -90,10 +91,10 @@ QPushButton#primaryBtn {
     font-weight: 700;
     font-size: 12px;
 }
-QPushButton#primaryBtn:hover {
+QPushButton#nextBtn:hover, QPushButton#primaryBtn:hover {
     background-color: #34f0bc;
 }
-QPushButton#primaryBtn:disabled {
+QPushButton#nextBtn:disabled, QPushButton#primaryBtn:disabled {
     background-color: #126d56;
     color: #06151b;
 }
@@ -120,12 +121,19 @@ QPushButton#windowCtrl {
     border: none;
     border-radius: 6px;
     font-weight: 700;
-    font-size: 13px;
+    font-size: 14px;
 }
 QPushButton#windowCtrl:hover {
     background-color: #123247;
     color: #e7f7ff;
 }
+QPushButton#windowCtrl:focus, QPushButton#toolBtn:focus, QPushButton#secondaryBtn:focus,
+QPushButton#primaryBtn:focus, QPushButton#nextBtn:focus {
+    border: 2px solid #ffce82;
+}
+QScrollBar:vertical { width: 9px; background: transparent; }
+QScrollBar::handle:vertical { background: #497689; border-radius: 4px; min-height: 18px; }
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
 """
 
 
@@ -148,7 +156,7 @@ class RabuWindow:
         demo_mode: bool = False,
         scenario: GuidanceMode = GuidanceMode.BUG,
     ) -> RabuWindow:
-        from PySide6.QtCore import QObject, QPoint, Qt, QThread, Signal
+        from PySide6.QtCore import QObject, QPoint, Qt, QThread, QTimer, Signal
         from PySide6.QtGui import QCloseEvent, QMouseEvent, QShowEvent
         from PySide6.QtWidgets import (
             QApplication,
@@ -211,7 +219,7 @@ class RabuWindow:
 
                 header = QHBoxLayout()
                 header.setContentsMargins(0, 0, 0, 0)
-                brand = QLabel("RABU • TUTOR")
+                brand = QLabel("Rabu  /  Tutor")
                 brand.setObjectName("brandLabel")
                 self._state_badge = QLabel("IDLE")
                 self._state_badge.setObjectName("stateBadge")
@@ -219,11 +227,13 @@ class RabuWindow:
                 minimize_btn.setObjectName("windowCtrl")
                 minimize_btn.setFixedSize(24, 24)
                 minimize_btn.setToolTip("Minimize")
+                minimize_btn.setAccessibleName("Minimize Rabu")
                 minimize_btn.clicked.connect(self.showMinimized)
                 close_btn = QPushButton("×")
                 close_btn.setObjectName("windowCtrl")
                 close_btn.setFixedSize(24, 24)
                 close_btn.setToolTip("Close")
+                close_btn.setAccessibleName("Close Rabu")
                 close_btn.clicked.connect(self.close)
                 header.addWidget(brand)
                 header.addStretch(1)
@@ -238,16 +248,18 @@ class RabuWindow:
                 pet_widget = cast(QWidget, create_pet_widget(card))
                 self._pet = cast(PetDisplay, pet_widget)
 
-                self._status = QLabel("Ready — Analyze requires your approval.")
+                self._status = QLabel("What are you working on?")
                 self._status.setObjectName("statusLabel")
                 self._status.setWordWrap(True)
                 self._status.setMaximumHeight(60)
-                self._status.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                self._status.setAlignment(
+                    Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+                )
 
-                self._mode = QLabel("Tutor Mode - No screenshot shared")
+                self._mode = QLabel("No screenshot shared")
                 self._mode.setWordWrap(True)
                 self._mode.setObjectName("summaryLabel")
-                self._mode.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                self._mode.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
 
                 self._summary = QLabel("")
                 self._summary.setObjectName("summaryLabel")
@@ -276,7 +288,9 @@ class RabuWindow:
                 guidance_box.setObjectName("guidanceBox")
                 guidance_layout = QVBoxLayout(guidance_box)
                 guidance_layout.setContentsMargins(12, 10, 12, 10)
-                self._guidance = QLabel("Approve a screenshot to begin.")
+                self._guidance = QLabel(
+                    "Choose Analyze to capture your screen or select an image. You decide what to share."
+                )
                 self._guidance.setObjectName("guidanceLabel")
                 self._guidance.setWordWrap(True)
                 for label in (self._guidance, self._summary, self._status, self._mode):
@@ -294,7 +308,8 @@ class RabuWindow:
                 if demo_mode:
                     self._capture.setText("Run selected demo")
                     self._status.setText("Offline demo ready")
-                    self._guidance.setText("Click Analyze to choose a demo.")
+                    self._mode.setText("No capture or network needed")
+                    self._guidance.setText("Choose Analyze to try a bug hint or a guided workflow.")
                 self._capture.setObjectName("secondaryBtn")
                 self._choose_button = QPushButton("Choose Image + Analyze")
                 self._choose_button.setVisible(not demo_mode)
@@ -304,6 +319,7 @@ class RabuWindow:
                 self._retry.hide()
 
                 self._scenario = QComboBox()
+                self._scenario.setAccessibleName("Demo scenario")
                 self._scenario.addItem("Simple/Bug demo", GuidanceMode.BUG)
                 self._scenario.addItem("Complex Workflow demo", GuidanceMode.WORKFLOW)
                 self._scenario.setCurrentIndex(0 if scenario is GuidanceMode.BUG else 1)
@@ -317,7 +333,11 @@ class RabuWindow:
                     button.setObjectName("secondaryBtn")
                     button.setEnabled(False)
 
-                controls = QHBoxLayout()
+                self._next.setObjectName("nextBtn")
+                self._controls = QFrame()
+                self._controls.hide()
+                controls = QHBoxLayout(self._controls)
+                controls.setContentsMargins(0, 0, 0, 0)
                 controls.setSpacing(6)
                 controls.addWidget(self._next)
                 controls.addWidget(self._repeat)
@@ -329,8 +349,8 @@ class RabuWindow:
                 actions_layout.setContentsMargins(0, 0, 0, 0)
                 actions_layout.setSpacing(6)
                 actions_layout.addWidget(self._goal)
-                actions_layout.addWidget(self._capture)
                 actions_layout.addWidget(self._scenario)
+                actions_layout.addWidget(self._capture)
                 actions_layout.addWidget(self._choose_button)
                 actions_layout.addWidget(self._retry)
 
@@ -340,9 +360,16 @@ class RabuWindow:
                 layout.setContentsMargins(14, 12, 14, 14)
                 layout.setSpacing(8)
                 layout.addLayout(header)
-                layout.addWidget(pet_widget, alignment=Qt.AlignmentFlag.AlignHCenter)
-                layout.addWidget(self._status)
-                layout.addWidget(self._mode)
+                intro = QHBoxLayout()
+                intro.addWidget(pet_widget)
+                context = QVBoxLayout()
+                context.setSpacing(4)
+                context.addStretch()
+                context.addWidget(self._status)
+                context.addWidget(self._mode)
+                context.addStretch()
+                intro.addLayout(context, 1)
+                layout.addLayout(intro)
                 layout.addWidget(self._route)
                 self._summary_scroll = QScrollArea()
                 self._summary_scroll.setWidgetResizable(True)
@@ -366,9 +393,10 @@ class RabuWindow:
                 self._flow.hide()
                 layout.addWidget(self._flow)
                 layout.addWidget(guidance_box)
+                layout.addWidget(self._controls)
                 layout.addWidget(self._analyze)
                 layout.addWidget(self._actions)
-                layout.addLayout(controls)
+
                 tools = QHBoxLayout()
                 self._tools = {}
                 for title in ("Saved plans", "History", "Verify Python"):
@@ -385,6 +413,24 @@ class RabuWindow:
                 outer_layout.addWidget(card)
                 self.setCentralWidget(outer)
 
+                order = [
+                    self._settings,
+                    minimize_btn,
+                    close_btn,
+                    self._next,
+                    self._repeat,
+                    self._reveal,
+                    self._end,
+                    self._analyze,
+                    self._goal,
+                    self._scenario,
+                    self._capture,
+                    self._choose_button,
+                    self._retry,
+                    *self._tools.values(),
+                ]
+                for before, after in itertools.pairwise(order):
+                    QWidget.setTabOrder(before, after)
                 self._analyze.clicked.connect(self._toggle_actions)
                 self._capture.clicked.connect(self._capture_and_analyze)
                 self._choose_button.clicked.connect(self._choose_and_analyze)
@@ -438,10 +484,18 @@ class RabuWindow:
                         self._goal.setFocus()
                 else:
                     self._summary_scroll.setVisible(bool(self._summary.text()))
-                self.adjustSize()
                 if self._demo_mode:
                     self._scenario.setVisible(visible)
+                    if visible:
+                        self._scenario.setFocus()
                 self._analyze.setText("Close actions" if visible else "Analyze")
+                # Nested layouts settle after hidden controls leave the layout.
+                QTimer.singleShot(0, self, self._fit_content)
+
+            def _fit_content(self) -> None:
+                self.centralWidget().layout().activate()
+                self.layout().activate()
+                self.adjustSize()
 
             def resizeEvent(self, event) -> None:
                 super().resizeEvent(event)
@@ -531,6 +585,13 @@ class RabuWindow:
                     self._retry.hide()
                     self._set_pet_state("error")
 
+            def _session_controls(self, active: bool) -> None:
+                self._controls.setVisible(active)
+                self._analyze.setObjectName("secondaryBtn" if active else "primaryBtn")
+                self._analyze.style().unpolish(self._analyze)
+                self._analyze.style().polish(self._analyze)
+                QTimer.singleShot(0, self, self._fit_content)
+
             def _start_analysis(self, source: Path | None = None) -> None:
                 try:
                     service = self._factory.create(
@@ -552,6 +613,8 @@ class RabuWindow:
                 self._summary.clear()
                 self._flow.hide()
                 self._guidance_box.show()
+                self._session_controls(False)
+                self._instruction_scroll.setFixedHeight(48)
                 self._progress.hide()
                 self._guidance.setText("Preparing guidance...")
                 self._route.setText(self._factory.destination())
@@ -627,6 +690,7 @@ class RabuWindow:
                 self._end.setEnabled(True)
                 self._flow.hide()
                 self._guidance_box.show()
+                self._session_controls(True)
                 self._summary.setText(run.response.summary)
                 self._summary_scroll.setFixedHeight(
                     max(30, min(74, self._summary.heightForWidth(305) + 8))
@@ -673,6 +737,7 @@ class RabuWindow:
                     return
                 if self._overlay is not None:
                     self._overlay.clear()
+                self._session_controls(False)
                 self._guidance_box.hide()
                 self._flow.show()
                 self._summary_scroll.setFixedHeight(164)
@@ -701,6 +766,7 @@ class RabuWindow:
                 self._progress.show()
                 self._instruction_scroll.verticalScrollBar().setValue(0)
                 self._next.setEnabled(view.can_advance)
+                self._reveal.setVisible(isinstance(item, Hint))
                 self._reveal.setEnabled(view.can_reveal)
                 if view.complete:
                     self._set_pet_state("completed")
@@ -715,9 +781,24 @@ class RabuWindow:
                         f"{item.title}\n{item.explanation}{extra}"
                     )
                     if self._overlay is not None:
-                        self._overlay.show(view.target, item.explanation, view.position)
+                        target = view.target
+                        task = self._run.response.title.casefold()
+                        step = (item.title + " " + item.explanation).casefold()
+                        if (
+                            self._service is not None
+                            and hasattr(self._service.capture, "extensions_target")
+                            and (
+                                "visual studio code" in task
+                                or "vs code" in task
+                                or "vscode" in task
+                            )
+                            and "extensions" in step
+                            and ("icon" in step or "four squares" in step)
+                        ):
+                            target = self._service.capture.extensions_target
+                        self._overlay.show(target, item.explanation, view.position)
                 self._instruction_scroll.setFixedHeight(
-                    max(46, min(106, self._guidance.heightForWidth(300) + 8))
+                    max(68, min(126, self._guidance.heightForWidth(300) + 8))
                 )
                 self._repeat.setEnabled(True)
                 self.adjustSize()
