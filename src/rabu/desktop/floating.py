@@ -35,7 +35,7 @@ from PySide6.QtWidgets import (
 
 
 class Mascot(QLabel):
-    """Short, event-driven pose sequences. Only visible analysis loops."""
+    """Short, event-driven pose sequences. Only visible analysis and sleep loop."""
 
     poses: ClassVar[dict[str, int]] = {
         "idle": 0,
@@ -96,6 +96,7 @@ class Mascot(QLabel):
         self.sheet = QPixmap(str(Path(__file__).with_name("companion.png")))
         self.pose = "idle"
         self.quiet = False
+        self._was_quiet = False
         self.sound = True
         self._playing = False
         self._frame = 0
@@ -159,13 +160,12 @@ class Mascot(QLabel):
         painter.restore()
         painter.setPen(Qt.PenStyle.NoPen)
         if self.pose == "sleep":
-            for delay in (0, 0.22, 0.43):
-                u = (t - delay) / 0.57
-                if not 0 < u < 1:
-                    continue
+            # Stagger the bubbles across the loop boundary so the trail never disappears.
+            for delay in (0, 1 / 3, 2 / 3):
+                u = (t - delay) % 1
                 radius = 3 + 14 * sin(pi * u) ** 0.7
                 center = QPointF(89 - 64 * u + 5 * sin(2 * pi * u), 140 - 114 * u)
-                painter.setOpacity(min(1.0, (1 - u) * 5))
+                painter.setOpacity(min(1.0, u * 8, (1 - u) * 5))
                 painter.setPen(QPen(QColor("#d4f9ff"), 2))
                 painter.setBrush(QColor(108, 201, 255, 150))
                 painter.drawEllipse(center, radius, radius)
@@ -212,12 +212,15 @@ class Mascot(QLabel):
         self.setPixmap(frame)
 
     def set_state(self, state: str) -> None:
-        self._snore(False)
+        entering_sleep = state == "sleep" and (self.pose != "sleep" or self._was_quiet)
+        if state != "sleep" or self.quiet:
+            self._snore(False)
+        self._was_quiet = self.quiet
         self.pose = state
         self._frame = 0
         self._timer.stop()
         if self.isVisible() and not self.quiet and state in self.sequences:
-            if state == "sleep" and self.sound:
+            if entering_sleep and self.sound:
                 self._snore(True)
             self._timer.start()
             self._tick()
@@ -230,7 +233,7 @@ class Mascot(QLabel):
         self._frame += 1
         if self._frame == len(frames):
             self._frame = 0
-            if self.state != "analyzing":
+            if self.state not in ("analyzing", "sleep"):
                 self._timer.stop()
                 self._snore(False)
                 if self.state == "wave":

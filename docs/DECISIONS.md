@@ -129,3 +129,7 @@ File editing is excluded from Tutor Mode. Co-Pilot Mode is optional and must not
 
 - Bake 18 frames and a 1.65-second synthetic WAV from the authoring script. Use the Windows sound API asynchronously, without microphone access. Sleep sound can be muted separately. Quiet mode disables both motion and sound.
 - Adjust the backpack once nine seconds after greeting. Enter sleep after 90 seconds in the idle pet view, then settle after a short bubble animation. Only visible analysis cycles continuously.
+
+## Decision 022 - Continuous visible sleep bubbles
+
+Supersedes the short sleep animation in Decision 021. Stagger bubbles across the loop boundary for the entire visible sleep state. Keep the 90-second trigger and one snore on entry. Hiding, waking or enabling quiet mode stops the effect.

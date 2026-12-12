@@ -253,7 +253,7 @@ def test_emotion_gallery_has_all_nine_poses_and_stops(qtbot):
     assert not any(tile._timer.isActive() for tile in gallery.tiles)
 
 
-def test_bag_and_bubbles_are_finite_and_muteable(qtbot, monkeypatch):
+def test_bag_settles_bubbles_loop_and_snore_plays_once(qtbot, monkeypatch):
     import sys
     import wave
     from pathlib import Path
@@ -288,8 +288,17 @@ def test_bag_and_bubbles_are_finite_and_muteable(qtbot, monkeypatch):
     first = tile.pixmap().toImage()
     qtbot.waitUntil(lambda: tile._frame >= 8)
     assert tile.pixmap().toImage() != first
+    qtbot.waitUntil(lambda: tile._frame < 8)
+    assert tile._timer.isActive() and len(calls) == 1
+    qtbot.waitUntil(lambda: tile._frame >= 8)
+    assert len(calls) == 1
     pet._sound(False)
     assert calls[-1] == (None, 0) and tile._timer.isActive()
+    tile.hide()
+    assert not tile._timer.isActive()
+    tile.show()
+    assert tile._timer.isActive()
+    tile.set_state("guiding")
     qtbot.waitUntil(lambda: not tile._timer.isActive())
     assert len(calls) == 2
     tile.set_state("sleep")
