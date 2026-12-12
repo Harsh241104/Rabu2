@@ -5,6 +5,10 @@ It analyzes a screenshot only after the user clicks **Analyze**, then provides
 Socratic hints or a one-step-at-a-time workflow roadmap through a lightweight
 desk pet.
 
+## Floating companion on the 3D branch
+
+Launch from source with `python -m rabu.desktop_entry --demo-mode` after installing the desktop dependencies. Click the floating pet or press Enter to open the tutor. Drag to move, right-click or press Shift+F10 for shortcuts, and select **Pet** to collapse the tutor without ending the session. **Analyze options** opens the choices without capturing anything.
+
 ## Try the latest Windows build
 
 Extract `dist/Rabu-Windows.zip` into a writable folder. Open `Rabu.exe` for connected use or run `Demo-bug.cmd` or `Demo-workflow.cmd` without credentials. Keep the extracted folder together.

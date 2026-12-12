@@ -142,7 +142,7 @@ def launch_desktop(*, demo_mode: bool = False, scenario: GuidanceMode = Guidance
     from PySide6.QtWidgets import QApplication, QMainWindow
 
     app = QApplication.instance() or QApplication([])
-    window = cast(QMainWindow, RabuWindow(demo_mode=demo_mode, scenario=scenario))
+    window = cast(QMainWindow, RabuWindow(demo_mode=demo_mode, scenario=scenario, floating=True))
     window.show()
     return app.exec()
 
@@ -155,6 +155,7 @@ class RabuWindow:
         *,
         demo_mode: bool = False,
         scenario: GuidanceMode = GuidanceMode.BUG,
+        floating: bool = False,
     ) -> RabuWindow:
         from PySide6.QtCore import QObject, QPoint, Qt, QThread, QTimer, Signal
         from PySide6.QtGui import QCloseEvent, QMouseEvent, QShowEvent
@@ -174,6 +175,7 @@ class RabuWindow:
             QWidget,
         )
 
+        from rabu.desktop.floating import FloatingPet
         from rabu.desktop.panels import ToolsDialog, summary_text
 
         class _Worker(QObject):
@@ -242,6 +244,11 @@ class RabuWindow:
                 self._settings.setObjectName("toolBtn")
                 self._settings.clicked.connect(lambda: self._open_tool("Settings"))
                 header.addWidget(self._settings)
+                self._collapse = QPushButton("Pet")
+                self._collapse.setObjectName("toolBtn")
+                self._collapse.setAccessibleName("Return to floating pet")
+                self._collapse.clicked.connect(lambda: self._switch_view(True))
+                header.addWidget(self._collapse)
                 header.addWidget(minimize_btn)
                 header.addWidget(close_btn)
 
@@ -411,10 +418,16 @@ class RabuWindow:
                 outer_layout = QVBoxLayout(outer)
                 outer_layout.setContentsMargins(6, 6, 6, 6)
                 outer_layout.addWidget(card)
+                self._card = card
+                self._floating = FloatingPet()
+                self._floating.requested.connect(self._pet_action)
+                outer_layout.addWidget(self._floating)
+                self._floating.hide()
                 self.setCentralWidget(outer)
 
                 order = [
                     self._settings,
+                    self._collapse,
                     minimize_btn,
                     close_btn,
                     self._next,
@@ -439,6 +452,42 @@ class RabuWindow:
                 self._repeat.clicked.connect(self._repeat_guidance)
                 self._reveal.clicked.connect(self._reveal_guidance)
                 self._end.clicked.connect(self._end_session)
+
+                if floating:
+                    self._switch_view(True)
+
+            def _switch_view(self, compact: bool) -> None:
+                anchor = self.geometry().bottomRight()
+                self._card.setVisible(not compact)
+                self._floating.setVisible(compact)
+                self.setFixedWidth(self._floating.width() + 12 if compact else 386)
+                self._fit_content()
+                if self._positioned:
+                    area = self.screen().availableGeometry()
+                    self.move(
+                        max(area.left(), min(anchor.x(), area.right()) - self.width() + 1),
+                        max(area.top(), min(anchor.y(), area.bottom()) - self.height() + 1),
+                    )
+                if compact:
+                    self._floating.setFocus()
+                    self._floating.say(
+                        "Hi, I'm Rabu! Click to open"
+                        if self._run is None
+                        else "Click to resume guidance"
+                    )
+                else:
+                    self._analyze.setFocus()
+
+            def _pet_action(self, action: str) -> None:
+                if action == "Exit":
+                    self.close()
+                    return
+                self._switch_view(False)
+                if action == "Analyze options":
+                    if self._analyze.isEnabled() and self._actions.isHidden():
+                        self._toggle_actions()
+                elif action != "Open tutor":
+                    self._open_tool(action)
 
             def _open_tool(self, page: str) -> None:
                 if self._thread is not None:
@@ -547,6 +596,15 @@ class RabuWindow:
             def _set_pet_state(self, state: str) -> None:
                 self._pet.set_state(state)
                 self._state_badge.setText(state.upper())
+                if self._floating.isVisible():
+                    self._floating.say(
+                        {
+                            "analyzing": "Preparing guidance...",
+                            "guiding": "Your guidance is ready",
+                            "error": "Open tutor to try again",
+                            "completed": "Session complete",
+                        }.get(state, "Click to open tutor")
+                    )
 
             def _choose_and_analyze(self) -> None:
                 source, _ = QFileDialog.getOpenFileName(

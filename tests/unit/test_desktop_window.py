@@ -203,3 +203,42 @@ def test_pet_animation_only_runs_during_visible_analysis(qtbot) -> None:
     assert pet._timer.isActive()
     pet.set_state("guiding")
     assert not pet._timer.isActive()
+
+
+def test_pet_launcher_click_and_shortcuts_require_explicit_analysis(qtbot):
+    window = RabuWindow(floating=True)
+    qtbot.addWidget(window)
+    window.show()
+    pet = window._floating
+    assert pet.isVisible() and pet.bubble.isVisible()
+    assert not pet.sprite.pixmap().isNull()
+    assert not window._card.isVisible()
+    qtbot.mouseClick(pet, Qt.MouseButton.LeftButton)
+    assert window._card.isVisible() and not window._actions.isVisible()
+    window._goal.setText("Keep my task")
+    window._collapse.click()
+    qtbot.keyClick(pet, Qt.Key.Key_Return)
+    assert window._goal.text() == "Keep my task"
+    window._collapse.click()
+    action = next(item for item in pet.menu.actions() if item.text() == "Analyze options")
+    action.trigger()
+    assert window._actions.isVisible()
+    assert window._capture.isVisible()
+    assert window._service is None and window._thread is None
+
+
+def test_floating_demo_preserves_guidance(qtbot):
+    window = RabuWindow(demo_mode=True, floating=True)
+    qtbot.addWidget(window)
+    window.show()
+    window._pet_action("Analyze options")
+    assert window._scenario.isVisible() and window._run is None
+    window._capture.click()
+    qtbot.waitUntil(lambda: window._run is not None and window._thread is None)
+    run = window._run
+    hint = window._guidance.text()
+    window._collapse.click()
+    assert window._floating.isVisible()
+    qtbot.keyClick(window._floating, Qt.Key.Key_Space)
+    assert window._run is run and window._guidance.text() == hint
+    assert window._controls.isVisible()

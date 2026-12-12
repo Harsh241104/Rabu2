@@ -112,3 +112,8 @@ File editing is excluded from Tutor Mode. Co-Pilot Mode is optional and must not
 
 - The standalone GLB contains a four-second Idle clip with a grounded breathing cycle and paired blink pivots. Its default pose works in static viewers.
 - Rebuild with `python assets/rabu3d/build_model.py` using NumPy on the authoring machine. The desktop continues to use QPainter with no new dependencies or timers.
+
+## Decision 019 - Launch the 3D branch as a floating pet
+
+- Use a transparent local sprite baked from the idle GLB with `python assets/rabu3d/render_sprite.py` (NumPy and Pillow for authoring). The launcher has a one-shot message timer and no WebEngine, network, or idle rendering loop.
+- Switch views in the same window to preserve the tutor session. Shortcuts open the existing panels. Screen analysis still requires a dedicated capture action.
