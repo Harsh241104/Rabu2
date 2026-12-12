@@ -579,6 +579,9 @@ class RabuWindow:
                     return
                 if action == "Preview emotions":
                     gallery = EmotionPreview(self)
+                    gallery.sound_button.setChecked(
+                        self._floating.sprite.sound and not self._floating.sprite.quiet
+                    )
                     gallery.exec()
                     gallery.deleteLater()
                     return

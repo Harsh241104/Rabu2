@@ -2,6 +2,7 @@
 
 import json
 import struct
+import wave
 from pathlib import Path
 
 import numpy as np
@@ -38,26 +39,55 @@ def render(pose="idle"):
         node = doc["nodes"][i]
         pos = origin + node.get("translation", [0, 0, 0])
         name = node["name"]
-        if pose in ("blink", "happy", "sleep") and name.startswith(("Eye", "Glint", "Spark")):
+        # Move the entire backpack, including its hardware, with the shoulder lift.
+        lift = {"grip": 0.015, "tug": 0.075, "settle": 0.04}.get(pose, 0)
+        if lift and name.startswith(
+            (
+                "Pack",
+                "Zipper",
+                "Front",
+                "Flap",
+                "Buckle",
+                "Button",
+                "Side",
+                "Trim",
+                "Snap",
+                "Slider",
+                "Zip",
+                "Handle",
+                "Strap",
+            )
+        ):
+            pos[1] += lift * (0.55 if name.startswith("Strap") else 1)
+        if (pose == "half" or (pose == "squint" and name.endswith("R"))) and name.startswith(
+            ("Eye", "Glint", "Spark")
+        ):
+            pos[1] = origin[1] + (pos[1] - origin[1]) * 0.5
+            node["scale"][1] *= 0.5
+        if pose in ("blink", "happy", "sleep", "tug") and name.startswith(
+            ("Eye", "Glint", "Spark")
+        ):
             pos[1] = origin[1]
             node["scale"][1] *= 0.16
             if not name.startswith("Eye"):
                 return
-        if pose in ("sleep", "think", "error") and name == "Tongue":
+        if pose in ("sleep", "think", "ponder", "error") and name == "Tongue":
             return
-        if pose in ("sleep", "think", "error") and name == "Smile":
+        if pose in ("sleep", "think", "ponder", "error") and name == "Smile":
             node["scale"][0] *= 0.57
             node["scale"][1] *= 0.32 if pose == "sleep" else 0.8
-        if pose == "think" and name.startswith(("Eye", "Glint", "Spark")):
-            pos[1] += 0.026 if name.endswith("R") else -0.014
+        if pose in ("think", "ponder") and name.startswith(("Eye", "Glint", "Spark")):
+            pos[1] += 0.032 if name.endswith("R") else 0.012
+            if pose == "ponder":
+                pos[0] -= 0.016
         if pose == "error" and name in ("Body", "Arm L", "Arm R", "Foot L", "Foot R"):
             tint = "ff9aa6"
         else:
             tint = None
-        if name.startswith("Arm") and pose in ("happy", "wave", "reach", "point", "think"):
+        if name.startswith("Arm") and pose in ("happy", "wave", "reach", "point"):
             side = 1 if name.endswith("R") else -1
             if side == 1 or pose == "happy":
-                degrees = {"happy": 136, "wave": 153, "reach": 115, "point": 85, "think": 55}[pose]
+                degrees = {"happy": 136, "wave": 153, "reach": 115, "point": 85}[pose]
                 angle_arm = np.radians(degrees * side)
                 pos += np.array(
                     [
@@ -68,6 +98,29 @@ def render(pose="idle"):
                 )
                 node["rotation"] = [0, 0, np.sin(angle_arm / 2), np.cos(angle_arm / 2)]
 
+        if name.startswith("Arm"):
+            side = 1 if name.endswith("R") else -1
+            if lift:
+                # Bring both hands forward to the straps and pull upward.
+                x, y, z, angle = {
+                    "grip": (0.34, 0.39, 0.205, 34),
+                    "tug": (0.3, 0.49, 0.255, 53),
+                    "settle": (0.316, 0.436, 0.24, 44),
+                }[pose]
+                pos = np.array([x * side, y, z])
+                a = np.radians(-side * angle / 2)
+                node["rotation"] = [0, 0, np.sin(a), np.cos(a)]
+            if side == 1 and pose in ("think", "ponder", "swing", "salute", "extend"):
+                x, y, z, angle = {
+                    "think": (0.21, 0.35, 0.295, 55),
+                    "ponder": (0.19, 0.37, 0.312, 65),
+                    "swing": (0.449, 0.49, 0.155, 132),
+                    "salute": (0.356, 0.53, 0.18, 176),
+                    "extend": (0.428, 0.403, 0.15, 58),
+                }[pose]
+                pos = np.array([x, y, z])
+                a = np.radians(angle / 2)
+                node["rotation"] = [0, 0, np.sin(a), np.cos(a)]
         for child in node.get("children", []):
             visit(child, pos)
         if "mesh" not in node:
@@ -129,9 +182,48 @@ def render(pose="idle"):
     )
 
 
+def bake_snore(path):
+    """One soft, synthetic breath with a fluttering inhale and airy release."""
+    rate = 16000
+    t = np.arange(int(rate * 1.65)) / rate
+    rng = np.random.default_rng(42)
+    noise = np.convolve(rng.normal(size=len(t)), np.hanning(14) / 14, mode="same")
+    inhale = np.sin(np.pi * np.clip(t / 0.94, 0, 1)) ** 1.6
+    release = np.sin(np.pi * np.clip((t - 0.97) / 0.68, 0, 1)) ** 2
+    phase = np.cumsum(2 * np.pi * (91 + 33 * inhale + 3 * np.sin(2 * np.pi * 4 * t)) / rate)
+    flutter = 0.68 + 0.32 * np.sin(2 * np.pi * (14 * t + 3 * t * t))
+    rumble = 0.46 * np.sin(phase) + 0.29 * np.sin(2 * phase) + 0.14 * np.sin(3 * phase)
+    samples = inhale * flutter * (rumble + 0.68 * noise) + release * (
+        0.52 * noise + 0.09 * np.sin(phase * 2)
+    )
+    with wave.open(str(path), "wb") as out:
+        out.setparams((1, 2, rate, 0, "NONE", ""))
+        out.writeframes((samples * 6300).astype("<i2").tobytes())
+
+
 if __name__ == "__main__":
-    poses = ("idle", "blink", "wave", "reach", "think", "sleep", "happy", "error", "point")
-    sheet = Image.new("RGBA", (768, 768))
+    bake_snore(HERE.parents[1] / "src/rabu/desktop/snore.wav")
+    poses = (
+        "idle",
+        "blink",
+        "wave",
+        "reach",
+        "think",
+        "sleep",
+        "happy",
+        "error",
+        "point",
+        "grip",
+        "settle",
+        "tug",
+        "half",
+        "ponder",
+        "swing",
+        "salute",
+        "extend",
+        "squint",
+    )
+    sheet = Image.new("RGBA", (768, 1536))
     for i, pose in enumerate(poses):
         sheet.paste(
             render(pose).resize((256, 256), Image.Resampling.LANCZOS),

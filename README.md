@@ -184,4 +184,4 @@ milestones and [agent instructions](AGENTS.md) for the coding workflow.
 
 ## Preview emotions
 
-Right-click the floating pet and choose **Preview emotions** in a build that includes the gallery. Select a tile to replay its gesture or choose **Play all** for one pass. Idle and sleep hold still. Blink and reach are transition frames. The gallery runs separately from guidance and uses no screen capture or provider. From the project environment, run `python -m rabu.desktop_entry --preview-emotions`.
+Right-click the floating pet and choose **Preview emotions** in a build that includes the gallery. Select a tile to replay its gesture or choose **Play all** for one pass. Idle adjusts the straps after nine seconds in the floating view. At 90 seconds Rabu blows bubbles, plays one soft synthetic snore and settles. Disable **Sleep sound** in the pet menu to keep the bubbles, or use **Quiet mode** to disable both. The preview has its own **Sound** switch. The gallery runs separately from guidance and uses no screen capture or provider. From the project environment, run `python -m rabu.desktop_entry --preview-emotions`.

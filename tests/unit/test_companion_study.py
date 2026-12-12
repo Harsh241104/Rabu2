@@ -23,6 +23,7 @@ def test_motion_quiet_and_break(qtbot):
     pet = window._floating
     assert pet.sprite.sheet.width() == 768 and pet.sprite.pixmap().width() == 256
     qtbot.waitUntil(lambda: not pet.sprite._timer.isActive(), timeout=2500)
+    pet._sound(False)
     pet._sleep()
     assert pet.sprite.state == "sleep"
     pet.toggle_study()
@@ -235,6 +236,7 @@ def test_emotion_gallery_has_all_nine_poses_and_stops(qtbot):
         expected = tile.sheet.copy((i % 3) * 256, (i // 3) * 256, 256, 256)
         assert not expected.isNull()
         assert tile.pixmap().toImage() == expected.toImage()
+    gallery.sound_button.setChecked(False)
     gallery.play.click()
     for index in range(9):
         assert gallery.index == index
@@ -249,3 +251,48 @@ def test_emotion_gallery_has_all_nine_poses_and_stops(qtbot):
     gallery.close()
     assert not gallery.cycle.isActive()
     assert not any(tile._timer.isActive() for tile in gallery.tiles)
+
+
+def test_bag_and_bubbles_are_finite_and_muteable(qtbot, monkeypatch):
+    import sys
+    import wave
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    calls = []
+    sound = SimpleNamespace(
+        SND_FILENAME=1,
+        SND_ASYNC=2,
+        SND_NODEFAULT=4,
+        PlaySound=lambda file, flags: calls.append((file, flags)),
+    )
+    monkeypatch.setitem(sys.modules, "winsound", sound)
+    w = RabuWindow(floating=True, demo_mode=True)
+    qtbot.addWidget(w)
+    w.show()
+    pet = w._floating
+    tile = pet.sprite
+    assert pet.adjust_bag.interval() == 9000 and pet.adjust_bag.isSingleShot()
+    assert pet.rest.interval() == 90000
+    qtbot.waitUntil(lambda: tile.pose == "idle")
+    pet._adjust_bag()
+    assert tile._timer.isActive()
+    assert {9, 10, 11}.issubset(tile.sequences["idle"])
+    qtbot.waitUntil(lambda: not tile._timer.isActive())
+    pet._sleep()
+    assert tile.pose == "sleep" and len(calls) == 1
+    file, flags = calls[0]
+    assert flags == 7 and Path(file).name == "snore.wav"
+    with wave.open(file) as audio:
+        assert 1 < audio.getnframes() / audio.getframerate() < 2
+    first = tile.pixmap().toImage()
+    qtbot.waitUntil(lambda: tile._frame >= 8)
+    assert tile.pixmap().toImage() != first
+    pet._sound(False)
+    assert calls[-1] == (None, 0) and tile._timer.isActive()
+    qtbot.waitUntil(lambda: not tile._timer.isActive())
+    assert len(calls) == 2
+    tile.set_state("sleep")
+    assert tile._timer.isActive() and len(calls) == 2
+    pet._quiet(True)
+    assert not tile._timer.isActive()

@@ -1,12 +1,13 @@
 """Transparent companion launcher. All analysis stays in the tutor panel."""
 
 from datetime import datetime
-from math import pi, sin
+from math import cos, pi, sin
 from pathlib import Path
 from typing import ClassVar
 
-from PySide6.QtCore import QPoint, QSettings, Qt, QTimer, Signal
+from PySide6.QtCore import QPoint, QPointF, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import (
+    QColor,
     QContextMenuEvent,
     QFocusEvent,
     QHideEvent,
@@ -14,7 +15,9 @@ from PySide6.QtGui import (
     QKeyEvent,
     QMouseEvent,
     QPainter,
+    QPen,
     QPixmap,
+    QPolygonF,
     QShowEvent,
 )
 from PySide6.QtWidgets import (
@@ -48,15 +51,42 @@ class Mascot(QLabel):
         "sleep": 5,
     }
     sequences: ClassVar[dict[str, tuple[int, ...]]] = {
-        "blink": (0, 0, 1, 0, 0, 1),
-        "reach": (0, 8, 3, 3),
-        "wave": (8, 3, 2, 2, 3, 2, 2, 3, 8, 0, 1, 0),
-        "guiding": (1, 0),
-        "completed": (3, 6, 6, 6),
-        "error": (1, 7),
-        "waiting": (1, 4),
-        "point": (3, 8),
-        "analyzing": (4, 4, 4, 4, 1, 4, 4, 4, 4, 4, 4, 4),
+        "idle": (0, 0, 9, 9, 10, 11, 11, 10, 9, 10, 11, 10, 9, 0, 12, 1, 12, 0),
+        "blink": (0, 0, 12, 1, 12, 0, 0, 0, 17, 12, 1, 12, 0),
+        "reach": (0, 16, 8, 3, 3, 14, 3, 3, 8, 3, 3),
+        "wave": (16, 8, 3, 14, 2, 15, 2, 14, 2, 15, 2, 14, 3, 8, 16, 0, 12, 1, 12, 0),
+        "guiding": (12, 1, 12, 0),
+        "completed": (0, 12, 16, 3, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6),
+        "error": (12, 1, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7),
+        "waiting": (17, 4, 4, 4, 13, 13, 13, 13, 4, 4, 4, 4, 4, 4, 4),
+        "point": (16, 8, 3, 8, 8, 8, 8, 8, 8, 8, 8, 8),
+        "analyzing": (
+            4,
+            4,
+            4,
+            4,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            13,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+        ),
+        "sleep": (5,) * 30,
     }
 
     def __init__(self, parent: QWidget | None = None):
@@ -66,9 +96,11 @@ class Mascot(QLabel):
         self.sheet = QPixmap(str(Path(__file__).with_name("companion.png")))
         self.pose = "idle"
         self.quiet = False
+        self.sound = True
+        self._playing = False
         self._frame = 0
         self._timer = QTimer(self)
-        self._timer.setInterval(90)
+        self._timer.setInterval(75)
         self._timer.timeout.connect(self._tick)
         self._draw(0)
 
@@ -76,23 +108,117 @@ class Mascot(QLabel):
     def state(self) -> str:
         return "guiding" if self.pose == "point" else self.pose
 
-    def _draw(self, index: int, lift: int = 0) -> None:
+    def _snore(self, play: bool) -> None:
+        if not play and not self._playing:
+            return
+        try:
+            import winsound
+
+            if play:
+                winsound.PlaySound(
+                    str(Path(__file__).with_name("snore.wav")),
+                    winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT,
+                )
+            else:
+                winsound.PlaySound(None, 0)
+            self._playing = play
+        except (ImportError, RuntimeError):
+            self._playing = False
+
+    def _draw(self, index: int, progress: float | None = None) -> None:
         tile = self.sheet.copy((index % 3) * 256, (index // 3) * 256, 256, 256)
-        if lift:
-            frame = QPixmap(256, 256)
-            frame.fill(Qt.GlobalColor.transparent)
-            painter = QPainter(frame)
-            painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-            painter.drawPixmap(0, -lift, 256, 256 + lift, tile)
-            painter.end()
-            tile = frame
-        self.setPixmap(tile)
+        if progress is None:
+            self.setPixmap(tile)
+            return
+        frame = QPixmap(256, 256)
+        frame.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(frame)
+        painter.setRenderHints(
+            QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform
+        )
+        t = progress
+        pulse = sin(pi * t) ** 2
+        lift = 4 * pulse
+        x = y = 0.0
+        if self.pose == "completed":
+            y = -22 * sin(pi * min(1, max(0, (t - 0.15) * 1.65))) ** 2
+        if self.pose == "sleep":
+            lift = -6 + 8 * sin(pi * t) ** 2
+        if self.pose == "error":
+            x = 7 * sin(8 * pi * t) * (1 - t)
+        if self.pose == "idle":
+            lift = {9: -4, 10: 0, 11: 7}.get(index, 0)
+        painter.save()
+        painter.translate(128 + x, 222 + y)
+        if self.pose in ("analyzing", "waiting"):
+            painter.rotate(-5 * pulse)
+        elif self.pose == "wave":
+            painter.rotate(3 * sin(4 * pi * t))
+        painter.scale(1 - lift / 600, 1 + lift / 200)
+        painter.drawPixmap(-128, -222, tile)
+        painter.restore()
+        painter.setPen(Qt.PenStyle.NoPen)
+        if self.pose == "sleep":
+            for delay in (0, 0.22, 0.43):
+                u = (t - delay) / 0.57
+                if not 0 < u < 1:
+                    continue
+                radius = 3 + 14 * sin(pi * u) ** 0.7
+                center = QPointF(89 - 64 * u + 5 * sin(2 * pi * u), 140 - 114 * u)
+                painter.setOpacity(min(1.0, (1 - u) * 5))
+                painter.setPen(QPen(QColor("#d4f9ff"), 2))
+                painter.setBrush(QColor(108, 201, 255, 150))
+                painter.drawEllipse(center, radius, radius)
+                painter.setPen(Qt.PenStyle.NoPen)
+                painter.setBrush(QColor("white"))
+                painter.drawEllipse(
+                    center - QPointF(0.3 * radius, 0.4 * radius), radius * 0.23, radius * 0.23
+                )
+        elif self.pose in ("waiting", "analyzing"):
+            painter.setBrush(QColor("#f6fffc"))
+            painter.setPen(QPen(QColor("#246074"), 2))
+            painter.drawRoundedRect(24, 9, 86, 36, 18, 18)
+            painter.drawEllipse(QPointF(55, 49), 5, 5)
+            painter.setPen(Qt.PenStyle.NoPen)
+            for j in range(3):
+                emphasis = (1 + cos(2 * pi * (t - j / 3))) / 2
+                painter.setBrush(QColor("#157974" if emphasis > 0.5 else "#85c5bc"))
+                painter.drawEllipse(QPointF(47 + 20 * j, 30 - 6 * emphasis), 5, 5)
+        elif self.pose in ("completed", "reach", "wave", "idle"):
+            for j, (cx, cy) in enumerate(((47, 56), (203, 40), (23, 106), (229, 73))):
+                if self.pose != "completed" and j != 1:
+                    continue
+                size = (11 + 4 * sin(4 * pi * t + j)) * pulse
+                painter.setBrush(QColor("#ffd065" if j % 2 else "#fff6c7"))
+                painter.drawPolygon(
+                    QPolygonF(
+                        [
+                            QPointF(
+                                cx + size * cos(i * pi / 4) * (1 if i % 2 == 0 else 0.33),
+                                cy + size * sin(i * pi / 4) * (1 if i % 2 == 0 else 0.33),
+                            )
+                            for i in range(8)
+                        ]
+                    )
+                )
+        elif self.pose == "point":
+            painter.setPen(QPen(QColor(255, 199, 69, int(245 * (1 - t))), 4))
+            painter.drawEllipse(QPointF(218, 130), 8 + t * 25, 8 + t * 25)
+        elif self.pose == "error":
+            painter.setBrush(QColor("#ffca6a"))
+            painter.drawRoundedRect(45, 10, 10, 26, 5, 5)
+            painter.drawEllipse(QPointF(50, 45), 5, 5)
+        painter.end()
+        self.setPixmap(frame)
 
     def set_state(self, state: str) -> None:
+        self._snore(False)
         self.pose = state
         self._frame = 0
         self._timer.stop()
         if self.isVisible() and not self.quiet and state in self.sequences:
+            if state == "sleep" and self.sound:
+                self._snore(True)
             self._timer.start()
             self._tick()
         else:
@@ -100,18 +226,20 @@ class Mascot(QLabel):
 
     def _tick(self) -> None:
         frames = self.sequences[self.pose]
-        self._draw(frames[self._frame], round(5 * sin(pi * self._frame / len(frames)) ** 2))
+        self._draw(frames[self._frame], self._frame / len(frames))
         self._frame += 1
         if self._frame == len(frames):
             self._frame = 0
             if self.state != "analyzing":
                 self._timer.stop()
+                self._snore(False)
                 if self.state == "wave":
                     self.pose = "idle"
                 self._draw(self.poses[self.pose])
 
     def hideEvent(self, event: QHideEvent) -> None:
         self._timer.stop()
+        self._snore(False)
         super().hideEvent(event)
 
     def showEvent(self, event: QShowEvent) -> None:
@@ -126,6 +254,9 @@ class FloatingPet(QWidget):
         super().__init__()
         self.demo = demo
         self.prefs = None if demo else QSettings(".data/companion.ini", QSettings.Format.IniFormat)
+        self.adjust_bag = QTimer(self)
+        self.adjust_bag.setSingleShot(True)
+        self.adjust_bag.timeout.connect(self._adjust_bag)
         self.rest = QTimer(self)
         self.rest.setSingleShot(True)
         self.rest.timeout.connect(self._sleep)
@@ -148,6 +279,7 @@ class FloatingPet(QWidget):
         )
         self.bubble.setFixedHeight(36)
         self.sprite = Mascot()
+        self.sprite.sound = not (self.prefs and self.prefs.value("snore", "yes") == "no")
         size = self.prefs.value("size", "166") if self.prefs else "166"
         self.resize_pet(int(size) if size in ("130", "166", "206") else 166)
         self.sprite.quiet = bool(self.prefs and self.prefs.value("quiet", "no") == "yes")
@@ -192,6 +324,10 @@ class FloatingPet(QWidget):
                     sizes.addAction(label).triggered.connect(
                         lambda checked=False, n=pixels: self.requested.emit(str(n))
                     )
+                sound = self.menu.addAction("Sleep sound")
+                sound.setCheckable(True)
+                sound.setChecked(self.sprite.sound)
+                sound.toggled.connect(self._sound)
                 quiet = self.menu.addAction("Quiet mode")
                 quiet.setCheckable(True)
                 quiet.setChecked(self.sprite.quiet)
@@ -205,6 +341,17 @@ class FloatingPet(QWidget):
     def resize_pet(self, pixels: int) -> None:
         self.setFixedSize(212, pixels + 42)
         self.sprite.setFixedSize(pixels, pixels)
+
+    def _adjust_bag(self) -> None:
+        if self.isVisible() and not self.sprite.quiet and self.sprite.pose == "idle":
+            self.sprite.set_state("idle")
+
+    def _sound(self, enabled: bool) -> None:
+        self.sprite.sound = enabled
+        if not enabled:
+            self.sprite._snore(False)
+        if self.prefs:
+            self.prefs.setValue("snore", "yes" if enabled else "no")
 
     def _quiet(self, quiet: bool) -> None:
         self.sprite.quiet = quiet
@@ -237,6 +384,7 @@ class FloatingPet(QWidget):
 
     def greet(self, state: str) -> None:
         self.rest.stop()
+        self.adjust_bag.stop()
         if state == "idle":
             if not self.sprite.quiet:
                 hour = datetime.now().hour
@@ -252,6 +400,7 @@ class FloatingPet(QWidget):
                     )
                 )
                 self.say(greeting + " Click to open")
+                self.adjust_bag.start(9000)
                 self.rest.start(90000)
                 self.sprite.set_state("wave")
             else:
@@ -350,7 +499,7 @@ class EmotionPreview(QDialog):
     """A local gallery isolated from the tutor, preferences and capture."""
 
     entries = (
-        ("Idle", "idle", "Resting between actions"),
+        ("Idle", "idle", "A quick tug to settle the backpack"),
         ("Blinking", "blink", "A brief transition during greetings and guidance"),
         ("Waving", "wave", "Opening greeting when quiet mode is off"),
         ("Reaching", "reach", "Part of waving, pointing and celebrating"),
@@ -363,7 +512,7 @@ class EmotionPreview(QDialog):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Rabu - Emotion preview")
+        self.setWindowTitle("Rabu - Emotion preview | Backpack and bubbles")
         self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint)
         self.setStyleSheet("""
         QDialog { background:#081228; }
@@ -382,6 +531,13 @@ class EmotionPreview(QDialog):
         heading.setObjectName("heading")
         row.addWidget(heading)
         row.addStretch()
+        self.sound_button = QPushButton("Sound")
+        self.sound_button.setCheckable(True)
+        self.sound_button.setAutoDefault(False)
+        self.sound_button.setChecked(True)
+        self.sound_button.setToolTip("Play the sleep sound in this preview")
+        self.sound_button.toggled.connect(self.set_sound)
+        row.addWidget(self.sound_button)
         self.play = QPushButton("Play all")
         self.play.setObjectName("play")
         self.play.setAutoDefault(False)
@@ -396,7 +552,7 @@ class EmotionPreview(QDialog):
         self.tiles: list[Mascot] = []
         self.index = -1
         self.cycle = QTimer(self)
-        self.cycle.setInterval(1800)
+        self.cycle.setInterval(2600)
         self.cycle.timeout.connect(self.advance)
         for i, (label, pose, description) in enumerate(self.entries):
             button = QPushButton()
@@ -426,6 +582,11 @@ class EmotionPreview(QDialog):
         self.detail.setFixedHeight(35)
         self.detail.setWordWrap(True)
         main.addWidget(self.detail)
+
+    def set_sound(self, enabled: bool) -> None:
+        self.tiles[5].sound = enabled
+        if not enabled:
+            self.tiles[5]._snore(False)
 
     def select(self, index: int, *, automatic: bool = False) -> None:
         if not automatic:

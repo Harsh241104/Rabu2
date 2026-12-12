@@ -124,3 +124,8 @@ File editing is excluded from Tutor Mode. Co-Pilot Mode is optional and must not
 - Use a user-started, session-only focus timer. Store only pet preferences in the local INI. Save a workflow confirmation as a user report with step number in session history. It is independent of code checks.
 - Accept only three built-in HTTPS Python tutorial URLs after the explicit fetch action. Disallow redirects, limit input to 1 MB, use heading text only, and generate validated local study plans. The demo cannot invoke the network path.
 - Pass the roadmap option as structured input alongside the redacted task. Constrain the response schema per request and cap the text-only correction timeout to the remaining time. Provider retries and fallback may still add latency.
+
+## Decision 021 - Brief backpack and sleep gestures
+
+- Bake 18 frames and a 1.65-second synthetic WAV from the authoring script. Use the Windows sound API asynchronously, without microphone access. Sleep sound can be muted separately. Quiet mode disables both motion and sound.
+- Adjust the backpack once nine seconds after greeting. Enter sleep after 90 seconds in the idle pet view, then settle after a short bubble animation. Only visible analysis cycles continuously.

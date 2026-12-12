@@ -46,3 +46,7 @@ The most recent executable is `dist/updated/Rabu/Rabu.exe`. The refreshed `dist/
 - On this Windows host, after five seconds of warm-up the hidden demo process measured 84.88 MiB working set and 43.18 MiB private memory at the end of ten idle seconds. Process CPU time did not measurably increase in that sample. An earlier build sample used 0.25 CPU seconds. These are short samples, excluding analysis and provider processes.
 - Inspected synthetic workflow widgets at effective 100%, 125% and 150% scales. The keyboard checks exercised hint gating and workflow navigation. Each of the three official Python pages produced a 14-step outline in a live text-only fetch. The offline replay test used synthetic headings.
 - The new explicit workflow path was tested with simulated provider responses. Live Gemini to Ollama fallback and the previous local timeout remain unverified. A separate clean machine, physical multiple monitors and Windows notification-area behavior still need acceptance testing.
+
+## Emotion build
+
+The updated package is in `dist/emotions/Rabu`. Both packaged offline demo checks exited 0, the gallery opened, and 114 tests passed. Snore timing and cancellation used mocked playback. Speaker output was not evaluated.

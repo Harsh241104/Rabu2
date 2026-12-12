@@ -15,7 +15,7 @@ if ($InstallBuilder) {
     & $python -m pip install "pyinstaller>=6"
 }
 
-& $python -m PyInstaller --noconfirm --clean --windowed --name Rabu --paths src --add-data "demo;demo" --add-data "src/rabu/desktop/companion.png;rabu/desktop" src/rabu/desktop_entry.py
+& $python -m PyInstaller --noconfirm --clean --windowed --name Rabu --paths src --add-data "demo;demo" --add-data "src/rabu/desktop/companion.png;rabu/desktop" --add-data "src/rabu/desktop/snore.wav;rabu/desktop" src/rabu/desktop_entry.py
 if ($LASTEXITCODE -ne 0) {
     throw "Windows packaging failed with exit code $LASTEXITCODE"
 }
