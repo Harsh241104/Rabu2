@@ -181,3 +181,7 @@ Run the full suite from a normal Windows terminal if that occurs.
 Start with [Project context](docs/PROJECT_CONTEXT.md) and
 [Project rules](RULES.md). See [the implementation plan](PLANS.md) for
 milestones and [agent instructions](AGENTS.md) for the coding workflow.
+
+## Preview emotions
+
+Right-click the floating pet and choose **Preview emotions** in a build that includes the gallery. Select a tile to replay its gesture or choose **Play all** for one pass. Idle and sleep hold still. Blink and reach are transition frames. The gallery runs separately from guidance and uses no screen capture or provider. From the project environment, run `python -m rabu.desktop_entry --preview-emotions`.

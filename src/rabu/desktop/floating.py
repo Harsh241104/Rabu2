@@ -17,7 +17,18 @@ from PySide6.QtGui import (
     QPixmap,
     QShowEvent,
 )
-from PySide6.QtWidgets import QApplication, QLabel, QMenu, QSystemTrayIcon, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QMenu,
+    QPushButton,
+    QSystemTrayIcon,
+    QVBoxLayout,
+    QWidget,
+)
 
 
 class Mascot(QLabel):
@@ -25,6 +36,9 @@ class Mascot(QLabel):
 
     poses: ClassVar[dict[str, int]] = {
         "idle": 0,
+        "blink": 1,
+        "wave": 2,
+        "reach": 3,
         "waiting": 4,
         "completed": 6,
         "error": 7,
@@ -34,6 +48,8 @@ class Mascot(QLabel):
         "sleep": 5,
     }
     sequences: ClassVar[dict[str, tuple[int, ...]]] = {
+        "blink": (0, 0, 1, 0, 0, 1),
+        "reach": (0, 8, 3, 3),
         "wave": (8, 3, 2, 2, 3, 2, 2, 3, 8, 0, 1, 0),
         "guiding": (1, 0),
         "completed": (3, 6, 6, 6),
@@ -161,6 +177,7 @@ class FloatingPet(QWidget):
             "History",
             "Verify Python",
             "Settings",
+            "Preview emotions",
             "Shortcuts",
             "Exit",
         ):
@@ -327,3 +344,124 @@ class FloatingPet(QWidget):
                 self.prefs.setValue("position", self.window().pos())
             if not self._dragging:
                 self.requested.emit("Open tutor")
+
+
+class EmotionPreview(QDialog):
+    """A local gallery isolated from the tutor, preferences and capture."""
+
+    entries = (
+        ("Idle", "idle", "Resting between actions"),
+        ("Blinking", "blink", "A brief transition during greetings and guidance"),
+        ("Waving", "wave", "Opening greeting when quiet mode is off"),
+        ("Reaching", "reach", "Part of waving, pointing and celebrating"),
+        ("Thinking", "analyzing", "Analyzing or repeating guidance"),
+        ("Sleeping", "sleep", "After 90 seconds in the idle pet view"),
+        ("Celebrating", "completed", "Finishing guidance or ending a session"),
+        ("Error", "error", "When an analysis fails"),
+        ("Pointing", "point", "Workflow step with a visible highlight"),
+    )
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Rabu - Emotion preview")
+        self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint)
+        self.setStyleSheet("""
+        QDialog { background:#081228; }
+        QLabel { color:#d9fbf0; font: 13px "Segoe UI"; background:transparent; }
+        QLabel#heading { font: 600 19px "Segoe UI"; }
+        QPushButton { background:#102b43; color:#e7f7ff; border:1px solid #285268;
+                      border-radius:12px; padding:7px; font: 600 13px "Segoe UI"; }
+        QPushButton:hover { background:#193e55; }
+        QPushButton:checked, QPushButton#play {background:#67efba; color:#102c38;}
+        QPushButton:focus { border:2px solid #ffce82; }
+        """)
+        main = QVBoxLayout(self)
+        main.setContentsMargins(16, 14, 16, 14)
+        row = QHBoxLayout()
+        heading = QLabel("Rabu's emotions")
+        heading.setObjectName("heading")
+        row.addWidget(heading)
+        row.addStretch()
+        self.play = QPushButton("Play all")
+        self.play.setObjectName("play")
+        self.play.setAutoDefault(False)
+        self.play.clicked.connect(self.toggle)
+        row.addWidget(self.play)
+        main.addLayout(row)
+        grid = QGridLayout()
+        grid.setSpacing(7)
+        main.addLayout(grid)
+        self.buttons: list[QPushButton] = []
+        self.captions: list[QLabel] = []
+        self.tiles: list[Mascot] = []
+        self.index = -1
+        self.cycle = QTimer(self)
+        self.cycle.setInterval(1800)
+        self.cycle.timeout.connect(self.advance)
+        for i, (label, pose, description) in enumerate(self.entries):
+            button = QPushButton()
+            button.setAutoDefault(False)
+            button.setCheckable(True)
+            button.setAccessibleName(label)
+            button.setToolTip(description)
+            button.setFixedSize(132, 120)
+            content = QVBoxLayout(button)
+            content.setContentsMargins(2, 0, 2, 7)
+            content.setSpacing(0)
+            tile = Mascot(button)
+            tile.setFixedSize(96, 96)
+            tile.quiet = True
+            tile.set_state(pose)
+            caption = QLabel(label)
+            self.captions.append(caption)
+            for child in (tile, caption):
+                child.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+                content.addWidget(child, alignment=Qt.AlignmentFlag.AlignCenter)
+            button.clicked.connect(lambda checked=False, n=i: self.select(n))
+            self.buttons.append(button)
+            self.tiles.append(tile)
+            grid.addWidget(button, i // 3, i % 3)
+        self.detail = QLabel("Pick a pose to preview it, or play all nine.")
+        self.detail.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.detail.setFixedHeight(35)
+        self.detail.setWordWrap(True)
+        main.addWidget(self.detail)
+
+    def select(self, index: int, *, automatic: bool = False) -> None:
+        if not automatic:
+            self.stop()
+        self.index = index
+        for i, (label, pose, description) in enumerate(self.entries):
+            active = i == index
+            self.buttons[i].setChecked(active)
+            self.captions[i].setStyleSheet("color:#102c38" if active else "color:#e7f7ff")
+            self.tiles[i].quiet = not active
+            self.tiles[i].set_state(pose)
+            if active:
+                self.detail.setText(description)
+
+    def stop(self) -> None:
+        self.cycle.stop()
+        self.play.setText("Play all")
+        if self.index >= 0:
+            tile = self.tiles[self.index]
+            tile.quiet = True
+            tile.set_state(self.entries[self.index][1])
+
+    def toggle(self) -> None:
+        if self.cycle.isActive():
+            self.stop()
+        else:
+            self.select(0, automatic=True)
+            self.play.setText("Stop")
+            self.cycle.start()
+
+    def advance(self) -> None:
+        if self.index + 1 == len(self.entries):
+            self.stop()
+        else:
+            self.select(self.index + 1, automatic=True)
+
+    def hideEvent(self, event: QHideEvent) -> None:
+        self.stop()
+        super().hideEvent(event)

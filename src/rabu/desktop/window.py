@@ -177,7 +177,7 @@ class RabuWindow:
             QWidget,
         )
 
-        from rabu.desktop.floating import FloatingPet, Mascot
+        from rabu.desktop.floating import EmotionPreview, FloatingPet, Mascot
         from rabu.desktop.panels import ToolsDialog, summary_text
 
         class _Worker(QObject):
@@ -576,6 +576,11 @@ class RabuWindow:
                         self._fit_content()
                         QTimer.singleShot(8000, self._notice, self._notice.hide)
                         QTimer.singleShot(8010, self, self._fit_content)
+                    return
+                if action == "Preview emotions":
+                    gallery = EmotionPreview(self)
+                    gallery.exec()
+                    gallery.deleteLater()
                     return
                 if action == "Shortcuts":
                     lines = [key + "   " + button.text() for key, button in self._bindings.items()]
