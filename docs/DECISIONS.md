@@ -107,3 +107,8 @@ File editing is excluded from Tutor Mode. Co-Pilot Mode is optional and must not
 
 - For explicit full-screen analysis, check the existing image for a unique three-square pattern in the standard left activity bar. Keep only normalized bounds in the capture adapter. For matching English Extensions icon steps, omit the marker when detection is uncertain.
 - Place step badges beside small targets. Positions describe the approved frame and cannot follow later window moves.
+
+## Decision 018 - Keep the animated pet asset separate from desktop rendering
+
+- The standalone GLB contains a four-second Idle clip with a grounded breathing cycle and paired blink pivots. Its default pose works in static viewers.
+- Rebuild with `python assets/rabu3d/build_model.py` using NumPy on the authoring machine. The desktop continues to use QPainter with no new dependencies or timers.
