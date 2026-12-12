@@ -51,6 +51,7 @@ class AnalysisRequest:
     screenshot: bytes
     source: str = "screen"
     uia_metadata: tuple[Mapping[str, Any], ...] = ()
+    goal: str = ""
 
 
 @dataclass(frozen=True, slots=True)

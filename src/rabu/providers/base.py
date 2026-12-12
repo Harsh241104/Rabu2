@@ -1,10 +1,5 @@
-"""Provider protocol shared by demo, online, and local implementations."""
+"""Compatibility import for existing provider adapters."""
 
-from typing import Protocol
+from rabu.application.ports import AnalysisProvider
 
-from rabu.domain.models import AnalysisRequest, AnalysisResponse
-
-
-class AnalysisProvider(Protocol):
-    def analyze(self, request: AnalysisRequest) -> AnalysisResponse:
-        """Analyze already-redacted input and return validated structured data."""
+__all__ = ["AnalysisProvider"]

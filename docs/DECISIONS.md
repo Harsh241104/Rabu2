@@ -60,3 +60,37 @@ File editing is excluded from Tutor Mode. Co-Pilot Mode is optional and must not
   written to the session database.
 - Summaries are rendered locally from stored events and treat event text as
   untrusted data.
+
+## Decision 011 - Provider schemas and cloud image checks
+
+- Translate Gemini types and nullable fields to strict JSON Schema for compatible chat endpoints. Validate every resulting analysis with the shared domain model.
+- Delete temporary captures immediately after reading. If either endpoint is remote, use Windows OCR locally before transmission. Mask complete rows matching likely secrets and stop on OCR failure or detected private key headers. OCR is best effort.
+- Keep demo analysis separate from the latest connected plan. Save the guidance position after advancing or explicitly revealing a resolution.
+- The packaged verification command runs offline Qt controls against bundled fixtures and stores session history in the working directory.
+
+## Decision 012 - Application-owned contracts and adapter wiring
+
+- Keep the existing packages for platform and storage adapters. Assemble them in
+  `bootstrap.py` for both entry points. Preserve old application imports for callers.
+- Use a two-stage handoff so Qt capture runs on the GUI thread and provider
+  work runs on the worker. Consume approval before capture and expire queued
+  input after 15 seconds. Use the same lifecycle synchronously in the CLI.
+- Require masking unless the provider explicitly declares local-only handling.
+  A missing masking adapter must prevent cloud submission.
+- Route guidance actions through the application. Keep session data types in
+  the domain so rendering does not import storage.
+
+## Decision 013 - Desktop tools and offline continuation
+
+- The PySide6 shell owns the desktop experience. Keep the standalone HTML prototype labeled separately.
+- Use session-only routing and custom credentials. Do not copy keys between distinct providers or write them into preferences. Block redirects for analysis requests.
+- Start local models on demand. Show configured destinations before approval and the successful provider after validation. A configured route does not establish availability.
+- Preserve the prior desktop plan when replacing latest. Use no capture or provider adapter when resuming. Continue recording progress and local session events.
+- Render the fixed summary flow with Qt labels instead of interpreting arbitrary model markup or bundling a browser. The current summary schema has no math fields. General Mermaid and KaTeX rendering remain outside this implementation.
+- Verify Python snippets by local parsing only.
+
+## Decision 014 - Recover incomplete guidance safely
+
+- Drop malformed optional highlight boxes and number roadmap steps by list position. Validate the active mode before caching or display. Never invent missing hints or promote the resolution to an earlier hint.
+- When a bounded draft has a recognized mode but invalid guidance, allow one text-only correction at the same endpoint before fallback. Exclude the original image and request context, redact the draft, and rebuild transport headers for the smaller request.
+- Report safe field and count errors without exposing raw model content.

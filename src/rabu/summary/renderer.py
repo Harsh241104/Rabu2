@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from html import escape
 
-from rabu.storage.repository import SessionEvent, SessionRecord
+from rabu.domain.sessions import SessionEvent, SessionRecord
 
 
 def render_summary(record: SessionRecord, events: tuple[SessionEvent, ...]) -> str:
     """Render a concise summary from validated local session data."""
-    used = [event for event in events if event.event_type in {"hint", "step"}]
+    used = [event for event in events if event.event_type in {"analysis", "hint", "step"}]
     progress = [event.progress for event in used if event.progress is not None]
     lines = [
         f"Session summary: {record.title}",
@@ -19,7 +19,9 @@ def render_summary(record: SessionRecord, events: tuple[SessionEvent, ...]) -> s
     if progress:
         lines.append(f"Last guidance position: {progress[-1]}")
     if used:
-        lines.append("Topics encountered: " + "; ".join(escape(event.detail) for event in used[-5:]))
+        lines.append(
+            "Topics encountered: " + "; ".join(escape(event.detail) for event in used[-5:])
+        )
     lines.extend(
         [
             "Recommended practice: repeat the workflow and explain why each step matters.",

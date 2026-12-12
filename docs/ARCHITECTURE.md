@@ -1,121 +1,48 @@
 # Project Rabu — Repository Architecture
 
-## Repository tree
+## Layers and ownership
 
-```text
-Rabu2/
-├── AGENTS.md
-├── PLANS.md
-├── README.md
-├── pyproject.toml
-├── .env.example
-├── .gitignore
-├── src/
-│   └── rabu/
-│       ├── __init__.py
-│       ├── __main__.py
-│       ├── app.py                  # Application composition and lifecycle
-│       ├── config.py               # Environment and CLI configuration
-│       ├── domain/                 # Pure business models and contracts
-│       │   ├── models.py
-│       │   ├── enums.py
-│       │   └── errors.py
-│       ├── desktop/                # Windows/PySide6 integration
-│       │   ├── window.py
-│       │   ├── capture.py
-│       │   ├── overlay.py
-│       │   └── uia.py
-│       ├── guidance/               # Hint and roadmap state machines
-│       │   ├── engine.py
-│       │   ├── bug_mode.py
-│       │   └── workflow_mode.py
-│       ├── privacy/                # Local redaction and consent boundary
-│       │   ├── consent.py
-│       │   └── redaction.py
-│       ├── providers/              # Replaceable online/local implementations
-│       │   ├── base.py
-│       │   ├── demo.py
-│       │   ├── online.py
-│       │   └── local.py
-│       ├── plans/                  # Validated online plans replayable offline
-│       │   ├── cache.py
-│       │   └── validator.py
-│       ├── verification/           # Safe local checks, never auto-executed
-│       │   ├── base.py
-│       │   └── python_checks.py
-│       ├── storage/                # SQLite session persistence
-│       │   ├── database.py
-│       │   └── repository.py
-│       ├── summary/                # Session summary generation/rendering
-│       │   └── renderer.py
-│       └── ui/web/                 # Local HTML5 Canvas interface
-│           ├── index.html
-│           ├── styles.css
-│           └── pet.js
-├── demo/
-│   ├── fixtures/
-│   │   ├── bug_case.json
-│   │   └── workflow_case.json
-│   └── screenshots/                # Pre-recorded, non-sensitive demo images
-├── tests/
-│   ├── unit/
-│   ├── integration/
-│   └── fixtures/
-├── scripts/
-│   ├── run_demo.ps1
-│   └── check_quality.ps1
-└── docs/
-    ├── IDEA.md
-    ├── PRD.md
-    ├── ARCHITECTURE.md
-    ├── USER_STORIES.md
-    ├── TESTING.md
-    ├── SECURITY.md
-    ├── DEMO_SCRIPT.md
-    └── DECISIONS.md
-```
+Rabu is one Windows process. The desktop uses PySide6 widgets and a QPainter
+pet. The CLI and desktop share the same application services. See the
+[component diagram](architecture.svg) and [feature map](FILE_MAP.md).
 
-## Frontend/backend view and component model
+| Responsibility | Location | Boundary |
+| --- | --- | --- |
+| Presentation | `desktop/window.py`, `__main__.py` | Request operations and render the current hint or step. |
+| Composition | `bootstrap.py` | Build the capture, OCR, provider, cache and history adapters. Own Ollama startup and shutdown. |
+| Application | `application/service.py` | Coordinate consent, analysis, validation, progress, highlights and summaries. |
+| Contracts | `application/ports.py` | Define the capture, provider, overlay, plan and session interfaces. Inject image masking as a callable. |
+| Domain | `domain/`, `guidance/` | Define validated responses, session records and guidance state machines. |
+| Privacy | `privacy/consent.py`, `privacy/redaction.py` | Enforce one-shot approval and text redaction. |
+| Adapters | `desktop/capture.py`, `desktop/uia.py`, `privacy/windows_ocr.py`, `providers/`, `plans/`, `storage/` | Implement platform, network and disk access. |
+| Summary | `summary/renderer.py` | Render domain records independently of SQLite. |
 
-Rabu does not currently have a separate frontend server and backend server. It
-is a local Windows desktop process:
+The application imports no concrete desktop, network, database or OCR adapter.
+`app.py` preserves previous import paths, including `DemoApplication` as an
+alias for `RabuApplication`. Dependency checks live in
+`tests/unit/test_architecture.py`.
 
-- **Frontend:** the HTML/CSS/Canvas files under `src/rabu/ui/web/`, hosted by
-  the desktop shell under `src/rabu/desktop/`.
-- **Application backend:** the Python modules under `src/rabu/`, including the
-  domain models, privacy boundary, guidance engine, provider adapters, plan
-  cache, storage, and summaries.
-- **External services:** optional online AI providers accessed only through
-  `src/rabu/providers/`. They are integrations, not Rabu's own backend.
+## Desktop handoff
 
-`src/rabu/app.py` is the composition root that connects the frontend-facing
-actions to the Python application services. A separate HTTP backend would add
-deployment and privacy complexity without helping the Windows MVP, so it is
-intentionally not part of the current architecture.
-
-```text
-Desktop Shell
-├── Canvas Pet UI
-├── Guidance Panel
-├── Analyze Controller
-├── Screen Capture Adapter
-├── Privacy Redaction Layer
-├── Guidance Engine
-│   ├── Simple/Bug Mode
-│   └── Complex Workflow Mode
-├── AI Provider Adapter
-│   ├── Demo Provider
-│   ├── Online Provider
-│   └── Local Provider
-├── Highlight Overlay
-├── Session Store (SQLite)
-└── Summary Renderer
-```
+1. The user explicitly requests analysis. The application consumes one
+   approval before the capture adapter runs on the GUI thread.
+2. The application reads the disposable capture and deletes its temporary
+   file immediately. A selected source file stays intact. Only live screen
+   capture requests an optional UI Automation snapshot.
+3. The worker takes the prepared bytes once. It rejects inputs that have
+   waited 15 seconds or longer since preparation began. If a primary or
+   fallback endpoint can be remote, local masking is mandatory. Missing
+   provider declarations default to masking. A missing or failing masking
+   adapter stops submission.
+4. The service validates the provider response before caching or rendering.
+   Next, Repeat and Reveal go through the service. The window reads an
+   immutable guidance view while the service owns progress and session events.
 
 ## Data flow
 
 ```text
 Analyze click
+  → Consume one approval
   → Capture approved screen
   → Redact likely secrets
   → Demo fixture, online provider, or local provider
@@ -169,20 +96,12 @@ request, modify files, or continuously monitor the screen. See
 - Every provider must use the same response schema.
 - Offline mode reads only local demo fixtures and cached plans.
 
-## Suggested response types
+## Response and presentation types
 
-```text
-AnalysisResult
-├── mode: bug | workflow
-├── confidence
-├── title
-├── explanation
-├── hint_ladder or roadmap
-├── ignored_features
-├── highlight_target
-├── verification_status
-└── source: demo | online | local | cached
-```
+The domain validates `AnalysisResponse` values with a mode, title, summary,
+hints or steps, ignored features and optional highlight targets. The application
+exposes the current item, progress, highlight and available actions through
+`AnalysisRun.current`. Only the application advances the session.
 
 ## Online-to-offline plan lifecycle
 
@@ -194,7 +113,7 @@ Online research/provider
   → cached roadmap playback + local pet + session storage
 ```
 
-The cache stores steps, explanations, prerequisites, ignored features, and progress metadata. It does not store raw screenshots unless a future feature explicitly adds encrypted, user-controlled archival.
+The cache stores the validated response and progress. It never stores raw screenshots.
 
 Highlight rectangles are normalized integers from 0 to 1000. Workflow steps
 carry their own optional rectangle and fall back to the response-level target.

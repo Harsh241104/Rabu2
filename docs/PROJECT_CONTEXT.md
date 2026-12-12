@@ -4,7 +4,7 @@
 
 ## Product
 
-Rabu is a Windows-only, lightweight desktop coding and software-workflow companion. The user clicks **Analyze** to approve a screenshot. Rabu redacts likely secrets locally, sends the approved input to a configured provider when online, and gives step-by-step guidance through a small HTML5 Canvas ASCII desk pet.
+Rabu is a Windows-only, lightweight desktop coding and software-workflow companion. The user clicks **Analyze** to approve a screenshot. Rabu redacts likely secrets locally, sends the approved input to a configured provider when online, and gives step-by-step guidance through a small PySide6 QPainter desk pet.
 
 ## Two guidance modes
 
@@ -40,11 +40,10 @@ After an online plan is cached, offline mode can replay the roadmap, preserve pr
 - Planning and architecture documents exist in `docs/`.
 - Python package implements the connected Analyze/provider flow, deterministic demos, desktop shell, guidance modes, plan caching, offline replay, and local session summaries.
 - Demo fixtures exist in `demo/fixtures/`.
-- A smoke test exists in `tests/unit/`.
+- `bootstrap.py` wires adapters to the shared services in `application/`. Dependency and privacy checks live in `tests/unit/test_architecture.py`.
+- The desktop supports optional task context, session-only provider settings, progress, offline resume, history and local Python syntax checks.
 - The CLI supports `--demo-mode`, `--analyze IMAGE`, and `--offline-plan PLAN_ID`.
-- The next implementation slice is the connected Analyze → provider → structured response flow.
-
-The remaining release work is packaging, Windows resource measurements, and optional local verification/Co-Pilot features. A later optional milestone may add explicit, trusted-source documentation and tutorial research that produces validated, offline-replayable roadmaps.
+- The Windows build passes both packaged demo checks. See `docs/RELEASE_EVIDENCE.md` for the provider evidence and remaining clean-machine visual check.
 
 ## Scope exclusions
 

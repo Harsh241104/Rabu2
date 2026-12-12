@@ -40,14 +40,14 @@
   <rect x="92" y="198" width="366" height="48" rx="12" fill="#081a29" stroke="#1c4355"/>
   <circle cx="124" cy="222" r="16" fill="#19d9a5"/>
   <text x="151" y="228" class="label">Rabu · Tutor Mode</text>
-  <text x="102" y="276" class="small">Canvas desk pet</text>
+  <text x="102" y="276" class="small">QPainter desk pet</text>
   <text x="102" y="306" class="mono">(•ᴗ•)  ╰─RABU─╯</text>
   <rect x="102" y="330" width="142" height="42" rx="10" fill="#19d9a5"/>
   <text x="173" y="357" text-anchor="middle" font-family="system-ui" font-size="15" font-weight="700" fill="#06151b">Analyze</text>
   <rect x="258" y="330" width="178" height="42" rx="10" fill="#173b4c" stroke="#3b7185"/>
   <text x="347" y="357" text-anchor="middle" font-family="system-ui" font-size="14" fill="#d9f7ff">Hint / roadmap panel</text>
-  <text x="102" y="414" class="small">Existing UI assets: src/rabu/ui/web/index.html</text>
-  <text x="102" y="438" class="small">styles.css · pet.js</text>
+  <text x="102" y="414" class="small">PySide6 widgets and a read-only guidance view</text>
+  <text x="102" y="438" class="small">desktop/window.py and desktop/pet.py</text>
 
   <!-- desktop shell -->
   <text x="570" y="150" class="section">DESKTOP SHELL</text>
@@ -66,7 +66,7 @@
   <text x="1000" y="220" class="label">rabu.domain</text>
   <text x="1000" y="255" class="mono">models.py</text>
   <text x="1000" y="285" class="mono">enums.py</text>
-  <text x="1000" y="315" class="mono">errors.py</text>
+  <text x="1000" y="315" class="mono">sessions.py</text>
   <rect x="1260" y="175" width="270" height="300" rx="18" class="soft"/>
   <text x="1290" y="220" class="label">rabu.guidance</text>
   <text x="1290" y="255" class="mono">engine.py</text>
@@ -77,11 +77,11 @@
   <text x="1290" y="421" class="small">ignored features disclosed</text>
 
   <!-- privacy / providers -->
-  <text x="70" y="545" class="section">APPLICATION SERVICES</text>
+  <text x="70" y="545" class="section">APPLICATION AND ADAPTERS</text>
   <rect x="70" y="570" width="290" height="245" rx="18" class="card"/>
   <text x="100" y="615" class="label">rabu.privacy</text>
   <text x="100" y="655" class="mono">consent.py</text>
-  <text x="100" y="687" class="mono">redaction.py</text>
+  <text x="100" y="687" class="mono">redaction.py + windows_ocr.py</text>
   <text x="100" y="735" class="small">Analyze consent boundary</text>
   <text x="100" y="763" class="small">local secret redaction</text>
 
@@ -93,11 +93,11 @@
   <text x="435" y="763" class="small">same structured response contract</text>
 
   <rect x="780" y="570" width="290" height="245" rx="18" class="soft"/>
-  <text x="810" y="615" class="label">rabu.verification</text>
-  <text x="810" y="655" class="mono">base.py</text>
-  <text x="810" y="687" class="mono">python_checks.py</text>
-  <text x="810" y="735" class="small">safe, non-destructive checks</text>
-  <text x="810" y="763" class="small">no automatic code execution</text>
+  <text x="810" y="615" class="label">rabu.application</text>
+  <text x="810" y="655" class="mono">service.py</text>
+  <text x="810" y="687" class="mono">ports.py</text>
+  <text x="810" y="735" class="small">Analyze and guidance lifecycle</text>
+  <text x="810" y="763" class="small">one-shot consent before capture</text>
 
   <rect x="1115" y="570" width="415" height="245" rx="18" class="soft"/>
   <text x="1145" y="615" class="label">rabu.storage + rabu.summary</text>
@@ -109,27 +109,27 @@
   <!-- config and demo -->
   <text x="70" y="885" class="section">CONFIGURATION + DEMO DATA</text>
   <rect x="70" y="910" width="340" height="88" rx="14" class="card"/>
-  <text x="98" y="947" class="label">rabu/config.py</text>
-  <text x="98" y="975" class="small">environment and CLI configuration</text>
+  <text x="98" y="947" class="label">rabu/bootstrap.py</text>
+  <text x="98" y="975" class="small">adapter wiring and runtime lifecycle</text>
   <rect x="450" y="910" width="410" height="88" rx="14" class="card"/>
   <text x="478" y="947" class="label">demo/fixtures/</text>
   <text x="478" y="975" class="mono">bug_case.json · workflow_case.json</text>
   <rect x="900" y="910" width="315" height="88" rx="14" class="card"/>
   <text x="928" y="947" class="label">SQLite session store</text>
-  <text x="928" y="975" class="small">no raw screenshots by default</text>
+  <text x="928" y="975" class="small">no raw screenshots</text>
   <rect x="1255" y="910" width="275" height="88" rx="14" class="card"/>
   <text x="1283" y="947" class="label">--demo-mode</text>
   <text x="1283" y="975" class="small">no API key or GPU</text>
 
   <!-- data flow arrows -->
   <path d="M480 325 C520 325 530 325 570 325" class="line"/>
-  <path d="M880 325 C920 325 930 325 970 325" class="line"/>
+  <path d="M880 325 Q925 325 925 380 V570" class="line"/>
   <path d="M1240 325 C1250 325 1250 325 1260 325" class="line"/>
-  <path d="M700 475 C700 525 560 525 560 570" class="line"/>
+  <path d="M1000 570 V475" class="line"/>
   <path d="M360 690 C380 690 385 690 405 690" class="line"/>
   <path d="M735 690 C755 690 760 690 780 690" class="line"/>
   <path d="M1070 690 C1090 690 1095 690 1115 690" class="line"/>
-  <path d="M735 790 C860 850 1040 850 1115 790" class="dashed"/>
+  <path d="M830 570 V505 H215 V570" class="dashed"/>
 
   <!-- flow legend -->
   <rect x="70" y="1015" width="1460" height="1" fill="#285268"/>

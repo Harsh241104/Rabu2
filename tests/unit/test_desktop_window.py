@@ -6,13 +6,12 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QFileDialog, QWidget
 
-from rabu.app import AnalysisRun
+from rabu.bootstrap import ApplicationFactory
 from rabu.desktop.capture import ApprovedFileCapture
 from rabu.desktop.pet import create_pet_widget
 from rabu.desktop.window import RabuWindow, _default_image_directory
 from rabu.domain.enums import GuidanceMode
 from rabu.domain.models import AnalysisResponse, HighlightTarget, Hint, RoadmapStep
-from rabu.guidance.engine import GuidanceEngine
 
 
 def test_default_image_directory_points_to_existing_local_directory() -> None:
@@ -113,7 +112,10 @@ def test_companion_window_uses_frameless_topmost_look_and_updates_pet_state(qtbo
         ),
         ignored_features=("advanced",),
     )
-    run = AnalysisRun(response, GuidanceEngine().start(response))
+    service = ApplicationFactory(demo_mode=True).create(scenario=response.mode)
+    service.analysis.provider.analyze = lambda request: response
+    window._service = service
+    run = service.analyze()
     window._analysis_finished(run)  # type: ignore[attr-defined]
     assert window._pet.state == "guiding"  # type: ignore[attr-defined]
     assert window._state_badge.text() == "GUIDING"  # type: ignore[attr-defined]
@@ -153,7 +155,10 @@ def test_companion_window_marks_completed_when_bug_resolution_revealed(qtbot: ob
         summary="Off by one.",
         hints=tuple(Hint(i, f"Hint {i}", f"Text {i}") for i in range(1, 5)),
     )
-    run = AnalysisRun(response, GuidanceEngine().start(response))
+    service = ApplicationFactory(demo_mode=True).create(scenario=response.mode)
+    service.analysis.provider.analyze = lambda request: response
+    window._service = service
+    run = service.analyze()
     window._analysis_finished(run)  # type: ignore[attr-defined]
     assert window._pet.state == "guiding"  # type: ignore[attr-defined]
     assert window._mode.text() == "Tutor Mode - Simple/Bug Mode - Screenshot approved"  # type: ignore[attr-defined]

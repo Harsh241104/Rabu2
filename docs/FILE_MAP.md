@@ -5,14 +5,14 @@ Use this map to locate the implementation for each product feature.
 ## Application entry and configuration
 
 - CLI entry point: `src/rabu/__main__.py`
-- Application composition and service wiring: `src/rabu/app.py`
+- Application composition and service wiring: `src/rabu/bootstrap.py`
+- Application interfaces: `src/rabu/application/ports.py`
 - Environment and CLI configuration: `src/rabu/config.py`
 
 ## Frontend and desktop shell
 
-- HTML interface: `src/rabu/ui/web/index.html`
-- Visual styling: `src/rabu/ui/web/styles.css`
-- Canvas desk pet behavior: `src/rabu/ui/web/pet.js`
+- QPainter desk pet: `src/rabu/desktop/pet.py`
+- Desktop settings, saved plans, history and syntax panels: `src/rabu/desktop/panels.py`
 - Windows application window: `src/rabu/desktop/window.py`
 - User-approved screen capture: `src/rabu/desktop/capture.py`
 - Screen highlight overlay: `src/rabu/desktop/overlay.py`
@@ -22,17 +22,19 @@ Use this map to locate the implementation for each product feature.
 
 - Enums such as guidance mode: `src/rabu/domain/enums.py`
 - Dataclass request/response models: `src/rabu/domain/models.py`
+- Session records and events: `src/rabu/domain/sessions.py`
 - Domain errors: `src/rabu/domain/errors.py`
 
 ## Analyze and privacy boundary
 
 - Explicit Analyze consent: `src/rabu/privacy/consent.py`
 - Local secret redaction: `src/rabu/privacy/redaction.py`
-- End-to-end Analyze orchestration: `src/rabu/app.py`
+- End-to-end Analyze orchestration: `src/rabu/application/service.py`
+- Windows image masking: `src/rabu/privacy/windows_ocr.py`
 
 ## AI providers
 
-- Provider protocol: `src/rabu/providers/base.py`
+- Provider protocol: `src/rabu/application/ports.py`
 - Deterministic offline demo provider: `src/rabu/providers/demo.py`
 - User-configured online provider: `src/rabu/providers/online.py`
 - Optional local provider: `src/rabu/providers/local.py`

@@ -78,6 +78,8 @@ def test_temporary_screenshot_is_deleted_after_provider_failure(tmp_path: Path) 
     screenshot.write_text("safe screenshot", encoding="utf-8")
 
     class FailingProvider:
+        requires_cloud_mask = False
+
         def analyze(self, request: AnalysisRequest) -> AnalysisResponse:
             raise RuntimeError("provider unavailable")
 

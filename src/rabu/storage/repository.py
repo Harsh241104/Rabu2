@@ -4,30 +4,13 @@ from __future__ import annotations
 
 import sqlite3
 import uuid
-from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
 from rabu.domain.enums import GuidanceMode
+from rabu.domain.sessions import SessionEvent, SessionRecord
 from rabu.privacy.redaction import redact_text
 from rabu.storage.database import connect
-
-
-@dataclass(frozen=True, slots=True)
-class SessionEvent:
-    event_type: str
-    detail: str
-    progress: int | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class SessionRecord:
-    session_id: str
-    started_at: str
-    ended_at: str | None
-    mode: GuidanceMode
-    title: str
-    source: str
 
 
 class SessionRepository:
@@ -42,7 +25,7 @@ class SessionRepository:
         with connect(self.path) as database:
             database.execute(
                 "INSERT INTO sessions(session_id, started_at, mode, title, source) VALUES (?, ?, ?, ?, ?)",
-                (session_id, started_at, mode.value, title, source),
+                (session_id, started_at, mode.value, _safe_detail(title), source),
             )
             database.commit()
         return session_id
@@ -63,8 +46,12 @@ class SessionRepository:
 
     def finish(self, session_id: str) -> tuple[SessionRecord, tuple[SessionEvent, ...]]:
         with connect(self.path) as database:
-            database.execute("UPDATE sessions SET ended_at = ? WHERE session_id = ?", (_now(), session_id))
-            row = database.execute("SELECT * FROM sessions WHERE session_id = ?", (session_id,)).fetchone()
+            database.execute(
+                "UPDATE sessions SET ended_at = ? WHERE session_id = ?", (_now(), session_id)
+            )
+            row = database.execute(
+                "SELECT * FROM sessions WHERE session_id = ?", (session_id,)
+            ).fetchone()
             if row is None:
                 raise KeyError(f"unknown session: {session_id}")
             events = database.execute(
@@ -73,9 +60,20 @@ class SessionRepository:
             ).fetchall()
         return _record(row), tuple(SessionEvent(item[0], item[1], item[2]) for item in events)
 
+    def recent(self) -> tuple[SessionRecord, ...]:
+        if not self.path.is_file():
+            return ()
+        with connect(self.path) as database:
+            rows = database.execute(
+                "SELECT * FROM sessions ORDER BY started_at DESC, rowid DESC LIMIT 100"
+            ).fetchall()
+        return tuple(_record(row) for row in rows)
+
     def get(self, session_id: str) -> tuple[SessionRecord, tuple[SessionEvent, ...]]:
         with connect(self.path) as database:
-            row = database.execute("SELECT * FROM sessions WHERE session_id = ?", (session_id,)).fetchone()
+            row = database.execute(
+                "SELECT * FROM sessions WHERE session_id = ?", (session_id,)
+            ).fetchone()
             if row is None:
                 raise KeyError(f"unknown session: {session_id}")
             events = database.execute(

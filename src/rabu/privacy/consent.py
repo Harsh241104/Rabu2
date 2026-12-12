@@ -12,13 +12,13 @@ class AnalyzeConsent:
 
 class ConsentManager:
     def __init__(self) -> None:
-        self._approved = False
+        self._pending: AnalyzeConsent | None = None
 
     def approve_analyze(self) -> AnalyzeConsent:
-        self._approved = True
-        return AnalyzeConsent()
+        self._pending = AnalyzeConsent()
+        return self._pending
 
     def consume(self, consent: AnalyzeConsent) -> None:
-        if not self._approved or not consent.approved:
+        if consent is not self._pending or not consent.approved:
             raise PermissionError("screenshot analysis requires an explicit Analyze action")
-        self._approved = False
+        self._pending = None

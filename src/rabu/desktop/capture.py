@@ -8,12 +8,10 @@ from __future__ import annotations
 from pathlib import Path
 from shutil import copyfileobj
 from tempfile import NamedTemporaryFile
-from typing import Protocol
 
+from rabu.application.ports import ScreenCapture
 
-class ScreenCapture(Protocol):
-    def capture(self) -> Path:
-        """Return a temporary screenshot path after the user approves Analyze."""
+__all__ = ["ApprovedFileCapture", "DemoCapture", "FullScreenCapture", "ScreenCapture"]
 
 
 class DemoCapture:
@@ -50,9 +48,12 @@ class ApprovedFileCapture:
         except ImportError:
             pass
         temporary_path.unlink(missing_ok=True)
-        with self.source.open("rb") as source, NamedTemporaryFile(
-            prefix="rabu-approved-", suffix=self.source.suffix or ".screen", delete=False
-        ) as target:
+        with (
+            self.source.open("rb") as source,
+            NamedTemporaryFile(
+                prefix="rabu-approved-", suffix=self.source.suffix or ".screen", delete=False
+            ) as target,
+        ):
             copyfileobj(source, target)
             return Path(target.name)
 

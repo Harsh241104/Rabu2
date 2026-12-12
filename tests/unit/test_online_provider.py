@@ -22,31 +22,54 @@ def test_online_provider_sends_redacted_bytes_and_parses_response() -> None:
         captured["auth"] = request.get_header("X-goog-api-key")
         captured["body"] = json.loads(request.data.decode("utf-8"))
         return json.dumps(
-            {"candidates": [{"content": {"parts": [{"text": json.dumps({
-                "mode": "bug",
-                "title": "Inspect the condition",
-                "summary": "The condition differs from the goal.",
-                "hints": [
-                    {"level": level, "title": f"Hint {level}", "text": "Check it."}
-                    for level in range(1, 5)
-                ],
-                "steps": [],
-                "ignored_features": [],
-                "highlight_target": None,
-            })}]}}]}
+            {
+                "candidates": [
+                    {
+                        "content": {
+                            "parts": [
+                                {
+                                    "text": json.dumps(
+                                        {
+                                            "mode": "bug",
+                                            "title": "Inspect the condition",
+                                            "summary": "The condition differs from the goal.",
+                                            "hints": [
+                                                {
+                                                    "level": level,
+                                                    "title": f"Hint {level}",
+                                                    "text": "Check it.",
+                                                }
+                                                for level in range(1, 5)
+                                            ],
+                                            "steps": [],
+                                            "ignored_features": [],
+                                            "highlight_target": None,
+                                        }
+                                    )
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
         ).encode()
 
     provider = OnlineProvider(
         ProviderConfig("https://provider.test/analyze", "secret", 4.5), transport
     )
     image = b"\x89PNG\r\n\x1a\nredacted"
-    response = provider.analyze(AnalysisRequest(image, source="screen"))
+    response = provider.analyze(
+        AnalysisRequest(image, source="screen", goal="Find my syntax error")
+    )
 
     assert response.title == "Inspect the condition"
+    assert "Find my syntax error" in captured["body"]["contents"][0]["parts"][0]["text"]
     assert captured["url"] == "https://provider.test/analyze"
     assert captured["timeout"] == 4.5
     assert captured["auth"] == "secret"
-    assert captured["body"]["contents"][0]["parts"][1]["inlineData"]["data"] == base64.b64encode(image).decode("ascii")
+    assert captured["body"]["contents"][0]["parts"][1]["inlineData"]["data"] == base64.b64encode(
+        image
+    ).decode("ascii")
     assert captured["body"]["contents"][0]["parts"][1]["inlineData"]["mimeType"] == "image/png"
     assert "responseSchema" in captured["body"]["generationConfig"]
     assert captured["body"]["generationConfig"]["responseSchema"] == RESPONSE_SCHEMA
@@ -132,8 +155,17 @@ def test_online_provider_supports_openai_compatible_and_localhost_endpoints() ->
     assert captured["auth"] is None
     body = captured["body"]
     assert isinstance(body, dict)
+    schema = body["response_format"]["json_schema"]["schema"]
+    assert schema["type"] == "object"
+    assert schema["additionalProperties"] is False
+    assert schema["properties"]["highlight_target"]["type"] == ["object", "null"]
+    step = schema["properties"]["steps"]["items"]
+    assert set(step["required"]) == set(step["properties"])
+    assert RESPONSE_SCHEMA["type"] == "OBJECT"
     assert body["model"] == "qwen2.5vl:3b"
-    assert body["messages"][0]["content"][1]["image_url"]["url"].startswith("data:image/png;base64,")
+    assert body["messages"][0]["content"][1]["image_url"]["url"].startswith(
+        "data:image/png;base64,"
+    )
 
 
 def test_online_provider_retries_503_and_uses_fallback_endpoint() -> None:
@@ -188,6 +220,7 @@ def test_online_provider_retries_503_and_uses_fallback_endpoint() -> None:
     )
     response = provider.analyze(AnalysisRequest(b"\x89PNG\r\n\x1a\nimage"))
 
+    assert provider.used_fallback
     assert response.title == "Fallback worked"
     assert calls == [
         "https://primary.test/generateContent",
@@ -213,3 +246,19 @@ def test_online_provider_reports_primary_and_fallback_failures() -> None:
 
     with pytest.raises(ProviderError, match="primary.test.*localhost:11434"):
         provider.analyze(AnalysisRequest(b"\x89PNG\r\n\x1a\nimage"))
+
+
+def test_http_errors_never_display_arbitrary_response_text() -> None:
+    def transport(*_: object) -> bytes:
+        raise HTTPError(
+            "https://provider.test",
+            400,
+            "Bad Request",
+            {},
+            BytesIO(b'{"error":{"message":"sensitive input from user"}}'),
+        )
+
+    provider = OnlineProvider(ProviderConfig("https://provider.test", "secret"), transport)
+    with pytest.raises(ProviderError, match="HTTP 400") as error:
+        provider.analyze(AnalysisRequest(b"\x89PNG\r\n\x1a\nimage"))
+    assert "sensitive" not in str(error.value)
