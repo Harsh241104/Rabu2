@@ -5,6 +5,14 @@ It analyzes a screenshot only after the user clicks **Analyze**, then provides
 Socratic hints or a one-step-at-a-time workflow roadmap through a lightweight
 desk pet.
 
+## Try the latest Windows build
+
+Extract `dist/Rabu-Windows.zip` into a writable folder. Open `Rabu.exe` for connected use or run `Demo-bug.cmd` or `Demo-workflow.cmd` without credentials. Keep the extracted folder together.
+
+In this workspace the latest recovery build is `dist/updated/Rabu/Rabu.exe`. The older `dist/Rabu` copy was running during the rebuild. Launch from the project root to read its local configuration and saved plans.
+
+See [release evidence](docs/RELEASE_EVIDENCE.md) for test results and limitations, including the latest Ollama workflow timeout.
+
 ## Current status
 
 Implemented:
@@ -21,9 +29,6 @@ Implemented:
 - SQLite session history and end-of-session summaries.
 - Python syntax verification without executing generated code.
 - Windows packaging and resource-measurement scripts.
-
-See [docs/RELEASE_EVIDENCE.md](docs/RELEASE_EVIDENCE.md) for validation status
-and remaining manual acceptance work.
 
 ## Future plan: official documentation research
 
@@ -77,30 +82,31 @@ The PySide6 window is the active UI. The HTML files under `src/rabu/ui/web` are 
 
 ## Deterministic demos
 
-These demos require no API key, network connection, or Ollama installation:
+Run the interactive desktop demos without an API key, network connection or Ollama installation.
 
 ```powershell
-.\scripts\start_rabu.ps1 -Mode demo -Scenario bug
-.\scripts\start_rabu.ps1 -Mode demo -Scenario workflow
+python -m rabu --desktop --demo-mode --scenario bug
+python -m rabu --desktop --demo-mode --scenario workflow
 ```
 
-The CLI equivalents are:
-
-```powershell
-python -m rabu --demo-mode --scenario bug
-python -m rabu --demo-mode --scenario workflow
-```
+Omit `--desktop` to print the first guidance item in the terminal. The helper script's `-Mode demo` option also uses this CLI path. Follow the [demo walkthrough](docs/DEMO_SCRIPT.md) for the full interaction.
 
 ## Online provider setup
 
-Copy [.env.example](.env.example) to `.env` and replace the Gemini placeholder
-key. The example configures Gemini as the primary provider and local Ollama as
-the fallback provider. `.env` is ignored by Git and must never be committed.
+Choose **Settings** for a session-only endpoint. For persistent configuration or CLI use, create or edit `.env` in the working directory. Keep existing values you need. Never commit credentials.
 
-```powershell
-if (!(Test-Path .env)) { Copy-Item .env.example .env }
-notepad .env
+This example uses Gemini with an optional local Ollama fallback. Replace the placeholder privately. Remove the fallback lines if you do not have that model installed.
+
+```dotenv
+RABU_PROVIDER_ENDPOINT=https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent
+RABU_PROVIDER_API_KEY=replace-with-your-key
+RABU_PROVIDER_TIMEOUT=30
+RABU_PROVIDER_FALLBACK_ENDPOINT=http://localhost:11434/v1/chat/completions
+RABU_PROVIDER_FALLBACK_MODEL=qwen2.5vl:3b
+RABU_PROVIDER_FALLBACK_TIMEOUT=120
 ```
+
+For a chat endpoint set `RABU_PROVIDER_MODEL` as well. Restart Rabu after editing the file. Existing environment variables take priority over file entries.
 
 Then analyze an explicitly approved image:
 
@@ -115,8 +121,7 @@ python -m rabu --analyze .\approved-screen.png --plan-id first-analysis
 ```
 
 Rabu sends the redacted image only after this explicit Analyze action. It
-validates the structured response, deletes the temporary capture, and stores
-only the plan under `.data/plans/`.
+removes the temporary copy immediately after reading it and saves the validated CLI plan under `.data/plans/`.
 
 When a request reaches a configured local Ollama endpoint on port 11434, Rabu checks availability and starts `ollama serve` if needed. Demo mode and offline replay never start Ollama.
 
@@ -134,7 +139,7 @@ Build a standalone Windows desktop package:
 .\scripts\build_windows.ps1 -InstallBuilder
 ```
 
-Keep the whole `dist\Rabu` folder together. Start either offline demo from a writable directory.
+The build script outputs `dist\Rabu`. Keep that folder together. Start either offline demo from a writable directory.
 
 ```powershell
 .\dist\Rabu\Rabu.exe --demo-mode --scenario bug

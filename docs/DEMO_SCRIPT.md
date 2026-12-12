@@ -1,32 +1,30 @@
-# Hackathon Demo Script
+# Rabu desktop demonstration
 
-## Opening
+Extract the complete Windows ZIP to a writable folder. Run `Demo-bug.cmd` or `Demo-workflow.cmd`. For a source launch, activate the project environment and run one of these commands from the repository root.
 
-Launch Rabu in `--demo-mode` and explain that the user controls every screenshot analysis.
+```powershell
+python -m rabu --desktop --demo-mode --scenario bug
+python -m rabu --desktop --demo-mode --scenario workflow
+```
 
-## Demo 1 — Simple/Bug Mode
+Both demos use local JSON fixtures. They require no credentials, provider connection, Ollama installation or screenshot. Without `--desktop`, the CLI prints the first guidance item and exits.
 
-1. Show the broken Python function and error.
-2. Click Analyze.
-3. Show the Simple/Bug Mode classification.
-4. Reveal Level 1, Level 2, and Level 3 progressively.
-5. Ask for Level 4 and show the complete resolution.
-6. Explain that Tutor Mode did not edit the file.
+## Simple/Bug
 
-## Demo 2 — Complex Workflow Mode
+1. Open **Analyze**, choose **Simple/Bug demo** and click **Run selected demo**.
+2. Read the first nudge. Click **Repeat** and show that the level stays the same.
+3. Use **Next** twice to reach the structural clue. Confirm Next is now disabled.
+4. Click **Reveal** to request level 4. Tutor Mode leaves project files untouched.
+5. Click **End Session** and show the local summary.
 
-1. Show the pre-recorded software workflow state.
-2. Click Analyze.
-3. Show the 10–20 step roadmap.
-4. Show the ignored advanced features list.
-5. Advance through several steps.
-6. Show the screen highlight for the current action.
-7. End the session.
-8. Show the generated summary and Mermaid diagram.
+## Complex Workflow
 
-## Closing points
+1. Open **Analyze**, choose **Complex Workflow demo** and click **Run selected demo**.
+2. Show the first step of the 12-step Blender fixture, its highlight and the ignored features.
+3. Advance with **Next** and show the changing progress bar. These fixture steps demonstrate navigation and do not control Blender.
+4. Click **End Session**. Show the native flow diagram, then open **History** to review the session.
+5. Open **Verify Python** and check `if True` for a syntax error. The checker does not execute code.
 
-- Rabu is privacy-first.
-- Rabu teaches instead of dumping answers.
-- Rabu handles both isolated bugs and complex workflows.
-- Demo mode is deterministic and requires no credentials.
+## Optional connected and offline demonstration
+
+Use the regular desktop app and a synthetic test image. Choose **Settings** to select a trusted provider. Open **Analyze**, enter a goal, review the route and choose **Choose Image + Analyze**. Advance once. Reopen the same working directory without a network connection and use **Saved plans** to resume. Demo runs alone do not populate the plan library.

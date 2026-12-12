@@ -2,11 +2,25 @@
 
 ## Objective
 
-Build a Windows-only, privacy-first desktop companion that analyzes user-approved screenshots and provides Socratic coding help or step-by-step software workflow guidance through a lightweight Canvas desk pet.
+Build a Windows-only, privacy-first desktop companion that analyzes user-approved screenshots and provides Socratic coding help or step-by-step software workflow guidance through a lightweight PySide6 desk pet.
 
 ## Delivery strategy
 
 The project will be built vertically: each milestone must produce a working, demonstrable slice of the product.
+
+## Progress as of 2026-12-12
+
+| Milestone | Status | Evidence or remaining work |
+| --- | --- | --- |
+| M0–M4 | Implemented | Windows shell, one-shot approval, redaction, structured guidance, overlay and progress controls. |
+| M5 | Implemented with an open reliability issue | Live Gemini returned valid hints and a roadmap. Ollama returned hints, but the latest workflow retry timed out. |
+| M6 | Implemented | Saved plans, offline resume, local history and native session summaries. |
+| M7 | Acceptance in progress | Windows package and both self-checks passed. Clean-machine visual review and the original user scenario remain unverified. |
+| M8 | Optional, deferred | No project editing or diff approval UI. |
+| M9 | Partial | Optional one-shot control metadata exists. Reliable native control matching across applications is unverified. |
+| M10 | Optional, deferred | No official documentation or tutorial retrieval. |
+
+The architecture refactor and desktop UI phases 1–4 are integrated. The next checks are to reproduce the failed workflow on the updated build, investigate local model latency and complete Windows acceptance. See [release evidence](docs/RELEASE_EVIDENCE.md) for the latest results.
 
 ## Milestones
 
@@ -14,15 +28,15 @@ The project will be built vertically: each milestone must produce a working, dem
 
 - Confirm Python and frontend technology choices.
 - Create the repository structure.
-- Add configuration management and `.env.example`.
+- Support environment configuration and document a credential-free example in the README.
 - Define structured AI response schemas.
 - Establish formatting, linting, and test commands.
 
-### M1 — Desktop shell and Canvas pet
+### M1 — Desktop shell and native Qt pet
 
 - Create the Windows desktop window.
 - Implement frameless and transparent behavior where practical.
-- Embed the HTML5 Canvas desk pet.
+- Draw the pet with QPainter.
 - Add idle and active animation states.
 - Measure idle CPU and memory usage.
 
@@ -32,7 +46,7 @@ The project will be built vertically: each milestone must produce a working, dem
 - Capture only the approved screen region or screen.
 - Add local secret redaction.
 - Display a clear cloud-upload confirmation state.
-- Add demo screenshot fixtures.
+- Use deterministic JSON fixtures for both demos.
 
 ### M3 — Connected guidance engine
 
@@ -58,7 +72,7 @@ The project will be built vertically: each milestone must produce a working, dem
 
 - Connect at least one user-configured online provider.
 - Keep provider selection configurable rather than vendor-specific.
-- Add online research-to-plan flow.
+- Generate validated plans through the configured provider. External source research belongs to M10.
 - Add cached-plan loading when the network is unavailable.
 - Add timeout and failure handling.
 - Add local verification hooks for supported Python examples.
@@ -69,7 +83,7 @@ The project will be built vertically: each milestone must produce a working, dem
 - Add SQLite session storage.
 - Store hints, roadmap steps, and user progress.
 - Generate an end-of-session summary.
-- Add Mermaid and KaTeX rendering where required.
+- Display the native Qt summary flow. General Mermaid and KaTeX rendering is deferred.
 
 ### M7 — Packaging and evidence
 
@@ -84,7 +98,7 @@ The project will be built vertically: each milestone must produce a working, dem
 - Only begin after the core demo is stable.
 - Propose limited diffs instead of editing automatically.
 - Require explicit user confirmation.
-- Add tests proving Tutor Mode cannot modify files.
+- Add tests proving Tutor Mode cannot modify project files.
 
 ### Optional M9 - Windows UI Automation enhancement
 
@@ -127,7 +141,7 @@ If time is limited, preserve this order:
 4. Complex Workflow Mode.
 5. Local plan cache.
 6. Demo mode.
-7. Canvas pet and visual polish.
+7. Native Qt pet and visual polish.
 8. Offline cached-plan playback.
 9. Session summary.
 10. Co-Pilot Mode.
@@ -135,4 +149,4 @@ If time is limited, preserve this order:
 
 ## Definition of done
 
-The MVP is complete when both demo scenarios run from launch to summary, screenshots require explicit approval, Tutor Mode cannot edit files, and a judge can run the packaged demo without API keys.
+The MVP is complete when both demo scenarios run from launch to summary, screenshots require explicit approval, Tutor Mode cannot edit project files, and a judge can run the packaged demo without API keys.

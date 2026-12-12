@@ -30,6 +30,8 @@ Choose one small slice
 
 ## Feature sequence
 
+The phases below describe acceptance criteria. Track implementation status in [PLANS.md](../PLANS.md) and verify changes using [TESTING.md](TESTING.md). The active desktop is PySide6. The HTML prototype remains separate.
+
 ### Phase 1 — Connected foundation
 
 Goal: make one approved screenshot travel safely through the online path.
@@ -37,11 +39,11 @@ Goal: make one approved screenshot travel safely through the online path.
 ```text
 Analyze click
   → consent check
-  → temporary screenshot
-  → local redaction
+  → read and remove the temporary capture
+  → redact task text and mask the image for cloud routes
   → provider adapter
   → structured response validation
-  → temporary screenshot cleanup
+  → optional text-only correction, validation and local caching
 ```
 
 Acceptance criteria:
@@ -76,11 +78,11 @@ Acceptance criteria:
 
 ### Phase 4 — Interface and pet
 
-Connect the Canvas desk pet, guidance panel, controls, and highlight overlay to the engine.
+Connect the PySide6 QPainter pet, guidance panel, controls, and highlight overlay to the engine.
 
 Acceptance criteria:
 
-- The pet has idle, analyzing, guiding, waiting, and completed states.
+- The pet has idle, analyzing, guiding, waiting, completed and error states.
 - Analyze, next, repeat, reveal, and end-session controls work.
 - Idle resource use is measured on Windows.
 
@@ -115,7 +117,7 @@ Owns provider adapters and structured response handling. It must keep providers 
 
 ### UI agent
 
-Owns desktop and Canvas UI files. It must use existing domain contracts and must not call providers directly.
+Owns desktop window, pet, dialogs and overlay. It must use existing domain contracts and must not call providers directly.
 
 ### Review agent
 

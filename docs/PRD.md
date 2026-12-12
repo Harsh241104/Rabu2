@@ -14,16 +14,16 @@ Help users solve coding problems and complete complex software workflows without
 
 ### Screenshot analysis
 
-- The user can click Analyze.
+- Analyze opens an optional task field and separate screen capture and file approval actions.
 - The app captures the approved screen content.
-- The app redacts obvious secrets locally.
+- Local text redaction and Windows OCR reduce exposure of likely secrets. Cloud submission stops if the OCR check fails.
 - The app indicates whether demo, cached, local, or online analysis is being used.
 
 ### Simple/Bug Mode
 
 - The system identifies isolated bugs and errors.
 - The system provides four progressive hint levels.
-- The user can request the next hint.
+- Next advances through hints 1–3. Reveal explicitly requests the full resolution.
 - The system can identify a relevant screen region.
 
 ### Complex Workflow Mode
@@ -40,11 +40,18 @@ Help users solve coding problems and complete complex software workflows without
 - When offline, the system continues from the cached roadmap without network access.
 - The desk pet and local session features remain available offline.
 
+### Provider controls and verification
+
+- Show the planned provider route before approval and report which provider succeeded, including fallback use.
+- Allow selection of configured providers or a trusted custom endpoint for this run.
+- Verify Python parses a pasted snippet locally without executing it.
+- Drop invalid optional highlight rectangles. Reject incomplete guidance if a bounded text-only correction and configured fallback cannot produce a valid response.
+
 ### Session summary
 
 - The system stores session events locally.
 - The user can end a session.
-- The system generates a concise summary.
+- The desktop displays a concise local summary and native progress flow. History lists up to 100 recent sessions.
 
 ## Non-functional requirements
 
@@ -60,7 +67,7 @@ Help users solve coding problems and complete complex software workflows without
 ## Acceptance criteria
 
 - A judge can launch demo mode and complete both demo scenarios.
-- Tutor Mode never modifies files.
+- Tutor Mode never modifies user project files.
 - A cached plan remains usable after network access is disabled.
 - The app clearly distinguishes hints from full resolutions.
 - Complex workflows disclose their simplified scope.

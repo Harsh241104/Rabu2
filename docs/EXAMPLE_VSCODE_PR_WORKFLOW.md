@@ -1,4 +1,4 @@
- # Example: create a pull request from VS Code
+# Example: create a pull request from VS Code
 
 This example shows how Rabu guides a user through creating a pull request. Rabu
 does not click VS Code controls or edit files automatically. It highlights the
@@ -6,9 +6,7 @@ relevant area, explains the current action, and waits for the user to continue.
 
 ## User experience
 
-The user opens a completed change in VS Code and clicks **Analyze**. Rabu asks
-for explicit screenshot consent, captures the approved screen, and identifies
-this as a Complex Workflow.
+This is an illustrative connected workflow. The bundled workflow demo uses a Blender fixture. Open **Analyze**, enter a goal such as “Walk me through creating a pull request from VS Code,” review the destination and choose **Capture Screen + Analyze**. For a selected image, choose **Choose Image + Analyze** instead. Actual steps and highlights depend on the provider and visible controls.
 
 Rabu creates a basic roadmap such as:
 
@@ -40,9 +38,9 @@ For the current step, the structured response can include a rectangle such as:
 
 ```json
 {
-  "step": 2,
+  "number": 2,
   "title": "Open Source Control",
-  "instruction": "Select the Source Control icon in the left activity bar.",
+  "explanation": "Select the Source Control icon in the left activity bar.",
   "highlight_target": {
     "x": 18,
     "y": 142,
@@ -52,8 +50,7 @@ For the current step, the structured response can include a rectangle such as:
 }
 ```
 
-The desktop overlay draws a translucent box over that screen region and shows
-the instruction beside it. The user then performs the action in VS Code and
+The overlay marks the target area. The companion window shows the instruction. The user then performs the action in VS Code and
 clicks **Next** in Rabu. Rabu replaces the old box with the target for the next
 step; it does not continuously monitor the screen and does not click on behalf
 of the user.
@@ -68,21 +65,18 @@ Step 2: Open Source Control
        Click the icon, then choose Next in Rabu.
 ```
 
-The MVP currently uses screenshot-relative coordinates from
-`HighlightTarget`. A later Windows-specific improvement can normalize those
-coordinates against the captured display size and window bounds so the overlay
-works better with display scaling.
+Coordinates are normalized to 0–1000. The overlay maps them to the display at render time. Invalid optional boxes are omitted. Alignment across display scales still needs visual verification.
 
 ## Data flow
 
 ```mermaid
 flowchart TD
     U[User sees completed change in VS Code]
-    A[User clicks Analyze]
+    A[User approves screen capture and analysis]
     C[Explicit consent receipt]
     S[Capture approved screen]
     R[Local redaction of likely secrets]
-    P[Provider adapter or deterministic demo]
+    P[Configured provider adapter]
     V[Validate structured roadmap]
     G[Guidance engine selects current step]
     H[Desktop overlay highlights screen rectangle]

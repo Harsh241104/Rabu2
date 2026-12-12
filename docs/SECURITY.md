@@ -4,16 +4,23 @@
 
 Screen capture and cloud submission must be initiated by an explicit Analyze action. The app must show a visible state while analysis is pending or in progress.
 
+Analyze opens the action menu. Capture Screen + Analyze, approval of a selected file or Retry Last Image starts a one-shot request. The CLI equivalent is `--analyze IMAGE`. Only live screen capture can include a one-shot snapshot of visible control metadata. No continuous monitoring is permitted.
+
 ## Secret protection
 
 Before cloud analysis, detect and mask common API keys, bearer tokens, passwords, private keys, and connection strings. Redaction must be treated as best-effort, not a guarantee.
 
+If either configured destination can be remote, run Windows OCR locally before submission. Mask likely sensitive rows and stop when the check fails. Redact the optional task text and UI Automation metadata locally. OCR and text patterns can miss secrets. Crop or obscure private information before approval.
+
+Use a trusted provider. The automatic route can send approved input to a fallback if the primary fails. A bounded correction may send a redacted text draft to the same provider without attaching the image again. Analysis requests block HTTP redirects.
+
 ## Data minimization
 
-- Do not persist raw screenshots by default.
+- Read and remove the disposable capture before contacting a provider. The original user-selected image remains intact. Reject prepared input waiting 15 seconds or longer before worker processing. Deletion does not guarantee physical erasure on SSDs.
+- Keep raw screenshots out of logs, SQLite and saved plans. Validated guidance may still describe sensitive context. Treat the local `.data` directory as private.
 - Do not log model prompts containing screenshot contents.
 - Store only the session information needed for summaries and progress.
-- Keep API keys in environment variables or secure local configuration.
+- Keep configured keys in environment variables or private local configuration. Custom Settings credentials stay in memory for the session. Never commit populated configuration or share keys in diagnostic messages.
 
 ## Model output safety
 
@@ -24,4 +31,4 @@ Before cloud analysis, detect and mask common API keys, bearer tokens, passwords
 
 ## File modification safety
 
-Tutor Mode has no file-writing capability. Any future Co-Pilot patch must show a diff and require explicit confirmation before writing.
+Tutor Mode cannot modify project files. The application writes its own local plan cache and session database. Verify Python parses snippets without running them. Any future Co-Pilot patch must show a diff and require explicit confirmation before writing.

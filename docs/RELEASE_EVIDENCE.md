@@ -2,14 +2,18 @@
 
 Updated 2026-12-12
 
+## Current build
+
+The most recent executable is `dist/updated/Rabu/Rabu.exe`. The refreshed `dist/Rabu-Windows.zip` contains that executable, its dependencies, two demo launchers and a getting-started note. The older `dist/Rabu` build was left in place while it was running. The standard build script still targets `dist/Rabu`.
+
 ## Verified on this Windows machine
 
-- Full suite with normal Windows temporary-directory permissions and Qt offscreen rendering passed all 93 tests. Ruff lint passed across src and tests.
+- Full suite with normal Windows temporary-directory permissions and Qt offscreen rendering passed all 93 tests. Ruff lint passed across src and tests. The repository-wide Ruff format check found eight files needing formatting. The latest recovery files passed their focused format check.
 - A synthetic Python division error went through the CLI to live local Ollama qwen2.5vl:3b. The validated named plan replayed offline at hint 1.
 - A simulated Gemini HTTP 503 followed by a live Ollama request produced four validated hints. No cloud credentials or real desktop screenshots were used.
 - Native Windows OCR masked the row of a synthetic password image. Tests cover metadata removal and blocking transport when OCR fails.
-- PyInstaller rebuilt dist/Rabu. Both Rabu.exe --verify-demo --scenario bug and the workflow equivalent exited 0 in an isolated working directory. Checks covered the rendered pet widget, fixture loading, hint gating, workflow highlights, ignored features and local summary with Mermaid source.
-- The packaged demo process used 72.6 MiB working set after three seconds of warm-up and five seconds of idle sampling. CPU time increased by 0.047 seconds over the five seconds. This single sample excludes model memory.
+- PyInstaller built the Windows package. Both Rabu.exe --verify-demo --scenario bug and the workflow equivalent exited 0 in an isolated working directory. Checks covered the rendered pet widget, fixture loading, hint gating, workflow highlights, ignored features and a native Qt summary diagram.
+- An earlier packaged demo process used 72.6 MiB working set after three seconds of warm-up and five seconds of idle sampling. CPU time increased by 0.047 seconds over the five seconds. This single sample excludes model memory.
 
 ## Application boundary verification
 
@@ -30,5 +34,7 @@ Updated 2026-12-12
 
 ## Remaining acceptance
 
+- Retest the originally reported workflow on the updated build. The exact rejected field was unavailable and the original screenshot was not resubmitted.
+- Investigate the Ollama workflow timeout and mode selection. Local workflow reliability remains unconfirmed.
 - Visual review on a clean Windows machine remains open. The Qt checks exercised the executable on the development machine. Desktop automation was unavailable for independent visual inspection.
 - OCR can miss sensitive text. Use synthetic inputs for acceptance testing.

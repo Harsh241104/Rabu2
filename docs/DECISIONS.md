@@ -8,9 +8,9 @@ The first release targets Windows only. This reduces platform complexity and imp
 
 The MVP uses an Analyze button instead of continuous screen monitoring. This creates a clear privacy boundary and makes behavior easier to test.
 
-## Decision 003 — Canvas desk pet
+## Decision 003 — Canvas desk pet (superseded by Decision 013)
 
-The avatar uses HTML5 Canvas and ASCII-inspired liquid-to-solid animation instead of a VRM or heavy 3D asset. This reduces memory use and external asset dependencies.
+The original prototype used HTML5 Canvas. The Windows app now draws the pet with PySide6 QPainter.
 
 ## Decision 004 — Two guidance modes
 
@@ -30,15 +30,13 @@ File editing is excluded from Tutor Mode. Co-Pilot Mode is optional and must not
 - Treat Analyze consent as a one-shot receipt. The service consumes it before
   reading the screenshot, so provider calls cannot happen without an explicit
   Analyze action.
-- Keep screenshots transient: the connected service reads and redacts the
-  temporary input inside `try` and removes the path in `finally` on both
-  success and failure. Raw screenshot bytes are not persisted by this slice.
+- Remove the temporary capture immediately after reading it, before masking and submission.
 
 ## Decision 008 — Provider-neutral HTTP contract
 
 - The first connected adapter uses a configured JSON HTTP endpoint rather than
   coupling the application to one AI vendor.
-- Requests contain the redacted screenshot as base64 plus its source label.
+- Initial requests carry the image and prompt, with optional redacted goal and control metadata. Cloud routes require local image masking.
 - Responses must be the provider-neutral `AnalysisResponse` JSON shape and are
   validated before they can be cached or rendered.
 - Authentication is supplied through configuration and is never logged.

@@ -24,7 +24,7 @@ alias for `RabuApplication`. Dependency checks live in
 
 ## Desktop handoff
 
-1. The user explicitly requests analysis. The application consumes one
+1. The user selects a route, optionally enters a task and explicitly approves a screen capture or image. The application consumes one
    approval before the capture adapter runs on the GUI thread.
 2. The application reads the disposable capture and deletes its temporary
    file immediately. A selected source file stays intact. Only live screen
@@ -34,16 +34,16 @@ alias for `RabuApplication`. Dependency checks live in
    fallback endpoint can be remote, local masking is mandatory. Missing
    provider declarations default to masking. A missing or failing masking
    adapter stops submission.
-4. The service validates the provider response before caching or rendering.
+4. The provider adapter omits malformed optional highlights. For eligible incomplete drafts it can request one redacted, text-only correction at the same endpoint before trying the configured fallback. The service validates the response before caching or rendering.
    Next, Repeat and Reveal go through the service. The window reads an
    immutable guidance view while the service owns progress and session events.
 
 ## Data flow
 
 ```text
-Analyze click
+Approved screen capture or selected file
   → Consume one approval
-  → Capture approved screen
+  → Read and remove temporary capture
   → Redact likely secrets
   → Demo fixture, online provider, or local provider
   → Validate structured response
@@ -57,7 +57,7 @@ Analyze click
 ## Detailed user-guidance flow
 
 For a workflow such as creating a pull request from VS Code, the user remains
-the actor. Rabu supplies one instruction and one screen highlight at a time:
+the actor. Rabu supplies one instruction at a time and a highlight when a valid target is available.
 
 ```mermaid
 flowchart TD
@@ -118,6 +118,10 @@ The cache stores the validated response and progress. It never stores raw screen
 Highlight rectangles are normalized integers from 0 to 1000. Workflow steps
 carry their own optional rectangle and fall back to the response-level target.
 The Qt overlay maps that space to the selected screen geometry once per render.
+
+## Desktop tools and resume
+
+The desktop uses `desktop/panels.py` for provider selection, saved plans, history and Python syntax checks. A new connected desktop plan preserves the previous latest plan. Resume uses the cached position and opens a local history session without a provider or capture adapter. Demo mode reads JSON fixtures. The active UI draws a native summary flow.
 
 ## Deferred architecture
 

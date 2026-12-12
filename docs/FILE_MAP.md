@@ -35,10 +35,11 @@ Use this map to locate the implementation for each product feature.
 ## AI providers
 
 - Provider protocol: `src/rabu/application/ports.py`
+- Guidance validation and optional highlight handling: `src/rabu/providers/guidance.py`
 - Deterministic offline demo provider: `src/rabu/providers/demo.py`
 - User-configured online provider: `src/rabu/providers/online.py`
-- Optional local provider: `src/rabu/providers/local.py`
-- Gemini-specific adapter, if enabled: `src/rabu/providers/gemini.py`
+- Gemini, OpenAI-compatible and Ollama request formats, retries and text-only correction: `src/rabu/providers/online.py`
+- Local Ollama lifecycle: `src/rabu/providers/ollama.py`
 
 ## Guidance modes
 
@@ -65,6 +66,10 @@ Use this map to locate the implementation for each product feature.
 - Workflow demo fixture: `demo/fixtures/workflow_case.json`
 - Phase 1 tests: `tests/unit/test_phase1_foundation.py`
 - Bug guidance tests: `tests/unit/test_bug_guidance.py`
+- Dependency checks: `tests/unit/test_architecture.py`
+- Desktop tools: `tests/unit/test_desktop_tools.py`
+- Provider recovery: `tests/unit/test_guidance_recovery.py`
+- End-to-end demo checks: `tests/unit/test_release_flow.py` and `src/rabu/desktop/verify_demo.py`
 - Smoke test: `tests/unit/test_smoke.py`
 
 ## Product examples
@@ -76,7 +81,8 @@ Use this map to locate the implementation for each product feature.
 Start from the feature entry point, then follow its dependencies inward:
 
 ```text
-UI → app service → domain contract → privacy/provider/guidance → storage
+UI → application services → domain and guidance
+bootstrap → concrete implementations of application ports
 ```
 
 The UI must not call providers directly, and providers must not know about UI files.

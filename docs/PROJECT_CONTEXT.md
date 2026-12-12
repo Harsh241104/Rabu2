@@ -13,7 +13,7 @@ Rabu is a Windows-only, lightweight desktop coding and software-workflow compani
 
 ## Online-first workflow
 
-The first implementation target is the connected path:
+The connected path is implemented.
 
 ```text
 Analyze → local redaction → configured provider → validate response → save plan locally → guide user
@@ -32,7 +32,7 @@ After an online plan is cached, offline mode can replay the roadmap, preserve pr
 - Prefer in-memory screenshots.
 - If a temporary screenshot file is required, enforce a short TTL and delete it after success or failure.
 - Never store raw screenshots in SQLite or logs.
-- Tutor Mode cannot write files.
+- Tutor Mode cannot edit project files. Rabu writes its own plans and session records under `.data`.
 - Co-Pilot Mode, if implemented, proposes a diff and requires confirmation.
 
 ## Current repository state
@@ -43,7 +43,11 @@ After an online plan is cached, offline mode can replay the roadmap, preserve pr
 - `bootstrap.py` wires adapters to the shared services in `application/`. Dependency and privacy checks live in `tests/unit/test_architecture.py`.
 - The desktop supports optional task context, session-only provider settings, progress, offline resume, history and local Python syntax checks.
 - The CLI supports `--demo-mode`, `--analyze IMAGE`, and `--offline-plan PLAN_ID`.
-- The Windows build passes both packaged demo checks. See `docs/RELEASE_EVIDENCE.md` for the provider evidence and remaining clean-machine visual check.
+- The updated Windows build in `dist/updated/Rabu` passes both packaged demo checks. Gemini returned a validated 10-step plan. The latest local Ollama workflow attempt timed out. See `docs/RELEASE_EVIDENCE.md` for the provider evidence and remaining clean-machine visual check.
+
+## Current limitations
+
+Invalid optional highlights are omitted. A recognized but incomplete response can trigger one text-only correction per provider. The original reported failure could not be attributed to a specific field. Recheck the user workflow before declaring it resolved. See [the plan](../PLANS.md) for deferred features.
 
 ## Scope exclusions
 
@@ -53,6 +57,7 @@ No macOS/Linux support, continuous monitoring, webcam, voice, heavy 3D/VRM asset
 
 - Product details: `docs/IDEA.md`
 - Milestones: `PLANS.md`
+- Contributor guide: `RULES.md`
 - Agent rules: `AGENTS.md`
 - Technical boundaries: `docs/ARCHITECTURE.md`
 - Security requirements: `docs/SECURITY.md`
