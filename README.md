@@ -9,11 +9,13 @@ desk pet.
 
 Launch from source with `python -m rabu.desktop_entry --demo-mode` after installing the desktop dependencies. Click the floating pet or press Enter to open the tutor. Drag to move, right-click or press Shift+F10 for shortcuts, and select **Pet** to collapse the tutor without ending the session. **Analyze options** opens the choices without capturing anything.
 
-## Try the latest Windows build
+Right-click the pet to start or cancel one 25-minute focus timer. It runs only while Rabu is open. Quiet mode suppresses greetings and motion. Size, quiet mode and the last dragged pet position are local preferences. Demo runs ignore these preferences.
 
-Extract `dist/Rabu-Windows.zip` into a writable folder. Open `Rabu.exe` for connected use or run `Demo-bug.cmd` or `Demo-workflow.cmd` without credentials. Keep the extracted folder together.
+Press **F1** for shortcuts. **Ctrl+Shift+A** opens analysis choices, **Ctrl+Right** advances when available, **Ctrl+Shift+R** repeats and **Esc** dismisses actions or returns to the pet. **Check step** saves a self-assessment in local history. It never inspects the desktop. Use **Verify Python** separately for syntax.
 
-In this workspace the latest recovery build is `dist/updated/Rabu/Rabu.exe`. The older `dist/Rabu` copy was running during the rebuild. Launch from the project root to read its local configuration and saved plans.
+## Try the Windows study build
+
+Keep the whole `dist/study/Rabu` folder together. From the repository root run `.\dist\study\Rabu\Rabu.exe --demo-mode` for the offline demo or omit the flag for the connected tutor. The older ZIP and recovery builds predate these changes.
 
 See [release evidence](docs/RELEASE_EVIDENCE.md) for test results and limitations, including the latest Ollama workflow timeout.
 
@@ -34,17 +36,11 @@ Implemented:
 - Python syntax verification without executing generated code.
 - Windows packaging and resource-measurement scripts.
 
-## Future plan: official documentation research
+## Official Python study plans
 
-An optional future milestone is to speed up app and extension workflows using
-trusted official material. After an explicit user request, Rabu could retrieve
-official documentation, help pages, and official video transcripts, then turn
-the relevant content into the existing validated roadmap format. The roadmap
-and source references could be cached for offline replay.
+Open **Study** in connected mode. Choose a chapter on control flow, data structures or exceptions. **Fetch outline and save practice plan** requests that one page from docs.python.org. Rabu uses its section headings and local exercises to build a validated plan. Saved plans include the source URL and progress, not a copy of the chapter. Arbitrary links, video retrieval and provider submission are outside this feature.
 
-This would remain separate from screenshot analysis. Rabu would not browse
-continuously, trust arbitrary tutorials by default, upload private screenshots
-for research, or treat unvalidated web/video content as instructions.
+For screen-based workflows, select **Request a 10-step roadmap** before choosing an analysis action. This requests the workflow schema even when an error appears in the image.
 
 ## Quick start
 

@@ -54,7 +54,9 @@ class ProviderConfig:
         fallback_timeout = float(
             os.getenv(
                 "RABU_PROVIDER_FALLBACK_TIMEOUT",
-                "120" if fallback_endpoint and is_local_endpoint(fallback_endpoint) else str(timeout),
+                "120"
+                if fallback_endpoint and is_local_endpoint(fallback_endpoint)
+                else str(timeout),
             )
         )
         if timeout <= 0:
@@ -62,7 +64,9 @@ class ProviderConfig:
         if fallback_timeout <= 0:
             raise ValueError("RABU_PROVIDER_FALLBACK_TIMEOUT must be positive")
         if not endpoint:
-            raise ValueError("RABU_PROVIDER_ENDPOINT is required; copy .env.example to .env and configure it")
+            raise ValueError(
+                "RABU_PROVIDER_ENDPOINT is required; copy .env.example to .env and configure it"
+            )
         if "your-provider.example" in endpoint:
             raise ValueError(
                 "RABU_PROVIDER_ENDPOINT still uses the example placeholder; configure a real provider URL"

@@ -4,7 +4,7 @@
 
 ## Product
 
-Rabu is a Windows-only, lightweight desktop coding and software-workflow companion. The user clicks **Analyze** to approve a screenshot. Rabu redacts likely secrets locally, sends the approved input to a configured provider when online, and gives step-by-step guidance through a small PySide6 QPainter desk pet.
+Rabu is a Windows-only, lightweight desktop coding and software-workflow companion. The user clicks **Analyze** to approve a screenshot. Rabu redacts likely secrets locally, sends the approved input to a configured provider when online, and gives step-by-step guidance through a small PySide6 desk pet with locally rendered poses. The companion branch adds an optional study timer, quiet mode, and explicitly requested Python chapter outlines that replay as offline practice plans.
 
 ## Two guidance modes
 

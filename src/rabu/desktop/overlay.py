@@ -53,6 +53,7 @@ else:
             )
             self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
             self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
             self._sync_geometry()
 
         def _active_screen(self) -> Any:
@@ -106,6 +107,15 @@ else:
             x = rect.right() + 6
             if x + 28 > self.width():
                 x = rect.left() - 34
+                if x < 0:
+                    y = (
+                        rect.bottom() + 6
+                        if rect.bottom() + 34 <= self.height()
+                        else rect.top() - 34
+                    )
+                    return QRectF(
+                        max(0, min(rect.center().x() - 14, self.width() - 28)), max(0, y), 28, 28
+                    )
             y = min(max(0.0, rect.center().y() - 14), self.height() - 28)
             return QRectF(max(0.0, x), y, 28, 28)
 
@@ -118,7 +128,10 @@ else:
             pen = QPen(QColor(255, 190, 40, 235), 4)
             painter.setPen(pen)
             rect = self.map_target(self._target, self.width(), self.height())
-            painter.drawEllipse(rect)
+            # Keep the stroke inside the screen, even at the four edges.
+            bounds = QRectF(self.rect()).adjusted(2, 2, -2, -2)
+            stroke = rect.adjusted(-3, -3, 3, 3).intersected(bounds)
+            painter.drawRoundedRect(stroke, min(8, stroke.width() / 3), min(8, stroke.height() / 3))
             if self._step_number is not None:
                 badge = self.badge_rect(rect)
                 painter.setBrush(QColor(255, 190, 40, 235))

@@ -81,13 +81,14 @@ class AnalysisService:
         self.consent = consent or ConsentManager()
         self.cache = cache
         self.sessions = sessions
-        self._pending: tuple[float, bytes, tuple[Mapping[str, Any], ...], str] | None = None
+        self._pending: tuple[float, bytes, tuple[Mapping[str, Any], ...], str, bool] | None = None
 
     def prepare(
         self,
         capture: ScreenCapture,
         snapshot: Callable[[], tuple[Mapping[str, Any], ...]] | None,
         goal: str = "",
+        roadmap: bool = False,
     ) -> None:
         """Run capture on the GUI thread after an explicit Analyze action."""
         if self._pending is not None:
@@ -100,17 +101,17 @@ class AnalysisService:
             metadata = snapshot() if snapshot is not None else ()
         except Exception:  # noqa: BLE001 - optional metadata must not block analysis.
             metadata = ()
-        self._pending = (expires, data, metadata, redact_text(goal.strip()[:500]))
+        self._pending = (expires, data, metadata, redact_text(goal.strip()[:500]), roadmap)
 
     def finish(self, plan_id: str | None) -> AnalysisResponse:
         """Consume the prepared input once, on the worker thread for the desktop."""
         pending, self._pending = self._pending, None
         if pending is None:
             raise PermissionError("Analyze requires a fresh approved capture")
-        expires, data, metadata, goal = pending
+        expires, data, metadata, goal, roadmap = pending
         if monotonic() >= expires:
             raise PermissionError("Capture expired. Choose Analyze again.")
-        return self._submit(data, plan_id, metadata, goal)
+        return self._submit(data, plan_id, metadata, goal, roadmap)
 
     def analyze(
         self,
@@ -128,6 +129,7 @@ class AnalysisService:
         plan_id: str | None,
         uia_metadata: tuple[Mapping[str, Any], ...],
         goal: str = "",
+        roadmap: bool = False,
     ) -> AnalysisResponse:
         if self.provider is None:
             raise PermissionError("No provider is available in offline replay")
@@ -138,6 +140,7 @@ class AnalysisService:
         request = AnalysisRequest(
             screenshot=redact_bytes(data),
             goal=goal,
+            roadmap=roadmap,
             uia_metadata=uia_metadata,
         )
         response = self.provider.analyze(request)
@@ -174,10 +177,10 @@ class RabuApplication:
         self.prepare_analysis()
         return self.finish_analysis(plan_id)
 
-    def prepare_analysis(self, goal: str = "") -> None:
+    def prepare_analysis(self, goal: str = "", *, roadmap: bool = False) -> None:
         if self.capture is None:
             raise PermissionError("A saved plan cannot capture the screen")
-        self.analysis.prepare(self.capture, self.uia_snapshot, goal)
+        self.analysis.prepare(self.capture, self.uia_snapshot, goal, roadmap)
 
     def finish_analysis(self, plan_id: str | None = None) -> AnalysisRun:
         response = self.analysis.finish(plan_id)
@@ -230,6 +233,11 @@ class RabuApplication:
         self._record_current("step")
         self._show_current()
         return workflow_result
+
+    def confirm_step(self) -> None:
+        if self.run is None or not isinstance(self.run.current.item, RoadmapStep):
+            raise RuntimeError("Only workflow steps can be confirmed")
+        self._record_current("confirmed")
 
     def repeat(self) -> object:
         if self.run is None:

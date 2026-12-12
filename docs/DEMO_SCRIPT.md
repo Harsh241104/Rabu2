@@ -9,6 +9,8 @@ python -m rabu --desktop --demo-mode --scenario workflow
 
 Both demos use local JSON fixtures. They require no credentials, provider connection, Ollama installation or screenshot. Without `--desktop`, the CLI prints the first guidance item and exits.
 
+Click the pet or press Enter to open the tutor. F1 shows shortcuts. Ctrl+Shift+A opens choices without capture. Tab to the demo action and press Space. Ctrl+Right advances, Ctrl+Shift+R repeats and Esc closes actions or collapses the tutor. Use Tab and Space to reveal the fourth hint explicitly. Right-click or Shift+F10 opens the pet menu.
+
 ## Simple/Bug
 
 1. Open **Analyze**, choose **Simple/Bug demo** and click **Run selected demo**.

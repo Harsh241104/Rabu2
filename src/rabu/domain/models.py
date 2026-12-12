@@ -52,6 +52,7 @@ class AnalysisRequest:
     source: str = "screen"
     uia_metadata: tuple[Mapping[str, Any], ...] = ()
     goal: str = ""
+    roadmap: bool = False
 
 
 @dataclass(frozen=True, slots=True)

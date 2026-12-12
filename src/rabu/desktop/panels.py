@@ -2,7 +2,7 @@
 
 from html import unescape
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QThread
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -44,6 +44,21 @@ def summary_text(summary: str, *, include_flow: bool = True) -> str:
     return unescape(text) + "\nAnalyze   \u2192   Guidance   \u2192   Practice   \u2192   Summary"
 
 
+class _ChapterJob(QThread):
+    def __init__(self, factory: ApplicationFactory, chapter: str):
+        super().__init__()
+        self.factory = factory
+        self.chapter = chapter
+        self.key = None
+
+    def run(self) -> None:
+        try:
+            self.key = self.factory.study(self.chapter)
+        except (OSError, ValueError, RuntimeError, KeyError):
+            # Show a static error and never echo a network response.
+            self.key = None
+
+
 class ToolsDialog(QDialog):
     def __init__(self, parent: QWidget, factory: ApplicationFactory, page: str) -> None:
         super().__init__(parent)
@@ -56,12 +71,54 @@ class ToolsDialog(QDialog):
         self.box.setContentsMargins(20, 20, 20, 20)
         self.box.setSpacing(12)
         self.label(page).setObjectName("heading")
-        if page == "Settings":
+        self.job = None
+        if page == "Study":
+            self.chapters = factory.chapters()
+            self.label(
+                "Choose a Python tutorial chapter. Only the official page is requested. No screenshot, account or AI provider is used."
+            )
+            self.topics = QComboBox()
+            self.topics.addItems(list(self.chapters))
+            self.box.addWidget(self.topics)
+            self.source = self.label(
+                self.chapters.get(self.topics.currentText(), "Study is unavailable in demo mode.")
+            )
+            self.topics.currentTextChanged.connect(
+                lambda name: self.source.setText(self.chapters[name])
+            )
+            self.fetch = self.action("Fetch outline and save practice plan")
+            self.fetch.setEnabled(bool(self.chapters))
+            self.fetch.clicked.connect(self.start_study)
+            self.feedback = self.label("")
+        elif page == "Settings":
             self.settings()
         elif page == "Verify Python":
             self.verify()
         else:
             self.library(page == "Saved plans")
+
+    def start_study(self) -> None:
+        self.fetch.setEnabled(False)
+        self.topics.setEnabled(False)
+        self.feedback.setText("Reading the selected chapter...")
+        self.job = _ChapterJob(self.factory, self.topics.currentText())
+        self.job.finished.connect(self.study_ready)
+        self.job.start()
+
+    def reject(self) -> None:
+        if self.job and self.job.isRunning():
+            self.feedback.setText("Waiting for the current request to finish.")
+            return
+        super().reject()
+
+    def study_ready(self) -> None:
+        if self.job.key:
+            self.plan_id = self.job.key
+            self.accept()
+        else:
+            self.fetch.setEnabled(True)
+            self.topics.setEnabled(True)
+            self.feedback.setText("Could not read this chapter. Try again or open a saved plan.")
 
     def label(self, text: str) -> QLabel:
         label = QLabel(text)

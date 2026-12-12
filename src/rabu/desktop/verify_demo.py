@@ -13,8 +13,12 @@ from rabu.domain.enums import GuidanceMode
 def verify_demo(mode: GuidanceMode) -> int:
     """Exit codes identify startup, analysis, guidance, and summary failures."""
     app = QApplication.instance() or QApplication([])
-    window: Any = RabuWindow(demo_mode=True, scenario=mode)
+    window: Any = RabuWindow(demo_mode=True, scenario=mode, floating=True)
     window.show()
+    app.processEvents()
+    if not window._floating.isVisible() or window._floating.sprite.pixmap().isNull():
+        return 13
+    window._pet_action("Open tutor")
     app.processEvents()
     if not window._pet.isVisible() or window._pet.grab().isNull():
         return 2

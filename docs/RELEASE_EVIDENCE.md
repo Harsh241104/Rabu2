@@ -38,3 +38,11 @@ The most recent executable is `dist/updated/Rabu/Rabu.exe`. The refreshed `dist/
 - Investigate the Ollama workflow timeout and mode selection. Local workflow reliability remains unconfirmed.
 - Visual review on a clean Windows machine remains open. The Qt checks exercised the executable on the development machine. Desktop automation was unavailable for independent visual inspection.
 - OCR can miss sensitive text. Use synthetic inputs for acceptance testing.
+
+## Companion branch study build — 2026-12-13
+
+- Built `dist/study/Rabu/Rabu.exe` with PyInstaller and ran both packaged demo checks in an isolated folder. Both returned zero. The suite passed 112 tests and Ruff formatting and lint checks passed.
+- The unpacked folder totals 125,314,695 bytes (119.51 MiB), compared with 125,092,319 bytes in the earlier recovery folder. The packed sprite sheet is 187,833 bytes. No runtime NumPy, Pillow, WebEngine or local model was added for the pet.
+- On this Windows host, after five seconds of warm-up the hidden demo process measured 84.88 MiB working set and 43.18 MiB private memory at the end of ten idle seconds. Process CPU time did not measurably increase in that sample. An earlier build sample used 0.25 CPU seconds. These are short samples, excluding analysis and provider processes.
+- Inspected synthetic workflow widgets at effective 100%, 125% and 150% scales. The keyboard checks exercised hint gating and workflow navigation. Each of the three official Python pages produced a 14-step outline in a live text-only fetch. The offline replay test used synthetic headings.
+- The new explicit workflow path was tested with simulated provider responses. Live Gemini to Ollama fallback and the previous local timeout remain unverified. A separate clean machine, physical multiple monitors and Windows notification-area behavior still need acceptance testing.

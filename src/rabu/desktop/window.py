@@ -13,7 +13,6 @@ from typing import cast
 from rabu.application.service import AnalysisRun, RabuApplication
 from rabu.bootstrap import ApplicationFactory
 from rabu.desktop.overlay import ScreenHighlightOverlay
-from rabu.desktop.pet import PetDisplay, create_pet_widget
 from rabu.domain.enums import GuidanceMode
 from rabu.domain.models import Hint
 
@@ -37,6 +36,7 @@ QLabel {
     color: #e7f7ff;
     background: transparent;
 }
+QCheckBox { color:#e1fbf2; padding:3px; }
 QLineEdit, QComboBox {
     background: #102b43; color: #e7f7ff; border: 1px solid #296078;
     padding: 8px; border-radius: 8px; selection-background-color: #17695f;
@@ -79,7 +79,7 @@ QFrame#guidanceBox {
     border-radius: 12px;
 }
 QLabel#guidanceLabel {
-    color: #e7f7ff;
+    background: #e1fbf2; color: #102c38; border-radius: 10px; padding: 7px;
     font-size: 14px;
 }
 QPushButton#nextBtn, QPushButton#primaryBtn {
@@ -157,10 +157,11 @@ class RabuWindow:
         scenario: GuidanceMode = GuidanceMode.BUG,
         floating: bool = False,
     ) -> RabuWindow:
-        from PySide6.QtCore import QObject, QPoint, Qt, QThread, QTimer, Signal
-        from PySide6.QtGui import QCloseEvent, QMouseEvent, QShowEvent
+        from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QThread, QTimer, Signal
+        from PySide6.QtGui import QCloseEvent, QKeyEvent, QKeySequence, QMouseEvent, QShowEvent
         from PySide6.QtWidgets import (
             QApplication,
+            QCheckBox,
             QComboBox,
             QFileDialog,
             QFrame,
@@ -168,6 +169,7 @@ class RabuWindow:
             QLabel,
             QLineEdit,
             QMainWindow,
+            QMessageBox,
             QProgressBar,
             QPushButton,
             QScrollArea,
@@ -175,7 +177,7 @@ class RabuWindow:
             QWidget,
         )
 
-        from rabu.desktop.floating import FloatingPet
+        from rabu.desktop.floating import FloatingPet, Mascot
         from rabu.desktop.panels import ToolsDialog, summary_text
 
         class _Worker(QObject):
@@ -230,7 +232,7 @@ class RabuWindow:
                 minimize_btn.setFixedSize(24, 24)
                 minimize_btn.setToolTip("Minimize")
                 minimize_btn.setAccessibleName("Minimize Rabu")
-                minimize_btn.clicked.connect(self.showMinimized)
+                minimize_btn.clicked.connect(lambda: self._floating.minimize())
                 close_btn = QPushButton("×")
                 close_btn.setObjectName("windowCtrl")
                 close_btn.setFixedSize(24, 24)
@@ -252,13 +254,14 @@ class RabuWindow:
                 header.addWidget(minimize_btn)
                 header.addWidget(close_btn)
 
-                pet_widget = cast(QWidget, create_pet_widget(card))
-                self._pet = cast(PetDisplay, pet_widget)
+                pet_widget = Mascot(card)
+                self._pet = pet_widget
 
                 self._status = QLabel("What are you working on?")
                 self._status.setObjectName("statusLabel")
                 self._status.setWordWrap(True)
                 self._status.setMaximumHeight(60)
+                self._status.setTextFormat(Qt.TextFormat.PlainText)
                 self._status.setAlignment(
                     Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
                 )
@@ -306,7 +309,7 @@ class RabuWindow:
                 self._instruction_scroll = QScrollArea()
                 self._instruction_scroll.setWidgetResizable(True)
                 self._instruction_scroll.setWidget(self._guidance)
-                self._instruction_scroll.setFixedHeight(48)
+                self._instruction_scroll.setFixedHeight(74)
                 guidance_layout.addWidget(self._instruction_scroll)
 
                 self._analyze = QPushButton("Analyze")
@@ -335,6 +338,10 @@ class RabuWindow:
                 self._next = QPushButton("Next")
                 self._repeat = QPushButton("Repeat")
                 self._reveal = QPushButton("Reveal")
+                self._confirm = QPushButton("Check step")
+                self._confirm.setObjectName("secondaryBtn")
+                self._confirm.clicked.connect(self._confirm_step)
+                self._confirm.hide()
                 self._end = QPushButton("End Session")
                 for button in (self._retry, self._next, self._repeat, self._reveal, self._end):
                     button.setObjectName("secondaryBtn")
@@ -349,13 +356,17 @@ class RabuWindow:
                 controls.addWidget(self._next)
                 controls.addWidget(self._repeat)
                 controls.addWidget(self._reveal)
+                controls.addWidget(self._confirm)
                 controls.addWidget(self._end)
 
                 self._actions = QFrame()
                 actions_layout = QVBoxLayout(self._actions)
                 actions_layout.setContentsMargins(0, 0, 0, 0)
                 actions_layout.setSpacing(6)
+                self._roadmap = QCheckBox("Request a 10-step roadmap")
+                self._roadmap.setVisible(not demo_mode)
                 actions_layout.addWidget(self._goal)
+                actions_layout.addWidget(self._roadmap)
                 actions_layout.addWidget(self._scenario)
                 actions_layout.addWidget(self._capture)
                 actions_layout.addWidget(self._choose_button)
@@ -406,7 +417,10 @@ class RabuWindow:
 
                 tools = QHBoxLayout()
                 self._tools = {}
-                for title in ("Saved plans", "History", "Verify Python"):
+                titles = ["Saved plans", "History", "Verify Python"]
+                if not demo_mode:
+                    titles.insert(0, "Study")
+                for title in titles:
                     button = QPushButton(title)
                     button.setObjectName("toolBtn")
                     button.clicked.connect(lambda checked=False, name=title: self._open_tool(name))
@@ -419,7 +433,8 @@ class RabuWindow:
                 outer_layout.setContentsMargins(6, 6, 6, 6)
                 outer_layout.addWidget(card)
                 self._card = card
-                self._floating = FloatingPet()
+                self._floating = FloatingPet(demo_mode)
+                self._pet.quiet = self._floating.sprite.quiet
                 self._floating.requested.connect(self._pet_action)
                 outer_layout.addWidget(self._floating)
                 self._floating.hide()
@@ -433,9 +448,11 @@ class RabuWindow:
                     self._next,
                     self._repeat,
                     self._reveal,
+                    self._confirm,
                     self._end,
                     self._analyze,
                     self._goal,
+                    self._roadmap,
                     self._scenario,
                     self._capture,
                     self._choose_button,
@@ -453,8 +470,80 @@ class RabuWindow:
                 self._reveal.clicked.connect(self._reveal_guidance)
                 self._end.clicked.connect(self._end_session)
 
+                self._bindings = {
+                    "Ctrl+Shift+A": self._analyze,
+                    "Ctrl+Right": self._next,
+                    "Ctrl+Shift+R": self._repeat,
+                    "Ctrl+Shift+L": self._tools["Saved plans"],
+                    "Ctrl+H": self._tools["History"],
+                    "Ctrl+Shift+P": self._tools["Verify Python"],
+                    "Ctrl+,": self._settings,
+                }
+                for control in card.findChildren(QPushButton):
+                    control.installEventFilter(self)
+                for key, button in self._bindings.items():
+                    button.setToolTip(button.text() + " (" + key + ")")
+                self._notice = QLabel("Focus complete. Take a short break.")
+                self._notice.setObjectName("stateBadge")
+                self._notice.hide()
+                layout.insertWidget(1, self._notice)
                 if floating:
                     self._switch_view(True)
+
+            def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+                # Qt buttons otherwise consume arrow keys to move focus.
+                if (
+                    event.type() == QEvent.Type.KeyPress
+                    and isinstance(event, QKeyEvent)
+                    and event.key() == Qt.Key.Key_Right
+                    and event.modifiers() == Qt.KeyboardModifier.ControlModifier
+                ):
+                    if not event.isAutoRepeat():
+                        self._shortcut("Ctrl+Right")
+                    return True
+                return super().eventFilter(watched, event)
+
+            def keyPressEvent(self, event: QKeyEvent) -> None:
+                # Handle only unconsumed keys from this window. Editors and modal
+                # dialogs get first refusal and no global hotkeys are registered.
+                key = QKeySequence(event.keyCombination()).toString(
+                    QKeySequence.SequenceFormat.PortableText
+                )
+                if key in self._bindings or key in ("Esc", "F1"):
+                    if not event.isAutoRepeat():
+                        self._shortcut(key)
+                    event.accept()
+                    return
+                super().keyPressEvent(event)
+
+            def _shortcut(self, key: str) -> None:
+                if QApplication.activeModalWidget() or QApplication.activePopupWidget():
+                    return
+                if key == "F1":
+                    self._pet_action("Shortcuts")
+                    return
+                if key == "Esc":
+                    if self._actions.isVisible():
+                        self._toggle_actions()
+                        self._analyze.setFocus()
+                    elif self._card.isVisible():
+                        self._switch_view(True)
+                    else:
+                        self._floating.bubble.hide()
+                    return
+                if isinstance(self.focusWidget(), QLineEdit) and key != "Ctrl+Shift+A":
+                    return
+                button = self._bindings[key]
+                if not button.isEnabled() or button.isHidden():
+                    return
+                if self._floating.isVisible():
+                    self._switch_view(False)
+                if button is self._analyze:
+                    if self._actions.isHidden():
+                        self._toggle_actions()
+                    (self._scenario if self._demo_mode else self._goal).setFocus()
+                elif button.isVisible():
+                    button.click()
 
             def _switch_view(self, compact: bool) -> None:
                 anchor = self.geometry().bottomRight()
@@ -470,15 +559,50 @@ class RabuWindow:
                     )
                 if compact:
                     self._floating.setFocus()
-                    self._floating.say(
-                        "Hi, I'm Rabu! Click to open"
-                        if self._run is None
-                        else "Click to resume guidance"
-                    )
+                    self._floating.greet(self._pet.pose)
                 else:
                     self._analyze.setFocus()
 
             def _pet_action(self, action: str) -> None:
+                if action == "Break due":
+                    if self._floating.tray and self._floating.tray.isVisible():
+                        self._floating.tray.showMessage(
+                            "Rabu", "Focus complete. Take a short break."
+                        )
+                    elif self._floating.isVisible():
+                        self._floating.say("Time for a short break")
+                    else:
+                        self._notice.show()
+                        self._fit_content()
+                        QTimer.singleShot(8000, self._notice, self._notice.hide)
+                        QTimer.singleShot(8010, self, self._fit_content)
+                    return
+                if action == "Shortcuts":
+                    lines = [key + "   " + button.text() for key, button in self._bindings.items()]
+                    QMessageBox.information(
+                        self,
+                        "Rabu shortcuts",
+                        "\n".join(
+                            [
+                                *lines,
+                                "Esc   Close actions or return to pet",
+                                "Shift+F10   Pet menu",
+                                "F1   Shortcuts",
+                                "Tab to Reveal and press Space for hint 4.",
+                            ]
+                        ),
+                    )
+                    return
+                if action == "Quiet mode":
+                    self._pet.quiet = self._floating.sprite.quiet
+                    self._pet.set_state(self._pet.pose)
+                    return
+                if action in ("130", "166", "206"):
+                    self._floating.resize_pet(int(action))
+                    if self._floating.prefs:
+                        self._floating.prefs.setValue("size", action)
+                    self._switch_view(True)
+                    return
                 if action == "Exit":
                     self.close()
                     return
@@ -520,6 +644,10 @@ class RabuWindow:
             def _toggle_actions(self) -> None:
                 visible = not self._actions.isVisible()
                 self._actions.setVisible(visible)
+                self._controls.setVisible(not visible and self._end.isEnabled())
+                self._guidance_box.setVisible(
+                    (not visible or self._run is None) and not self._flow.isVisible()
+                )
                 if not visible and self._run is not None:
                     self._route.setText(
                         "Saved plan / No network request"
@@ -542,9 +670,10 @@ class RabuWindow:
                 QTimer.singleShot(0, self, self._fit_content)
 
             def _fit_content(self) -> None:
-                self.centralWidget().layout().activate()
-                self.layout().activate()
-                self.adjustSize()
+                for widget in (self._guidance_box, self._card, self.centralWidget(), self):
+                    widget.layout().invalidate()
+                    widget.layout().activate()
+                self.resize(self.width(), self.sizeHint().height())
 
             def resizeEvent(self, event) -> None:
                 super().resizeEvent(event)
@@ -563,6 +692,21 @@ class RabuWindow:
                             area.right() - self.width() - 18,
                             area.bottom() - self.height() - 18,
                         )
+                    prefs = self._floating.prefs
+                    saved = prefs.value("position") if prefs else None
+                    if isinstance(saved, QPoint):
+                        display = QApplication.screenAt(saved)
+                        if display:
+                            bounds = display.availableGeometry()
+                            self.move(
+                                max(
+                                    bounds.left(), min(saved.x(), bounds.right() - self.width() + 1)
+                                ),
+                                max(
+                                    bounds.top(),
+                                    min(saved.y(), bounds.bottom() - self.height() + 1),
+                                ),
+                            )
                     self._positioned = True
 
             def closeEvent(self, event: QCloseEvent) -> None:
@@ -573,6 +717,9 @@ class RabuWindow:
                     return
                 if self._overlay is not None:
                     self._overlay.clear()
+                self._floating.study.stop()
+                if self._floating.tray:
+                    self._floating.tray.hide()
                 self._factory.close()
                 event.accept()
 
@@ -597,6 +744,7 @@ class RabuWindow:
                 self._pet.set_state(state)
                 self._state_badge.setText(state.upper())
                 if self._floating.isVisible():
+                    self._floating.sprite.set_state(state)
                     self._floating.say(
                         {
                             "analyzing": "Preparing guidance...",
@@ -623,12 +771,14 @@ class RabuWindow:
                     return
                 self._last_source = selected
                 self._actions.hide()
+                self._guidance_box.show()
                 self._scenario.hide()
                 self._analyze.setText("Analyze")
                 self._start_analysis(selected)
 
             def _capture_and_analyze(self) -> None:
                 self._actions.hide()
+                self._guidance_box.show()
                 self._scenario.hide()
                 self._analyze.setText("Analyze")
                 self._last_source = None
@@ -656,6 +806,7 @@ class RabuWindow:
                         source=source, scenario=GuidanceMode(self._scenario.currentData())
                     )
                 except (ValueError, OSError, RuntimeError) as exc:
+                    self._controls.setVisible(self._end.isEnabled())
                     self._status.setText(f"Configuration error: {exc}")
                     self._set_pet_state("error")
                     return
@@ -672,8 +823,9 @@ class RabuWindow:
                 self._flow.hide()
                 self._guidance_box.show()
                 self._session_controls(False)
-                self._instruction_scroll.setFixedHeight(48)
+                self._instruction_scroll.setFixedHeight(74)
                 self._progress.hide()
+                self._guidance.setMinimumHeight(0)
                 self._guidance.setText("Preparing guidance...")
                 self._route.setText(self._factory.destination())
                 self._mode.setText(
@@ -696,7 +848,10 @@ class RabuWindow:
                 self._service = None
                 try:
                     self.repaint()
-                    service.prepare_analysis(self._goal.text() if not self._demo_mode else "")
+                    service.prepare_analysis(
+                        self._goal.text() if not self._demo_mode else "",
+                        roadmap=not self._demo_mode and self._roadmap.isChecked(),
+                    )
                 except Exception as exc:  # noqa: BLE001 - report capture errors to the user.
                     self._analysis_failed(str(exc))
                     return
@@ -721,14 +876,17 @@ class RabuWindow:
                 self._thread = None
 
             def _analysis_finished(self, run: AnalysisRun) -> None:
+                self._confirmed: set[int] = set()
                 self._run = run
                 self._goal.clear()
+                self._roadmap.setChecked(False)
                 self._route.setText(
                     "Saved plan / No network request"
                     if self._offline
                     else self._factory.result_status()
                 )
                 self._status.setText(run.response.title)
+                self._status.setAccessibleDescription(run.response.title)
                 mode_name = (
                     "Simple/Bug Mode"
                     if run.response.mode.value == "bug"
@@ -771,6 +929,7 @@ class RabuWindow:
                     self._guidance.setText(
                         "Check the provider settings or resume a saved plan offline."
                     )
+                self._guidance.setMinimumHeight(0)
                 self._instruction_scroll.setFixedHeight(92)
                 self._instruction_scroll.verticalScrollBar().setValue(0)
                 self.adjustSize()
@@ -799,11 +958,13 @@ class RabuWindow:
                 self._guidance_box.hide()
                 self._flow.show()
                 self._summary_scroll.setFixedHeight(164)
+                QTimer.singleShot(0, self, self._fit_content)
                 self._summary.setText(summary_text(summary, include_flow=False))
                 self._summary.setVisible(True)
                 self._summary_scroll.show()
                 self._summary_scroll.verticalScrollBar().setValue(0)
                 self._status.setText("Session ended locally")
+                self._status.setAccessibleDescription("")
                 self.adjustSize()
                 self._mode.setText("Tutor Mode - Summary saved locally")
                 self._end.setEnabled(False)
@@ -824,6 +985,10 @@ class RabuWindow:
                 self._progress.show()
                 self._instruction_scroll.verticalScrollBar().setValue(0)
                 self._next.setEnabled(view.can_advance)
+                self._confirm.setVisible(not isinstance(item, Hint))
+                checked = view.position in self._confirmed
+                self._confirm.setText("Checked" if checked else "Check step")
+                self._confirm.setEnabled(not checked)
                 self._reveal.setVisible(isinstance(item, Hint))
                 self._reveal.setEnabled(view.can_reveal)
                 if view.complete:
@@ -855,11 +1020,42 @@ class RabuWindow:
                         ):
                             target = self._service.capture.extensions_target
                         self._overlay.show(target, item.explanation, view.position)
-                self._instruction_scroll.setFixedHeight(
-                    max(68, min(126, self._guidance.heightForWidth(300) + 8))
-                )
+                        if target and not view.complete and self._pet.state == "guiding":
+                            self._pet.set_state("point")
+                self._guidance.ensurePolished()
+                self._guidance.setMinimumHeight(0)
+                required = max(74, self._guidance.heightForWidth(295) + 12)
+                self._guidance.setMinimumHeight(required)
+                self._instruction_scroll.setFixedHeight(min(132, required))
+                if self._floating.isVisible() and not view.complete:
+                    self._floating.sprite.set_state(self._pet.pose)
+                    self._floating.say(
+                        f"Hint {view.position} ready"
+                        if isinstance(item, Hint)
+                        else f"Step {view.position} of {total} ready"
+                    )
                 self._repeat.setEnabled(True)
-                self.adjustSize()
+                self._fit_content()
+                QTimer.singleShot(0, self, self._fit_content)
+
+            def _confirm_step(self) -> None:
+                if not self._run or not self._service or isinstance(self._run.current.item, Hint):
+                    return
+                choice = QMessageBox.question(
+                    self,
+                    "Check this step",
+                    "Did you complete the action and see the expected result? This saves your own confirmation locally. No screen capture.",
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.No,
+                )
+                if choice == QMessageBox.StandardButton.Yes:
+                    self._service.confirm_step()
+                    self._confirmed.add(self._run.current.position)
+                    self._confirm.setEnabled(False)
+                    self._confirm.setText("Checked")
+                    self._pet.set_state("guiding")
+                else:
+                    self._repeat_guidance()
 
             def _next_guidance(self) -> None:
                 if self._service is not None and self._run is not None:

@@ -1,18 +1,122 @@
 """Transparent companion launcher. All analysis stays in the tutor panel."""
 
+from datetime import datetime
+from math import pi, sin
 from pathlib import Path
+from typing import ClassVar
 
-from PySide6.QtCore import QPoint, Qt, QTimer, Signal
-from PySide6.QtGui import QContextMenuEvent, QFocusEvent, QKeyEvent, QMouseEvent, QPixmap
-from PySide6.QtWidgets import QApplication, QLabel, QMenu, QVBoxLayout, QWidget
+from PySide6.QtCore import QPoint, QSettings, Qt, QTimer, Signal
+from PySide6.QtGui import (
+    QContextMenuEvent,
+    QFocusEvent,
+    QHideEvent,
+    QIcon,
+    QKeyEvent,
+    QMouseEvent,
+    QPainter,
+    QPixmap,
+    QShowEvent,
+)
+from PySide6.QtWidgets import QApplication, QLabel, QMenu, QSystemTrayIcon, QVBoxLayout, QWidget
+
+
+class Mascot(QLabel):
+    """Short, event-driven pose sequences. Only visible analysis loops."""
+
+    poses: ClassVar[dict[str, int]] = {
+        "idle": 0,
+        "waiting": 4,
+        "completed": 6,
+        "error": 7,
+        "guiding": 0,
+        "analyzing": 4,
+        "point": 8,
+        "sleep": 5,
+    }
+    sequences: ClassVar[dict[str, tuple[int, ...]]] = {
+        "wave": (8, 3, 2, 2, 3, 2, 2, 3, 8, 0, 1, 0),
+        "guiding": (1, 0),
+        "completed": (3, 6, 6, 6),
+        "error": (1, 7),
+        "waiting": (1, 4),
+        "point": (3, 8),
+        "analyzing": (4, 4, 4, 4, 1, 4, 4, 4, 4, 4, 4, 4),
+    }
+
+    def __init__(self, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.setFixedSize(88, 88)
+        self.setScaledContents(True)
+        self.sheet = QPixmap(str(Path(__file__).with_name("companion.png")))
+        self.pose = "idle"
+        self.quiet = False
+        self._frame = 0
+        self._timer = QTimer(self)
+        self._timer.setInterval(90)
+        self._timer.timeout.connect(self._tick)
+        self._draw(0)
+
+    @property
+    def state(self) -> str:
+        return "guiding" if self.pose == "point" else self.pose
+
+    def _draw(self, index: int, lift: int = 0) -> None:
+        tile = self.sheet.copy((index % 3) * 256, (index // 3) * 256, 256, 256)
+        if lift:
+            frame = QPixmap(256, 256)
+            frame.fill(Qt.GlobalColor.transparent)
+            painter = QPainter(frame)
+            painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+            painter.drawPixmap(0, -lift, 256, 256 + lift, tile)
+            painter.end()
+            tile = frame
+        self.setPixmap(tile)
+
+    def set_state(self, state: str) -> None:
+        self.pose = state
+        self._frame = 0
+        self._timer.stop()
+        if self.isVisible() and not self.quiet and state in self.sequences:
+            self._timer.start()
+            self._tick()
+        else:
+            self._draw(self.poses.get(state, 0))
+
+    def _tick(self) -> None:
+        frames = self.sequences[self.pose]
+        self._draw(frames[self._frame], round(5 * sin(pi * self._frame / len(frames)) ** 2))
+        self._frame += 1
+        if self._frame == len(frames):
+            self._frame = 0
+            if self.state != "analyzing":
+                self._timer.stop()
+                if self.state == "wave":
+                    self.pose = "idle"
+                self._draw(self.poses[self.pose])
+
+    def hideEvent(self, event: QHideEvent) -> None:
+        self._timer.stop()
+        super().hideEvent(event)
+
+    def showEvent(self, event: QShowEvent) -> None:
+        super().showEvent(event)
+        self.set_state(self.pose)
 
 
 class FloatingPet(QWidget):
     requested = Signal(str)
 
-    def __init__(self) -> None:
+    def __init__(self, demo: bool = False) -> None:
         super().__init__()
-        self.setFixedSize(212, 208)
+        self.demo = demo
+        self.prefs = None if demo else QSettings(".data/companion.ini", QSettings.Format.IniFormat)
+        self.rest = QTimer(self)
+        self.rest.setSingleShot(True)
+        self.rest.timeout.connect(self._sleep)
+        self.study = QTimer(self)
+        self.study.setSingleShot(True)
+        self.study.timeout.connect(self._break_due)
+        self.tray: QSystemTrayIcon | None = None
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setAccessibleName("Rabu. Press Enter for tutor or Shift F10 for shortcuts.")
         self.setToolTip("Open tutor · Drag to move · Right-click for shortcuts")
@@ -26,10 +130,11 @@ class FloatingPet(QWidget):
         self.bubble.setStyleSheet(
             "background:rgba(255,255,255,242); color:#153446; border:1px solid #a6d9d4; border-radius:14px; font:600 13px 'Segoe UI'; padding:8px;"
         )
-        self.sprite = QLabel()
-        self.sprite.setFixedSize(166, 166)
-        self.sprite.setScaledContents(True)
-        self.sprite.setPixmap(QPixmap(str(Path(__file__).with_name("companion.png"))))
+        self.bubble.setFixedHeight(36)
+        self.sprite = Mascot()
+        size = self.prefs.value("size", "166") if self.prefs else "166"
+        self.resize_pet(int(size) if size in ("130", "166", "206") else 166)
+        self.sprite.quiet = bool(self.prefs and self.prefs.value("quiet", "no") == "yes")
         layout = QVBoxLayout(self)
         layout.setContentsMargins(2, 2, 2, 2)
         layout.setSpacing(0)
@@ -51,19 +156,128 @@ class FloatingPet(QWidget):
         for name in (
             "Open tutor",
             "Analyze options",
+            "Study",
             "Saved plans",
             "History",
             "Verify Python",
             "Settings",
+            "Shortcuts",
             "Exit",
         ):
+            if name == "Study" and demo:
+                continue
             if name in ("Saved plans", "Exit"):
+                self.menu.addSeparator()
+            if name == "Exit":
+                self.menu.addAction("Minimize to tray").triggered.connect(self.minimize)
+                sizes = self.menu.addMenu("Pet size")
+                for label, pixels in (("Small", 130), ("Medium", 166), ("Large", 206)):
+                    sizes.addAction(label).triggered.connect(
+                        lambda checked=False, n=pixels: self.requested.emit(str(n))
+                    )
+                quiet = self.menu.addAction("Quiet mode")
+                quiet.setCheckable(True)
+                quiet.setChecked(self.sprite.quiet)
+                quiet.toggled.connect(self._quiet)
+                self.focus_action = self.menu.addAction("Start 25-minute focus")
+                self.focus_action.triggered.connect(self.toggle_study)
                 self.menu.addSeparator()
             action = self.menu.addAction(name)
             action.triggered.connect(lambda checked=False, title=name: self.requested.emit(title))
 
+    def resize_pet(self, pixels: int) -> None:
+        self.setFixedSize(212, pixels + 42)
+        self.sprite.setFixedSize(pixels, pixels)
+
+    def _quiet(self, quiet: bool) -> None:
+        self.sprite.quiet = quiet
+        if self.prefs:
+            self.prefs.setValue("quiet", "yes" if quiet else "no")
+        self.sprite.set_state(
+            "idle" if self.sprite.state in ("sleep", "wave") else self.sprite.pose
+        )
+        self.requested.emit("Quiet mode")
+        if quiet:
+            self.bubble.hide()
+
+    def toggle_study(self) -> None:
+        if self.study.isActive():
+            self.study.stop()
+            self.focus_action.setText("Start 25-minute focus")
+            self.say("Focus timer stopped")
+        else:
+            self.study.start(25 * 60 * 1000)
+            self.focus_action.setText("Cancel focus timer")
+            self.say("25 minutes of focus")
+
+    def _break_due(self) -> None:
+        self.focus_action.setText("Start 25-minute focus")
+        self.requested.emit("Break due")
+
+    def _sleep(self) -> None:
+        if self.isVisible() and not self.sprite.quiet and self.sprite.state == "idle":
+            self.sprite.set_state("sleep")
+
+    def greet(self, state: str) -> None:
+        self.rest.stop()
+        if state == "idle":
+            if not self.sprite.quiet:
+                hour = datetime.now().hour
+                greeting = (
+                    "Hi, I'm Rabu!"
+                    if self.demo
+                    else (
+                        "Good morning!"
+                        if hour < 12
+                        else "Good afternoon!"
+                        if hour < 18
+                        else "Good evening!"
+                    )
+                )
+                self.say(greeting + " Click to open")
+                self.rest.start(90000)
+                self.sprite.set_state("wave")
+            else:
+                self.sprite.set_state("idle")
+        else:
+            self.sprite.set_state(state)
+            self.say(
+                {
+                    "analyzing": "Preparing guidance...",
+                    "completed": "Nice work! View summary",
+                    "error": "Open tutor to try again",
+                }.get(state, "Click to resume guidance")
+            )
+
+    def minimize(self) -> None:
+        if not QSystemTrayIcon.isSystemTrayAvailable():
+            self.window().showMinimized()
+            return
+        if self.tray is None:
+            self.tray = QSystemTrayIcon(QIcon(self.sprite.pixmap()), self)
+            self.tray.setToolTip("Rabu - click to restore")
+            self.tray.activated.connect(self._restore)
+            menu = QMenu(self)
+            menu.addAction("Restore Rabu").triggered.connect(self.restore)
+            menu.addAction("Exit").triggered.connect(self.window().close)
+            self.tray.setContextMenu(menu)
+        self.tray.show()
+        self.window().hide()
+
+    def _restore(self, reason: QSystemTrayIcon.ActivationReason) -> None:
+        if reason == QSystemTrayIcon.ActivationReason.Trigger:
+            self.restore()
+
+    def restore(self) -> None:
+        self.window().showNormal()
+        self.window().raise_()
+        self.window().activateWindow()
+        if self.tray:
+            self.tray.hide()
+
     def say(self, text: str) -> None:
         self.bubble.setText(text)
+        self.bubble.setAccessibleName(text)
         self.bubble.show()
         self.timer.start(3600)
 
@@ -98,10 +312,18 @@ class FloatingPet(QWidget):
         if (pos - self._press).manhattanLength() >= QApplication.startDragDistance():
             self._dragging = True
         if self._dragging:
-            self.window().move(pos - self._offset)
+            screen = QApplication.screenAt(pos) or self.screen()
+            area = screen.availableGeometry()
+            target = pos - self._offset
+            self.window().move(
+                max(area.left(), min(target.x(), area.right() - self.window().width() + 1)),
+                max(area.top(), min(target.y(), area.bottom() - self.window().height() + 1)),
+            )
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton and self._press is not None:
             self._press = None
+            if self._dragging and self.prefs:
+                self.prefs.setValue("position", self.window().pos())
             if not self._dragging:
                 self.requested.emit("Open tutor")

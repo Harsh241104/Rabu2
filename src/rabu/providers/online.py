@@ -12,6 +12,7 @@ import json
 import logging
 import time
 from collections.abc import Callable
+from copy import deepcopy
 from typing import Any, cast
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
@@ -132,9 +133,21 @@ class OnlineProvider:
             urlparse(endpoint).netloc.rsplit("@", 1)[-1] or "provider",
             len(request.screenshot),
         )
+        deadline = time.monotonic() + timeout
         document = self._read_document(http_request, endpoint, timeout)
+        if (
+            request.roadmap
+            and isinstance(document, dict)
+            and str(document.get("mode")).strip().lower() == "bug"
+        ):
+            raise ProviderError(
+                "Requested a roadmap but received bug hints. Try a different configured provider."
+            )
         try:
-            return parse_guidance(document)
+            result = parse_guidance(document)
+            if request.roadmap and len(result.steps) != 10:
+                raise GuidanceError("Expected exactly 10 roadmap steps.")
+            return result
         except GuidanceError as exc:
             if not isinstance(document, dict) or document.get("mode") not in ("bug", "workflow"):
                 raise ProviderError(f"Invalid guidance: {exc}") from exc
@@ -145,11 +158,17 @@ class OnlineProvider:
             correction = _correction_request(
                 http_request, endpoint, document["mode"], str(exc), redact_text(draft)
             )
-            corrected = self._read_document(correction, endpoint, timeout)
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise ProviderError("Provider time budget exhausted before correction.") from exc
+            corrected = self._read_document(correction, endpoint, remaining)
             try:
                 if not isinstance(corrected, dict) or corrected.get("mode") != document["mode"]:
                     raise GuidanceError("The correction changed the guidance mode.")
-                return parse_guidance(corrected)
+                result = parse_guidance(corrected)
+                if request.roadmap and len(result.steps) != 10:
+                    raise GuidanceError("Expected exactly 10 roadmap steps.")
+                return result
             except GuidanceError as invalid:
                 raise ProviderError(f"Invalid guidance: {invalid}") from invalid
 
@@ -219,6 +238,14 @@ def _build_http_request(
     image_base64 = base64.b64encode(request.screenshot).decode("ascii")
     mime_type = _image_mime(request.screenshot)
     prompt = _ANALYSIS_PROMPT
+    schema = deepcopy(RESPONSE_SCHEMA)
+    if request.roadmap:
+        props = schema["properties"]
+        props["mode"]["enum"] = ["workflow"]
+        props["hints"]["maxItems"] = 0
+        props["steps"].update(minItems=10, maxItems=10)
+        props["ignored_features"].update(minItems=1)
+        prompt = "Required mode is workflow. Keep each explanation below 25 words. " + prompt
     if request.goal:
         prompt = (
             "Primary learning goal: "
@@ -257,7 +284,7 @@ def _build_http_request(
                 "json_schema": {
                     "name": "rabu_analysis",
                     "strict": True,
-                    "schema": _strict_schema(RESPONSE_SCHEMA),
+                    "schema": _strict_schema(schema),
                 },
             },
         }
@@ -269,7 +296,7 @@ def _build_http_request(
         payload = {
             "model": model,
             "messages": [{"role": "user", "content": prompt, "images": [image_base64]}],
-            "format": _strict_schema(RESPONSE_SCHEMA),
+            "format": _strict_schema(schema),
             "stream": False,
         }
         if api_key:
@@ -287,7 +314,7 @@ def _build_http_request(
             ],
             "generationConfig": {
                 "responseMimeType": "application/json",
-                "responseSchema": RESPONSE_SCHEMA,
+                "responseSchema": schema,
             },
         }
         if api_key:

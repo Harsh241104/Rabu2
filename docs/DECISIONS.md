@@ -117,3 +117,10 @@ File editing is excluded from Tutor Mode. Co-Pilot Mode is optional and must not
 
 - Use a transparent local sprite baked from the idle GLB with `python assets/rabu3d/render_sprite.py` (NumPy and Pillow for authoring). The launcher has a one-shot message timer and no WebEngine, network, or idle rendering loop.
 - Switch views in the same window to preserve the tutor session. Shortcuts open the existing panels. Screen analysis still requires a dedicated capture action.
+
+## Decision 020 - Study and companion behavior
+
+- Bake nine poses from the local GLB into one PNG. Rebuild with the authoring script from Decision 019. Use brief gesture sequences, a single rest timeout and animation during visible analysis. Quiet mode disables movement. No camera, microphone, continuous monitoring or runtime renderer is required.
+- Use a user-started, session-only focus timer. Store only pet preferences in the local INI. Save a workflow confirmation as a user report with step number in session history. It is independent of code checks.
+- Accept only three built-in HTTPS Python tutorial URLs after the explicit fetch action. Disallow redirects, limit input to 1 MB, use heading text only, and generate validated local study plans. The demo cannot invoke the network path.
+- Pass the roadmap option as structured input alongside the redacted task. Constrain the response schema per request and cap the text-only correction timeout to the remaining time. Provider retries and fallback may still add latency.

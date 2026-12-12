@@ -8,18 +8,18 @@ Build a Windows-only, privacy-first desktop companion that analyzes user-approve
 
 The project will be built vertically: each milestone must produce a working, demonstrable slice of the product.
 
-## Progress as of 2026-12-12
+## Branch progress as of 2026-12-13
 
 | Milestone | Status | Evidence or remaining work |
 | --- | --- | --- |
-| M0–M4 | Implemented | Windows shell, one-shot approval, redaction, structured guidance, overlay and progress controls. |
-| M5 | Implemented with an open reliability issue | Live Gemini returned valid hints and a roadmap. Ollama returned hints, but the latest workflow retry timed out. |
-| M6 | Implemented | Saved plans, offline resume, local history and native session summaries. |
-| M7 | Acceptance in progress | Windows package and both self-checks passed. Clean-machine visual review and the original user scenario remain unverified. |
-| M7.1 | Planned | Polish the PySide6 desktop UI and add keyboard shortcuts. |
+| M0-M4 | Implemented | Animated offline sprites, explicit approval, local redaction and step-by-step guidance. |
+| M5 | Partial | Explicit roadmap selection and simulated fallback tested. A live provider timeout and the original user workflow need rechecking. |
+| M6 | Implemented | Cached plans, local history, confirmation counts and summaries. |
+| M7 | Acceptance in progress | See release evidence. A clean Windows machine and physical multi-monitor checks remain. |
+| M7.1 | Implemented on companion branch | Keyboard controls, quiet mode, pet preferences, study timer and tray support. |
 | M8 | Optional, deferred | No project editing or diff approval UI. |
 | M9 | Partial | Optional one-shot control metadata exists. Reliable native control matching across applications is unverified. |
-| M10 | Optional, deferred | No official documentation or tutorial retrieval. |
+| M10 | Partial | Three allowlisted Python tutorial outlines. Other sources and video remain deferred. |
 
 ## Completed and verified
 
@@ -32,8 +32,8 @@ The project will be built vertically: each milestone must produce a working, dem
 ## Remaining work in recommended order
 
 1. **Provider reliability (M5).** Recheck the reported workflow on the updated build with fresh approval. Investigate Ollama selecting bug mode for a walkthrough and timing out on retry. Verify the full Gemini-to-Ollama fallback path beyond the simulated outage.
-2. **Desktop usability (M7.1).** Implement the polish and shortcut checklist below, then rebuild the Windows package.
-3. **Release acceptance (M7).** Format the eight outstanding Python files, rerun quality checks and complete both demos on a clean Windows machine. Check highlight alignment at several display scales and record results in [release evidence](docs/RELEASE_EVIDENCE.md).
+2. **Desktop usability (M7.1).** Finish physical multi-monitor, keyboard-only and tray acceptance checks.
+3. **Release acceptance (M7).** Complete both demos on a clean Windows machine. Check highlight alignment at several display scales and record results in [release evidence](docs/RELEASE_EVIDENCE.md).
 4. **Optional follow-up.** Improve native control matching (M9), research trusted sources (M10) and consider confirmed editing (M8). Further ideas include user-approved step verification, personalized practice suggestions and general Mermaid or KaTeX rendering.
 
 ## Milestones
@@ -111,11 +111,11 @@ The project will be built vertically: each milestone must produce a working, dem
 
 Target the active PySide6 window and dialogs. Keep the desktop companion lightweight.
 
-- [ ] Improve spacing, contrast, typography and button hierarchy. Make the current step, progress and next available action easy to find.
+- [x] Improve spacing, contrast, typography and button hierarchy. Make the current step, progress and next available action easy to find.
 - [ ] Keep long guidance, error messages and provider destinations readable at 100%, 125% and 150% Windows scaling. Check small screens and monitor edges.
-- [ ] Refine pet transitions for idle, analyzing, guiding, waiting, completed and error states. Keep animations responsive and measure idle resource use.
-- [ ] Add visible keyboard focus, logical Tab order, shortcut tooltips and an in-app shortcut guide.
-- [ ] Connect shortcuts to the same actions and enabled states as the buttons. Keep shortcuts local to Rabu and preserve text editing in task, settings and code fields.
+- [x] Refine pet transitions for idle, analyzing, guiding, waiting, completed and error states. Keep animations responsive and measure idle resource use.
+- [x] Add visible keyboard focus, logical Tab order, shortcut tooltips and an in-app shortcut guide.
+- [x] Connect shortcuts to the same actions and enabled states as the buttons. Keep shortcuts local to Rabu and preserve text editing in task, settings and code fields.
 
 **Proposed defaults**
 
@@ -136,7 +136,7 @@ Target the active PySide6 window and dialogs. Keep the desktop companion lightwe
 - [ ] Complete both demos using the keyboard alone. Tab to **Reveal** and explicitly activate it for level 4. Advancing must stop at level 3 in bug mode.
 - [ ] Verify that opening Analyze never captures or uploads an image. Require explicit activation of the selected analysis action. Esc must not end a session or discard progress.
 - [ ] Add Qt tests for focus, disabled actions, typing conflicts, modal dialogs, consent and hint gating. Verify shortcuts stay inactive when another application has focus.
-- [ ] Update the [README](README.md) and [demo walkthrough](docs/DEMO_SCRIPT.md) with the shipped mappings after testing.
+- [x] Update the [README](README.md) and [demo walkthrough](docs/DEMO_SCRIPT.md) with the shipped mappings after testing.
 
 ### Optional M8 — Co-Pilot Mode
 
