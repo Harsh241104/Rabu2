@@ -4,7 +4,11 @@
 
 ## Product
 
-Rabu is a Windows-only, lightweight desktop coding and software-workflow companion. The user clicks **Analyze** to approve a screenshot. Rabu redacts likely secrets locally, sends the approved input to a configured provider when online, and gives step-by-step guidance through a small PySide6 desk pet with locally rendered poses. The companion branch adds an optional study timer, quiet mode, and explicitly requested Python chapter outlines that replay as offline practice plans.
+Rabu is a Windows-only, lightweight desktop coding and software-workflow companion. The user opens **Analyze**, reviews the destination and explicitly approves a screen or image action. Rabu redacts likely secrets locally, sends the approved input to a configured provider when online, and gives step-by-step guidance through a small PySide6 desk pet with locally rendered poses. On `feature/rabu2-3d-model`, Fird combines the tutor, reminders and study tools in one PySide6 application. Start with [the feature matrix](../README.md#choose-a-mode) and [file map](FILE_MAP.md).
+
+## Local companion
+
+Normal runs support one-shot reminders, time-based text greetings, quiet mode, tray restoration and focus timers. GATE tracks revision dates, completed focus time and practice results. Demo runs keep GATE in memory, skip reminder polling and use a fixed greeting. Demo history can still be written locally. Fetching one of six Python chapter outlines needs a connection. Saved practice plans replay offline.
 
 ## Two guidance modes
 

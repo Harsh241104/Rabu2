@@ -93,3 +93,20 @@ foreach ($mode in 'bug','workflow') {
 ```
 
 Launch the interactive demo with `Rabu\Rabu.exe --demo-mode` and check focus order, tray restoration, text fit and the summary. For a timed study check, save a demo topic, start the 15-minute preset and wait for the break prompt. Verify exactly 15 minutes were credited once.
+
+## Companion regression checks
+
+Run these tests with the desktop and development dependencies installed.
+
+```powershell
+python -m pytest -q tests/unit/test_reminders.py tests/unit/test_gate.py tests/unit/test_companion_study.py tests/unit/test_architecture.py
+```
+
+The reminder tests exercise date rollover, the 15-minute threshold, persistence, single delivery, greeting variants, the popup and demo isolation. For manual checks, start the installed package from a fresh working folder with `python -m rabu.desktop_entry`. Use synthetic text only.
+
+1. Add a reminder for two minutes ahead. Restart before it is due. Check for a popup and, with Fird idle and visible, a wave and bubble. Wait another polling interval to check for duplicates.
+2. Enable quiet mode and repeat with Rabu closed until after the due time. Reopen and expect a popup without a gesture or bubble.
+3. Restore from the Windows tray, cancel a focus timer and check that no minutes were credited. Complete a GATE session, reopen the app and check the saved total.
+4. Launch with `--demo-mode` in the same folder. Verify the reminder menu entry is absent and the GATE notebook starts empty. Check the saved topic again after returning to normal mode.
+
+Record physical tray, display and timing results separately from offscreen checks in [release evidence](RELEASE_EVIDENCE.md).

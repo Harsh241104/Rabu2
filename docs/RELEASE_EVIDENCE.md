@@ -2,7 +2,15 @@
 
 Updated 2026-12-13
 
-## Current acceptance build
+## Source verification on the 3D branch
+
+On 2026-12-13 the source tree at `21d1269` included the companion changes from `f8bf1b6`. Ruff lint passed and all 77 files under `src` and `tests` passed the format check. The offscreen suite passed all 136 tests in 17.76 seconds using a fresh pytest temporary directory and a 50 ms Python thread switch interval for that test process.
+
+Two earlier runs stalled during desktop tests. A diagnostic trace placed one stall in Qt style refresh inside `_session_controls`. The cause remains open. The successful retry used `sys.setswitchinterval(0.05)` without changing application code.
+
+The [reminder checks](TESTING.md#companion-regression-checks) cover scheduling, persistence and demo isolation. The [README screenshots](../README.md) show demo widgets rendered offscreen. This round did not rebuild the Windows package, test time-based notification delivery on a physical desktop or repeat live provider checks.
+
+## Earlier acceptance build
 
 The executable is `dist/acceptance/Rabu/Rabu.exe`. The ZIP at `dist/acceptance/Rabu-Windows.zip` contains 180 files and is 50,795,853 bytes. SHA-256 is `9775f83afc54318a2f622714d5657e30d9a4577421d3a389c3e8265f489f554c`. ZIP integrity passed. Both extracted demo checks exited 0 in separate fresh folders with Python environment paths removed on the development PC.
 

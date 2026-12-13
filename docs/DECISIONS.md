@@ -162,3 +162,5 @@ Use Blender to generate the reach, teaching pointer and standing motion from the
 ## 2026-12-13 - Consolidate the Windows companion on feature/rabu2-3d-model
 
 Use the existing Fird poses and Qt event loop for local greetings and one-shot reminders. Only the normal pet polls SQLite, every five seconds. The floating UI may import the dedicated reminders module. Demo mode never opens this store. No legacy browser runtime, speech stack, new network path or system-wide activity tracking is required.
+
+Keep the active focus countdown in memory and save completed GATE minutes separately from one-shot reminders. The reminder store removes due rows before displaying a plain-text popup, so delivery has no acknowledgement or retry guarantee. See [local data handling](SECURITY.md#local-companion-data) and [architecture](ARCHITECTURE.md#fird-and-local-study-tools).

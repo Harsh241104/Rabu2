@@ -78,7 +78,7 @@ Acceptance criteria:
 
 ### Phase 4 — Interface and pet
 
-Connect the PySide6 QPainter pet, guidance panel, controls, and highlight overlay to the engine.
+Verify transitions between Fird, the tutor, tray and highlight overlay. Follow the [companion checks](TESTING.md#companion-regression-checks) for changes to reminders, focus timers or GATE. Keep demo fixtures independent of private local data.
 
 Acceptance criteria:
 

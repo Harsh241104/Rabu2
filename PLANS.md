@@ -16,7 +16,7 @@ The project will be built vertically: each milestone must produce a working, dem
 | M5 | Partial | Local Ollama passed controlled network failures on both protocols. A genuine Gemini outage and the original user workflow remain unverified. |
 | M6 | Implemented | Cached plans, local history, confirmation counts and summaries. |
 | M7 | Acceptance in progress | See release evidence. A clean Windows machine and physical multi-monitor checks remain. |
-| M7.1 | Implemented on companion branch | Keyboard controls, quiet mode, pet preferences, study timer and tray support. |
+| M7.1 | Implemented on `feature/rabu2-3d-model` | Fird, keyboard and tray controls, local reminders, focus sessions, GATE revision and quizzes. |
 | M8 | Optional, deferred | No project editing or diff approval UI. |
 | M9 | Partial | Optional one-shot control metadata exists. Reliable native control matching across applications is unverified. |
 | M10 | Partial | Three allowlisted Python tutorial outlines. Other sources and video remain deferred. |
@@ -27,7 +27,8 @@ The project will be built vertically: each milestone must produce a working, dem
 - [x] Integrate UI phases 1–4, including task input, provider settings, privacy and fallback indicators, progress, saved plans, history and local Python syntax checks.
 - [x] Validate live Gemini hints and a 10-step roadmap using synthetic inputs. Verify offline replay and a simulated primary outage with live Ollama fallback.
 - [x] Omit invalid optional highlights, request a bounded text-only correction for eligible drafts and report safe validation errors.
-- [x] Pass 134 tests, Ruff lint and both packaged demo self-checks. See [release evidence](docs/RELEASE_EVIDENCE.md) for test conditions and limitations.
+- [x] Verify the combined companion source with 136 tests and Ruff. Investigate intermittent offscreen Qt stalls and repeat physical checks before release.
+- [x] Verify the earlier acceptance package with 134 tests, Ruff lint and both packaged demo self-checks. See [release evidence](docs/RELEASE_EVIDENCE.md) for test conditions and limitations.
 
 ## Remaining work in recommended order
 
@@ -50,7 +51,7 @@ The project will be built vertically: each milestone must produce a working, dem
 
 - Create the Windows desktop window.
 - Implement frameless and transparent behavior where practical.
-- Draw the pet with QPainter.
+- Render Fird from the shared local frame atlas with Qt.
 - Add idle and active animation states.
 - Measure idle CPU and memory usage.
 

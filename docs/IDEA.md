@@ -30,7 +30,7 @@ The desktop generates structured plans through a configured provider. Saved plan
 
 ```text
 User opens Rabu
-  → Rabu displays a small QPainter desk pet
+  → Rabu displays Fird, a small animated desktop companion
   → User opens Analyze, optionally describes a goal and approves screen capture or an image file
   → Local privacy checks prepare the approved screenshot
   → Configured provider classifies the situation as Simple/Bug or Complex Workflow
@@ -83,7 +83,7 @@ For multi-step tasks such as Blender animation or software configuration, Rabu m
 
 ## Avatar and interface
 
-The active pet is drawn with QPainter in a frameless PySide6 window. The web UI is an archived prototype. The desktop includes optional task input, approval actions, provider settings and status, hint and roadmap controls, progress, highlights, saved plans, local history and a Python syntax checker. Verification parses snippets without executing them or confirming that a workflow step succeeded.
+Fird uses locally rendered character frames in a frameless PySide6 window. The pet menu provides reminders, focus sessions, GATE revision and practice, a motion gallery, quiet mode and tray controls. Time-based greetings use text. The optional sleep sound is local. The web UI is an archived prototype. The desktop includes optional task input, approval actions, provider settings and status, hint and roadmap controls, progress, highlights, saved plans, local history and a Python syntax checker. Verification parses snippets without executing them or confirming that a workflow step succeeded.
 
 ## Operating modes
 
@@ -130,7 +130,7 @@ The final demo must run in `--demo-mode` and, when configured, with an enabled o
 ## Main features for the MVP
 
 1. Windows desktop shell.
-2. Lightweight PySide6 QPainter desk pet.
+2. Lightweight PySide6 desk pet with local animation frames.
 3. User-triggered screenshot analysis.
 4. Local secret redaction before cloud analysis.
 5. Provider-neutral online/local AI adapter.

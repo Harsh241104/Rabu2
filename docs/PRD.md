@@ -53,6 +53,14 @@ Help users solve coding problems and complete complex software workflows without
 - The user can end a session.
 - The desktop displays a concise local summary and native progress flow. History lists up to 100 recent sessions.
 
+### Companion and study tools
+
+- Keep the tutor session when switching to Fird or minimizing to the tray. Support keyboard access and a taskbar fallback.
+- Accept a nonempty message and a local 24-hour time. Schedule past times for tomorrow. Show overdue alerts after restart and retain the popup in quiet mode.
+- Offer a 25-minute standalone focus timer and GATE sessions of 15, 25, 45 or 60 minutes. Credit completed sessions only.
+- Support custom revision topics, spaced reviews and twelve built-in practice questions. Custom topics do not generate questions.
+- Fetch one of six Python chapter outlines on request and resume saved exercises offline. Keep demo mode independent of network access, saved reminders and persistent GATE records.
+
 ## Non-functional requirements
 
 - Windows-only MVP.

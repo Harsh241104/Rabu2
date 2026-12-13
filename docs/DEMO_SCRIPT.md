@@ -30,3 +30,11 @@ Click the pet or press Enter to open the tutor. F1 shows shortcuts. Ctrl+Shift+A
 ## Optional connected and offline demonstration
 
 Use the regular desktop app and a synthetic test image. Choose **Settings** to select a trusted provider. Open **Analyze**, enter a goal, review the route and choose **Choose Image + Analyze**. Advance once. Reopen the same working directory without a network connection and use **Saved plans** to resume. Demo runs alone do not populate the plan library.
+
+## Optional companion walkthrough
+
+1. Press Esc to return to Fird. Open the pet menu with Shift+F10 and select **GATE**. Save a revision topic and try **Practice**. Demo progress resets on exit.
+2. Choose **Preview emotions** and select a pose. Return to the pet, select **Minimize to tray** and click the Rabu icon to restore it.
+3. Show **Quiet mode** and the focus timer. Cancel the timer before ending the walkthrough.
+
+**Add reminder** and connected chapter fetching are absent in the demo. For a separate reminder check, launch normally in a clean working directory and follow [Testing](TESTING.md#companion-regression-checks).
