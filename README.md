@@ -5,6 +5,36 @@ It analyzes a screenshot only after the user clicks **Analyze**, then provides
 Socratic hints or a one-step-at-a-time workflow roadmap through a lightweight
 desk pet.
 
+[Quick start](#quick-start) · [Modes](#choose-a-mode) · [Shortcuts](#keyboard-shortcuts) · [Provider setup](#online-provider-setup) · [Privacy](#privacy-and-scope)
+
+| Offline tutor | GATE revision planner |
+| :---: | :---: |
+| ![Fird offering the Simple/Bug demo without screen capture](docs/screenshots/tutor.png) | ![GATE planner with a topic, review date and focus duration](docs/screenshots/gate.png) |
+
+## Choose a mode
+
+Start with **Demo** to try a lesson. For your own work, launch normally. You can use the local tools immediately and connect a provider when you need a new analysis.
+
+| Feature | Demo | Normal app, offline | Connected |
+| --- | --- | --- | --- |
+| Bug hints and workflow roadmaps | Two built-in scenarios | New analysis requires a running local vision model | Configured provider |
+| Saved plans | Fixtures leave saved plans unchanged | Resume from the saved step | Create and resume plans |
+| Python chapters | Unavailable | Replay saved practice plans | Fetch one of six official outlines |
+| Fird, gestures, quiet mode and focus timer | Fixed greeting and temporary preferences | Local | Local |
+| Reminders | Disabled | Local, including overdue alerts | Local |
+| GATE revision and quizzes | Resets on exit | Saved locally | Saved locally |
+| Python syntax checks | Local | Local | Local |
+| Session history and summaries | Demo runs can write local history | Local | Local |
+
+**Offline** covers features you can use without internet access. There is no separate offline switch. For local analysis, select a local endpoint without a remote fallback and install the model beforehand. The built-in demos require no model, API key or screenshot.
+
+## Guidance and limits
+
+- **Simple/Bug** starts with a nudge, then explains the concept and gives a structural clue. **Next** stops at level three. Choose **Reveal** for the full resolution.
+- **Complex Workflow** presents one step at a time from a 10–20 step plan and lists advanced features left out. **Repeat** revisits the current step. A screen marker appears only when a valid target is available for a live capture.
+- **Check step** records your own assessment. **Verify Python** checks syntax only. Neither action confirms that a program produces the expected result.
+- **End Session** shows a summary and progress diagram. **History** lists the latest 100 sessions. Keep the working folder private because it contains local study data.
+
 ## Meet Fird on the 3D branch
 
 Use `E:\Rabu2` on `feature/rabu2-3d-model` for the combined Windows companion and tutor. The desktop app uses PySide6 and local character frames. It needs no separate PyQt5 installation, web viewer, or speech engine.
@@ -33,30 +63,35 @@ Select a saved topic and mark it revised to schedule the next review in 1, 3, 7 
 
 Normal runs remember topics, dates, review counts, completed minutes, practice outcomes and the last saved topic and duration in the local working folder at .data/gate.sqlite. Keep this folder private. Demo sessions use an in-memory notebook that resets on exit. No cloud connection is needed for GATE practice.
 
-Press **F1** for shortcuts. **Ctrl+Shift+A** opens analysis choices, **Ctrl+Right** advances when available, **Ctrl+Shift+R** repeats and **Esc** dismisses actions or returns to the pet. **Check step** saves a self-assessment in local history. It never inspects the desktop. Use **Verify Python** separately for syntax.
+### Minimize and restore
+
+Choose **Pet** to collapse the tutor while keeping your place. To hide both windows, right-click Fird and choose **Minimize to tray**, or click the tutor’s **−** button. Click the Rabu icon in the Windows notification area to restore it, or right-click the icon and choose **Restore Rabu**. If the tray is unavailable, Rabu minimizes to the taskbar.
+
+**Exit** closes Rabu. Focus timers stop when it closes. Pending reminders remain saved until the next normal launch.
+
+## Keyboard shortcuts
+
+These work while Rabu has focus. Text fields and open dialogs can handle keys themselves. An unavailable action stays disabled.
+
+| Keys | Action |
+| --- | --- |
+| Enter or Space on Fird | Open the tutor |
+| Shift+F10 or Menu on Fird | Open the pet menu |
+| F1 | Show shortcuts |
+| Ctrl+Shift+A | Open analysis choices without capturing anything |
+| Ctrl+Right | Advance one hint or step when available |
+| Ctrl+Shift+R | Repeat the current guidance |
+| Ctrl+Shift+L | Open saved plans |
+| Ctrl+H | Open history |
+| Ctrl+Shift+P | Verify Python syntax |
+| Ctrl+, | Open settings |
+| Esc | Close analysis choices, return to the pet or dismiss its bubble |
 
 ## Try the Windows motion build
 
-Keep the whole `dist/motion/Rabu` folder together. From the repository root run `.\dist\motion\Rabu\Rabu.exe --demo-mode` for the offline demo or omit the flag for the connected tutor. The older ZIP and recovery builds predate these changes.
+Packaged features depend on the build date. Use the source commands in [Quick start](#quick-start) for the latest changes. Keep the whole `dist/motion/Rabu` folder together. From the repository root run `.\dist\motion\Rabu\Rabu.exe --demo-mode` for the offline demo or omit the flag for the connected tutor. The older ZIP and recovery builds predate these changes.
 
 See [release evidence](docs/RELEASE_EVIDENCE.md) for test results and limitations, including the latest Ollama workflow timeout.
-
-## Current status
-
-Implemented:
-
-- Windows/PySide6 desktop shell and lightweight pet.
-- Explicit screenshot consent, local redaction, and temporary-file cleanup.
-- Provider-neutral online analysis with structured response validation.
-- Gemini-primary/Ollama-fallback configuration support.
-- Automatic local Ollama startup for `localhost:11434`.
-- Four-level Simple/Bug guidance.
-- 10–20 step Complex Workflow guidance with ignored-feature disclosure.
-- Highlight overlay and one-step progress controls.
-- Deterministic offline demos and cached-plan replay.
-- SQLite session history and end-of-session summaries.
-- Python syntax verification without executing generated code.
-- Windows packaging and resource-measurement scripts.
 
 ## Official Python study plans
 
@@ -66,7 +101,7 @@ For screen-based workflows, select **Request a 10-step roadmap** before choosing
 
 ## Quick start
 
-From PowerShell in `E:\Rabu2`:
+Use Windows and Python 3.11 or newer. From PowerShell in `E:\Rabu2`, run the following commands.
 
 ```powershell
 python -m venv .venv
@@ -74,7 +109,13 @@ python -m venv .venv
 python -m pip install -e ".[desktop,dev]"
 ```
 
-Start the desktop app:
+Try the offline tutor first. Click Fird, choose **Analyze**, select a scenario and click **Run selected demo**.
+
+```powershell
+python -m rabu.desktop_entry --demo-mode
+```
+
+For reminders, persistent study progress and provider settings, launch the normal app with `python -m rabu.desktop_entry` or use the helper script.
 
 ```powershell
 .\scripts\start_rabu.ps1
@@ -208,11 +249,12 @@ milestones and [agent instructions](AGENTS.md) for the coding workflow.
 
 ## Preview emotions
 
+![Fird’s gallery of twelve poses, including thinking, pointing and sleeping](docs/screenshots/fird.png)
+
 Right-click the floating pet and choose **Preview emotions** in a build that includes the gallery. Select a tile to replay its gesture or choose **Play all** for one pass. Fird breathes and blinks between gestures. Fird follows pointer movements inside the pet window. Clicking him opens the tutor with a playful reaction when idle. After nine seconds he adjusts his straps, then looks around at about 30 seconds, stretches and yawns. At 90 seconds Fird snores once and keeps blowing bubbles while visibly asleep. Disable **Sleep sound** in the pet menu to keep the bubbles, or use **Quiet mode** to disable both. The preview has its own **Sound** switch. The gallery runs separately from guidance and uses no screen capture or provider. From the project environment, run `python -m rabu.desktop_entry --preview-emotions`.
 
+Select **Reaching** to watch the crouch, jump and landing. **Pointing** shows a teaching stick. During a workflow Rabu uses the pointer for a highlighted step and reaches on steps without a target. The on-screen marker identifies the actual target. The stick is a local gesture. For the standing loop, select **Idle** and let the backpack adjustment finish.
 
 ## Authoring character motion
 
-Use the project [rabu-animation skill](.agents/skills/rabu-animation/SKILL.md) to regenerate the 68-frame atlas and inspect poses. Blender, Pillow and NumPy are authoring tools only. The desktop uses the packaged PNG and the existing sleep sound.
-
-Select **Reaching** to watch the crouch, jump and landing. **Pointing** shows a teaching stick. During a workflow Rabu uses the pointer for a highlighted step and reaches on steps without a target. The on-screen marker identifies the actual target. The stick is a local gesture. For the standing loop, select **Idle** and let the backpack adjustment finish.
+Use the project [rabu-animation skill](.agents/skills/rabu-animation/SKILL.md) to regenerate the animation atlas and inspect poses. Blender, Pillow and NumPy are authoring tools only. The desktop uses the packaged PNG and the existing sleep sound.
