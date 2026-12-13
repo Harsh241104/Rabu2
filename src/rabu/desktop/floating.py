@@ -449,6 +449,7 @@ class FloatingPet(QWidget):
         self.alert_timer = QTimer(self)
         self.alert_timer.timeout.connect(self._check_alerts)
         self._soon = False
+        self._unacked: set[int] = set()
         if not demo:
             action = self.menu.addAction("Add reminder")
             self.menu.insertAction(self.focus_action, action)
@@ -476,7 +477,20 @@ class FloatingPet(QWidget):
         else:
             QMessageBox.information(self, "Reminder", f"Scheduled for {due:%d %b %Y at %H:%M}.")
 
+    def _ack_alerts(self, keys: tuple[int, ...]) -> None:
+        try:
+            self._store().acknowledge(keys)
+        except sqlite3.Error:
+            # Retry on the next tick without interrupting the user.
+            self._unacked.update(keys)
+
     def _check_alerts(self) -> None:
+        if self.demo:
+            return
+        if self._unacked:
+            keys = tuple(self._unacked)
+            self._unacked.clear()
+            self._ack_alerts(keys)
         try:
             messages, soon = self._store().poll(datetime.now())
         except (OSError, sqlite3.Error):
@@ -497,9 +511,19 @@ class FloatingPet(QWidget):
             alert = QMessageBox(self)
             alert.setWindowTitle("Fird reminder")
             alert.setTextFormat(Qt.TextFormat.PlainText)
-            alert.setText("\n".join(messages))
+            alert.setText("\n".join(message for _, message in messages))
             alert.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-            alert.show()
+            keys = tuple(key for key, _ in messages)
+            try:
+                alert.show()
+                if not alert.isVisible():
+                    alert.deleteLater()
+                    return
+                self._store().delivered(keys)
+            except (RuntimeError, sqlite3.Error):
+                alert.deleteLater()
+                return
+            alert.finished.connect(lambda _: self._ack_alerts(keys))
 
     def resize_pet(self, pixels: int) -> None:
         self.setFixedSize(212, pixels + 42)
