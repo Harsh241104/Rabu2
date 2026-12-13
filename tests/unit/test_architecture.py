@@ -56,6 +56,7 @@ def imports(path):
                 "desktop.pet",
                 "desktop.floating",
                 "desktop.overlay",
+                "desktop.selection",
                 "desktop.panels",
             ),
         ),

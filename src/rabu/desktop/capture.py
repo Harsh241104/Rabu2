@@ -68,6 +68,13 @@ class FullScreenCapture:
     """Capture the screen once, after the Analyze action has approved it."""
 
     screen: QScreen | None = None
+    region: tuple[int,int,int,int] | None = None
+
+    def display_target(self,target:HighlightTarget | None)->HighlightTarget | None:
+        if self.region is None or target is None or self.screen is None:
+            return target
+        return normalized_rect(self.region,self.screen.geometry().width(),self.screen.geometry().height(),target)
+
     extensions_target: HighlightTarget | None = None
 
     def capture(self) -> bytes:
@@ -77,10 +84,16 @@ class FullScreenCapture:
         screen = self.screen or QGuiApplication.primaryScreen()
         if screen is None:
             raise RuntimeError("no Windows screen is available for capture")
-        image = screen.grabWindow(0)
+        if self.region is not None:
+            x,y,width,height=self.region
+            if x<0 or y<0 or min(width,height)<16 or x+width>screen.geometry().width() or y+height>screen.geometry().height():
+                raise ValueError("Selection outside the approved display")
+            image=screen.grabWindow(0,x,y,width,height)
+        else:
+            image=screen.grabWindow(0)
         if image.isNull():
             raise RuntimeError("Windows screen capture returned an empty image")
-        self.extensions_target = extensions_icon(image)
+        self.extensions_target = extensions_icon(image) if self.region is None else None
         buffer = QBuffer()
         try:
             if not buffer.open(QIODevice.OpenModeFlag.WriteOnly) or not image.save(buffer, "PNG"):
@@ -88,3 +101,11 @@ class FullScreenCapture:
             return bytes(buffer.data())
         finally:
             buffer.close()
+
+
+def normalized_rect(region:tuple[int,int,int,int],width:int,height:int,target:HighlightTarget)->HighlightTarget:
+    """Map a region-relative model target back to its display in logical pixels."""
+    x,y,w,h=region
+    left=min(999,round((1000*x+target.x*w)/width))
+    top=min(999,round((1000*y+target.y*h)/height))
+    return HighlightTarget(left,top,min(1000-left,max(1,round(target.width*w/width))),min(1000-top,max(1,round(target.height*h/height))))

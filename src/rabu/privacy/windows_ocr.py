@@ -31,7 +31,7 @@ $bands = @()
 foreach ($line in $result.Lines) {
     $compact = $line.Text -replace '\s',''
     if ($compact -match 'privatekey') { throw 'Private key material' }
-    if ($compact -match 'password|passwd|pwd[:=]|apikey|api[-_]key|token|secret|bearer|authorization|connectionstring|sk[-_]|gh[pousr]_|github_pat_|xox[baprs]-|AIza|AKIA|://[^/]+:[^/]+@') {
+    if ($compact -match 'student[-_]?id[:=]|candidate[-_]?id[:=]|registration[-_]?(id|number)[:=]|password|passwd|pwd[:=]|apikey|api[-_]key|token|secret|bearer|authorization|connectionstring|sk[-_]|gh[pousr]_|github_pat_|xox[baprs]-|AIza|AKIA|://[^/]+:[^/]+@') {
         foreach ($word in $line.Words) {
             $box = $word.BoundingRect
             $bands += ,@([int]$box.Y, [int]$box.Height)
@@ -62,7 +62,11 @@ def mask_cloud_image(data: bytes) -> bytes:
             creationflags=subprocess.CREATE_NO_WINDOW,
         )
         bands = json.loads(result.stdout)
-        if not isinstance(bands, list):
+        if not isinstance(bands,list) or any(
+            not isinstance(band,list) or len(band)!=2 or any(type(v) is not int for v in band)
+            or not 0<=band[0]<image.height() or not 0<band[1]<=image.height()
+            for band in bands
+        ):
             raise TypeError
     except (OSError, subprocess.SubprocessError, ValueError, TypeError):
         raise ValueError("Local Windows OCR check failed. Cloud analysis stopped.") from None

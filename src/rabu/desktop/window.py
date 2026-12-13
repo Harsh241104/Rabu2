@@ -177,6 +177,7 @@ class RabuWindow:
             QWidget,
         )
 
+        from rabu.desktop.selection import RegionDialog
         from rabu.desktop.floating import EmotionPreview, FloatingPet, Mascot
         from rabu.desktop.panels import GateDialog, ToolsDialog, summary_text
 
@@ -325,6 +326,10 @@ class RabuWindow:
                     self._mode.setText("No capture or network needed")
                     self._guidance.setText("Choose Analyze to try a bug hint or a guided workflow.")
                 self._capture.setObjectName("secondaryBtn")
+                self._region=QPushButton("Select region...")
+                self._region.setObjectName("secondaryBtn")
+                self._region.setVisible(not demo_mode)
+                self._region.clicked.connect(self._select_region)
                 self._choose_button = QPushButton("Choose Image + Analyze")
                 self._choose_button.setVisible(not demo_mode)
                 self._choose_button.setObjectName("secondaryBtn")
@@ -373,6 +378,7 @@ class RabuWindow:
                 actions_layout.addWidget(self._roadmap)
                 actions_layout.addWidget(self._scenario)
                 actions_layout.addWidget(self._capture)
+                actions_layout.addWidget(self._region)
                 actions_layout.addWidget(self._choose_button)
                 actions_layout.addWidget(self._retry)
 
@@ -450,6 +456,7 @@ class RabuWindow:
                 outer_layout.addWidget(card)
                 self._card = card
                 self._floating = FloatingPet(demo_mode)
+                self._floating.bind_focus(lambda: self._factory.notebook)
                 self._pet.quiet = self._floating.sprite.quiet
                 self._floating.requested.connect(self._pet_action)
                 outer_layout.addWidget(self._floating)
@@ -471,6 +478,7 @@ class RabuWindow:
                     self._roadmap,
                     self._scenario,
                     self._capture,
+                    self._region,
                     self._choose_button,
                     self._retry,
                     self._library,
@@ -586,9 +594,6 @@ class RabuWindow:
             def _pet_action(self, action: str) -> None:
                 if action == "Break due":
                     if self._floating.focus_topic:
-                        self._factory.notebook.complete_focus(
-                            self._floating.focus_topic, self._floating.focus_minutes
-                        )
                         self._floating.focus_topic = None
                         self._notice.setText("Great work! Take five minutes to recharge.")
                         if isinstance(QApplication.activeModalWidget(), GateDialog):
@@ -772,7 +777,7 @@ class RabuWindow:
                     return
                 if self._overlay is not None:
                     self._overlay.clear()
-                self._floating.study.stop()
+                self._floating.suspend_focus()
                 if self._floating.tray:
                     self._floating.tray.hide()
                 self._factory.close()
@@ -837,6 +842,31 @@ class RabuWindow:
                 self._analyze.setText("Analyze")
                 self._start_analysis(selected)
 
+            def _select_region(self) -> None:
+                if self._demo_mode or self._thread is not None:
+                    return
+                display=self.screen()
+                picker=RegionDialog(display)
+                self.hide()
+                if self._overlay:
+                    self._overlay.clear()
+                approved=picker.exec()
+                bounds=picker.area.getRect()
+                picker.deleteLater()
+                if not approved or min(bounds[2:])<16 or display not in QApplication.screens():
+                    self.show()
+                    self._region.setFocus()
+                    return
+                self._last_source=None
+                # Let the compositor remove the picker before reading the approved rectangle.
+                def submit():
+                    try:
+                        if display in QApplication.screens():
+                            self._start_analysis(region=bounds, selected_display=display)
+                    finally:
+                        self.show()
+                QTimer.singleShot(80,self,submit)
+
             def _capture_and_analyze(self) -> None:
                 self._actions.hide()
                 self._guidance_box.show()
@@ -861,7 +891,7 @@ class RabuWindow:
                 self._analyze.style().polish(self._analyze)
                 QTimer.singleShot(0, self, self._fit_content)
 
-            def _start_analysis(self, source: Path | None = None) -> None:
+            def _start_analysis(self, source: Path | None = None, *,region=None,selected_display=None) -> None:
                 try:
                     service = self._factory.create(
                         source=source, scenario=GuidanceMode(self._scenario.currentData())
@@ -909,10 +939,15 @@ class RabuWindow:
                 self._service = None
                 try:
                     self.repaint()
-                    display = self.screen()
+                    display = selected_display or self.screen()
                     live = ApplicationFactory.select_display(
                         service, display, primary=display == QApplication.primaryScreen()
                     )
+                    if region is not None:
+                        if not live:
+                            raise ValueError("Region capture requires a live screen")
+                        service.capture.region=region
+                        service.uia_snapshot=None
                     if live and self._overlay is not None:
                         self._overlay.bind_display(display)
                     service.prepare_analysis(
@@ -1099,7 +1134,9 @@ class RabuWindow:
                             and "extensions" in step
                             and ("icon" in step or "four squares" in step)
                         ):
-                            target = self._service.capture.extensions_target
+                            target = self._service.capture.extensions_target or target
+                        if self._service and hasattr(self._service.capture,"display_target"):
+                            target=self._service.capture.display_target(target)
                         self._overlay.show(
                             None if self._offline or self._last_source else target,
                             item.explanation,

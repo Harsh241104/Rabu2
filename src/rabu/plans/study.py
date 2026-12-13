@@ -16,6 +16,8 @@ CHAPTERS = {
     "Modules": "https://docs.python.org/3/tutorial/modules.html",
     "Classes": "https://docs.python.org/3/tutorial/classes.html",
     "Input and output": "https://docs.python.org/3/tutorial/inputoutput.html",
+    "JavaScript functions": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Functions",
+    "SQLite SELECT": "https://www.sqlite.org/lang_select.html",
 }
 
 
@@ -40,7 +42,7 @@ class _Sections(HTMLParser):
 
     def handle_endtag(self, tag: str) -> None:
         if tag in ("h2", "h3") and self.title is not None:
-            title = re.sub(r"^[0-9. ]+", "", self.title.replace(chr(182), "")).strip()
+            title = re.sub(r"^[0-9. ]+", "", " ".join(self.title.replace(chr(182), "").split())).strip()
             if title and len(title) <= 100 and title not in self.sections:
                 self.sections.append(redact_text(title))
             self.title = None
@@ -61,6 +63,8 @@ def chapter_plan(chapter: str, html: str) -> AnalysisResponse:
         )
     ]
     exercise = {
+        "SQLite SELECT": "Sketch three input rows. Which result rows should your query return?",
+        "JavaScript functions": "Predict a function's return value and which names are visible to it.",
         "Modules": "Predict which names an import makes available. Check with dir() in your own example.",
         "Classes": "Create two instances. Which changes affect both objects?",
         "Input and output": "Predict the exact text including line breaks. Compare with the result.",
@@ -73,8 +77,9 @@ def chapter_plan(chapter: str, html: str) -> AnalysisResponse:
                 f"Read the section on {topic}. {exercise}",
             )
         )
+    sql=chapter=="SQLite SELECT"
     for title, question in [
-        ("Trace by hand", "Make a table of variable values. Which line changes each one?"),
+        ("Trace by hand", "List the rows after each clause. Which clause changes the result?" if sql else "Make a table of variable values. Which line changes each one?"),
         (
             "Test a boundary",
             "Change the input to an empty or single-item case. What should change?",
@@ -95,7 +100,7 @@ def chapter_plan(chapter: str, html: str) -> AnalysisResponse:
         steps.append(RoadmapStep(len(steps) + 1, title, question))
     plan = AnalysisResponse(
         GuidanceMode.WORKFLOW,
-        "Python practice - " + chapter,
+        ("Python practice - " if url.startswith("https://docs.python.org/") else "Practice - ") + chapter,
         "Official section outline and local exercises. Source: " + url,
         steps=tuple(steps),
         ignored_features=("Advanced sections beyond the first eight", "External libraries"),

@@ -16,6 +16,7 @@ from rabu.config import ProviderConfig, is_local_endpoint, load_environment
 from rabu.desktop.capture import ApprovedFileCapture, DemoCapture, FullScreenCapture
 from rabu.desktop.uia import snapshot_interactive_controls
 from rabu.domain.enums import GuidanceMode
+from rabu.domain.sessions import SessionRecord
 from rabu.guidance.engine import GuidanceEngine
 from rabu.plans.cache import DesktopPlanCache, PlanCache
 from rabu.plans.gate import Notebook
@@ -176,6 +177,15 @@ class ApplicationFactory:
             (row.session_id, f"{row.started_at[:16].replace('T', ' ')} UTC   {row.title[:80]}")
             for row in records
         ]
+
+    @staticmethod
+    def history_matches(query: str, mode: str) -> tuple[SessionRecord,...]:
+        return SessionRepository(Path(".data/sessions.sqlite3")).recent(query, mode)
+
+    def delete_history(self, key: str, *, confirmed: bool = False) -> bool:
+        if self.demo_mode or confirmed is not True:
+            return False
+        return SessionRepository(Path(".data/sessions.sqlite3")).delete_finished(key)
 
     @staticmethod
     def summary(key: str) -> str:

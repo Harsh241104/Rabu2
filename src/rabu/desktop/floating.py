@@ -7,8 +7,9 @@ from math import cos, pi, sin
 from pathlib import Path
 from random import Random
 from typing import ClassVar
+from uuid import uuid4
 
-from PySide6.QtCore import QPoint, QPointF, QSettings, Qt, QTimer, Signal
+from PySide6.QtCore import QLockFile, QPoint, QPointF, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QColor,
     QContextMenuEvent,
@@ -357,10 +358,19 @@ class FloatingPet(QWidget):
         self.rest = QTimer(self)
         self.rest.setSingleShot(True)
         self.rest.timeout.connect(self._sleep)
+        self._book = None
+        self._focus_token = None
+        self._remaining = 0
+        self._focus_lock = None
+        self._alerts_lock = None
+        self._save_timer = QTimer(self)
+        self._save_timer.setInterval(30000)
+        self._save_timer.timeout.connect(self._checkpoint)
         self.focus_topic = None
         self.focus_minutes = 25
         self.study = QTimer(self)
         self.study.setSingleShot(True)
+        self.study.setTimerType(Qt.TimerType.PreciseTimer)
         self.study.timeout.connect(self._break_due)
         self.tray: QSystemTrayIcon | None = None
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
@@ -441,6 +451,9 @@ class FloatingPet(QWidget):
                 quiet.toggled.connect(self._quiet)
                 self.focus_action = self.menu.addAction("Start 25-minute focus")
                 self.focus_action.triggered.connect(self.toggle_study)
+                self.pause_action = self.menu.addAction("Pause focus")
+                self.pause_action.triggered.connect(self.pause_focus)
+                self.pause_action.setVisible(False)
                 self.menu.addSeparator()
             action = self.menu.addAction(name)
             action.triggered.connect(lambda checked=False, title=name: self.requested.emit(title))
@@ -554,21 +567,141 @@ class FloatingPet(QWidget):
         if quiet:
             self.bubble.hide()
 
-    def toggle_study(self) -> None:
+    def bind_focus(self, notebook) -> None:
+        self._book = notebook
+        if not self.demo:
+            self._restore_focus()
+
+    def _restore_focus(self) -> None:
+        if self._book is None or self.has_focus():
+            return
+        try:
+            if not self.demo and not Path(".data/gate.sqlite").exists():
+                return
+            row = self._book().timer()
+            if not row or not self._own_focus():
+                return
+            row = self._book().timer()
+            if (
+                row
+                and row[2] in (15, 25, 45, 60)
+                and type(row[3]) is int
+                and 0 < row[3] <= row[2] * 60000
+            ):
+                self._focus_token, self.focus_topic, self.focus_minutes, self._remaining = row
+                self._focus_labels()
+            else:
+                self._release_focus()
+        except (sqlite3.Error, OSError):
+            self._release_focus()
+
+    def _own_focus(self) -> bool:
+        if self.demo:
+            return True
+        if self._focus_lock is None:
+            Path(".data").mkdir(exist_ok=True)
+            self._focus_lock = QLockFile(str(Path(".data/focus.lock").absolute()))
+            self._focus_lock.setStaleLockTime(0)
+        return self._focus_lock.isLocked() or self._focus_lock.tryLock(0)
+
+    def _release_focus(self) -> None:
+        if self._focus_lock and self._focus_lock.isLocked():
+            self._focus_lock.unlock()
+
+    def has_focus(self) -> bool:
+        return self._focus_token is not None
+
+    def _focus_labels(self) -> None:
+        self.focus_action.setText(
+            "Cancel focus timer" if self.has_focus() else f"Start {self.focus_minutes}-minute focus"
+        )
+        self.pause_action.setVisible(self.has_focus())
+        seconds = (self._remaining + 999) // 1000
+        self.pause_action.setText(
+            "Pause focus"
+            if self.study.isActive()
+            else f"Resume focus ({seconds // 60}:{seconds % 60:02d})"
+        )
+
+    def _checkpoint(self) -> None:
         if self.study.isActive():
+            self._remaining = max(1, self.study.remainingTime())
+        if self.has_focus() and self._book:
+            try:
+                self._book().checkpoint(self._focus_token, self._remaining)
+            except sqlite3.Error:
+                self.say("Could not save time")
+
+    def suspend_focus(self) -> None:
+        self._checkpoint()
+        self.study.stop()
+        self._save_timer.stop()
+        self._release_focus()
+        if self._alerts_lock and self._alerts_lock.isLocked():
+            self._alerts_lock.unlock()
+
+    def pause_focus(self) -> None:
+        if not self.has_focus():
+            return
+        if self.study.isActive():
+            self._checkpoint()
             self.study.stop()
-            self.focus_topic = None
-            self.focus_action.setText(f"Start {self.focus_minutes}-minute focus")
-            self.say("Focus timer stopped")
+            self._save_timer.stop()
+            self.say("Focus paused")
         else:
-            self.study.start(self.focus_minutes * 60 * 1000)
-            self.focus_action.setText("Cancel focus timer")
-            self.say(f"{self.focus_minutes} min. You got this!")
+            self.study.start(self._remaining)
+            self._save_timer.start()
+            self.say("Focus resumed")
+        self._focus_labels()
+
+    def toggle_study(self) -> bool:
+        try:
+            if self.has_focus():
+                if self._book:
+                    self._book().finish_timer(self._focus_token, completed=False)
+                self.study.stop()
+                self._save_timer.stop()
+                self._focus_token = None
+                self.focus_topic = None
+                self._release_focus()
+                self.say("Focus timer stopped")
+            else:
+                if not self._own_focus():
+                    self.say("Focus open elsewhere")
+                    return False
+                token = uuid4().hex
+                if self._book:
+                    self._book().begin_timer(token, self.focus_topic, self.focus_minutes)
+                self._focus_token = token
+                self._remaining = self.focus_minutes * 60000
+                self.study.start(self._remaining)
+                self._save_timer.start()
+                self.say(f"{self.focus_minutes} min. You got this!")
+            self._focus_labels()
+            return True
+        except (sqlite3.Error, OSError, ValueError):
+            if not self.has_focus():
+                self._release_focus()
+                self._restore_focus()
+            self.say("Check saved focus")
+            return False
 
     def _break_due(self) -> None:
         self.study.stop()
-        self.focus_action.setText(f"Start {self.focus_minutes}-minute focus")
+        self._save_timer.stop()
+        try:
+            if self.has_focus() and self._book:
+                self._book().finish_timer(self._focus_token, completed=True)
+        except sqlite3.Error:
+            self._remaining = 1
+            self._focus_labels()
+            self.say("Resume to save time")
+            return
+        self._focus_token = None
+        self._release_focus()
+        self._focus_labels()
         self.requested.emit("Break due")
+        self.focus_topic = None
 
     def _sleep(self) -> None:
         if (

@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QDialog,
     QFileDialog,
     QHBoxLayout,
+    QFormLayout,
     QLabel,
     QLineEdit,
     QListWidget,
@@ -84,7 +85,7 @@ class ToolsDialog(QDialog):
         if page == "Study":
             self.chapters = factory.chapters()
             self.label(
-                "Choose a Python tutorial chapter. Only the official page is requested. No screenshot, account or AI provider is used."
+                "Choose an official documentation outline. Only the listed page is requested. No screenshot, account or AI provider is used."
             )
             self.topics = QComboBox()
             self.topics.addItems(list(self.chapters))
@@ -228,22 +229,68 @@ class ToolsDialog(QDialog):
             if plans
             else "Recent sessions on this device, newest first."
         )
+        if not plans:
+            row=QHBoxLayout()
+            self.search=QLineEdit()
+            self.search.setPlaceholderText("Search session titles")
+            self.search.setAccessibleName("Search session titles")
+            self.search.setMaxLength(200)
+            self.filter_mode=QComboBox()
+            self.filter_mode.setAccessibleName("Filter guidance mode")
+            for title,mode in (("All modes",""),("Bug","bug"),("Workflow","workflow")):
+                self.filter_mode.addItem(title,mode)
+            row.addWidget(self.search)
+            row.addWidget(self.filter_mode)
+            self.box.addLayout(row)
+            self.total=self.label("")
         self.items = QListWidget()
         self.items.setWordWrap(True)
         self.box.addWidget(self.items)
-        for key, title in entries:
-            item = QListWidgetItem(title)
-            item.setData(Qt.ItemDataRole.UserRole, key)
-            self.items.addItem(item)
         if plans:
+            for key, title in entries:
+                item = QListWidgetItem(title)
+                item.setData(Qt.ItemDataRole.UserRole, key)
+                self.items.addItem(item)
             self.action("Resume offline").clicked.connect(self.choose_plan)
             self.items.itemDoubleClicked.connect(self.choose_plan)
         else:
             self.details = QPlainTextEdit()
             self.details.setReadOnly(True)
             self.box.addWidget(self.details)
+            self.remove=self.action("Delete selected session...")
+            self.remove.setVisible(not self.factory.demo_mode)
+            self.remove.clicked.connect(self.remove_session)
             self.items.currentRowChanged.connect(self.show_summary)
+            self.search.textChanged.connect(self.refresh_history)
+            self.filter_mode.currentIndexChanged.connect(self.refresh_history)
+            self.refresh_history()
         self.items.setCurrentRow(0)
+
+    def refresh_history(self) -> None:
+        self.items.clear()
+        self.details.clear()
+        rows=self.factory.history_matches(self.search.text(), self.filter_mode.currentData())
+        for row in rows:
+            stamp=row.started_at[:16].replace("T"," ")
+            item=QListWidgetItem(f"{stamp} UTC  /  {row.mode.value}  /  {row.title[:80]}")
+            item.setData(Qt.ItemDataRole.UserRole,row.session_id)
+            item.setData(Qt.ItemDataRole.UserRole+1,bool(row.ended_at))
+            self.items.addItem(item)
+        completed=sum(bool(row.ended_at) for row in rows)
+        self.total.setText(f"{len(rows)} shown (latest 100 matches)  /  {completed} ended  /  {sum(row.source=='offline' for row in rows)} offline")
+        self.items.setCurrentRow(0)
+        self.remove.setEnabled(bool(rows and rows[0].ended_at))
+
+    def remove_session(self) -> None:
+        item=self.items.currentItem()
+        if not item or self.factory.demo_mode or not item.data(Qt.ItemDataRole.UserRole+1):
+            return
+        key=item.data(Qt.ItemDataRole.UserRole)
+        if QMessageBox.question(self,"Delete session?","Remove the selected local session and all its events? Saved plans will remain. This cannot be undone.", QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)!=QMessageBox.StandardButton.Yes:
+            return
+        if not self.factory.delete_history(key,confirmed=True):
+            QMessageBox.warning(self,"History","This session could not be removed.")
+        self.refresh_history()
 
     def choose_plan(self) -> None:
         self.plan_id = self.items.currentItem().data(Qt.ItemDataRole.UserRole)
@@ -253,11 +300,48 @@ class ToolsDialog(QDialog):
         item = self.items.currentItem()
         if item is None:
             return
+        self.remove.setEnabled(bool(item.data(Qt.ItemDataRole.UserRole+1)))
         key = item.data(Qt.ItemDataRole.UserRole)
         try:
             self.details.setPlainText(summary_text(self.factory.summary(key)))
         except (KeyError, OSError, ValueError):
             self.details.setPlainText("This session is unavailable.")
+
+
+class _QuestionDialog(QDialog):
+    """Author a local card for one selected topic."""
+
+    def __init__(self,parent:QWidget,topic:str):
+        super().__init__(parent)
+        self.setWindowTitle("Add practice question")
+        self.resize(430,360)
+        form=QFormLayout(self)
+        name=QLabel()
+        name.setTextFormat(Qt.TextFormat.PlainText)
+        name.setWordWrap(True)
+        name.setText(topic)
+        form.addRow("Topic",name)
+        self.prompt=QLineEdit()
+        self.prompt.setMaxLength(220)
+        form.addRow("Question", self.prompt)
+        self.answers=[]
+        for i in range(3):
+            line=QLineEdit()
+            line.setMaxLength(64)
+            self.answers.append(line)
+            form.addRow(f"Choice {i+1}",line)
+        self.correct=QComboBox()
+        self.correct.addItems(["Choice 1","Choice 2","Choice 3"])
+        self.correct.setCurrentIndex(-1)
+        form.addRow("Correct answer",self.correct)
+        self.reason=QLineEdit()
+        self.reason.setMaxLength(180)
+        form.addRow("Explanation",self.reason)
+        self.status=QLabel("Enter three distinct answers. Keep sensitive details out of practice questions.")
+        self.status.setWordWrap(True)
+        form.addRow(self.status)
+        self.save=QPushButton("Save local question")
+        form.addRow(self.save)
 
 
 class GateDialog(QDialog):
@@ -275,7 +359,8 @@ class GateDialog(QDialog):
         QDateEdit {background:#e7f7ff;color:#102738;padding:6px;border-radius:6px}
         """
         )
-        self.setFixedWidth(466)
+        self.resize(488,570)
+        self.setMinimumWidth(416)
         self.pet = pet
         self.book = factory.notebook
         self.today = date.today
@@ -292,11 +377,21 @@ class GateDialog(QDialog):
                 else "Saved on this device. No screen or network access."
             )
         )
-        tabs = QTabWidget()
+        self.tabs = tabs = QTabWidget()
         root.addWidget(tabs)
         plan, quiz = QWidget(), QWidget()
         tabs.addTab(plan, "Revision plan")
         tabs.addTab(quiz, "Practice")
+        progress=QWidget()
+        tabs.addTab(progress,"Progress")
+        progress_box=QVBoxLayout(progress)
+        self.insights=QPlainTextEdit()
+        self.insights.setAccessibleName("Local progress and practice recommendations")
+        self.insights.setReadOnly(True)
+        progress_box.addWidget(self.insights)
+        self.suggest=QPushButton("Open recommended topic")
+        self.suggest.clicked.connect(self.recommend)
+        progress_box.addWidget(self.suggest)
         box = QVBoxLayout(plan)
         box.setSpacing(10)
         box.addWidget(QLabel("Choose a topic or type your own"))
@@ -326,12 +421,17 @@ class GateDialog(QDialog):
         self.save = QPushButton("Save plan")
         self.save.clicked.connect(self.schedule)
         buttons.addWidget(self.save)
-        self.focus = QPushButton("Cancel active focus" if pet.study.isActive() else "Start focus")
+        self.focus = QPushButton("Cancel active focus" if pet.has_focus() else "Start focus")
         self.focus.clicked.connect(self.start_focus)
         buttons.addWidget(self.focus)
         self.listing = QListWidget()
         self.listing.itemClicked.connect(self.select_topic)
+        self.listing.itemActivated.connect(self.select_topic)
+        self.listing.setWordWrap(True)
         box.addWidget(self.listing)
+        self.add_question=QPushButton("Add question to current topic...")
+        self.add_question.clicked.connect(self.write_question)
+        box.addWidget(self.add_question)
         self.review = QPushButton("I revised the selected topic")
         self.review.clicked.connect(self.revise)
         box.addWidget(self.review)
@@ -341,12 +441,13 @@ class GateDialog(QDialog):
         box.addWidget(self.note)
         practice = QVBoxLayout(quiz)
         practice.setSpacing(10)
-        practice.addWidget(QLabel("Original warm-up questions"))
+        practice.addWidget(QLabel("Practice by topic"))
         self.subject = QComboBox()
         self.subject.addItems([t for t in self.book.topics if self.book.next_card(t)])
         self.subject.setCurrentText(name)
         practice.addWidget(self.subject)
         self.question = QLabel()
+        self.question.setTextFormat(Qt.TextFormat.PlainText)
         self.question.setWordWrap(True)
         self.question.setMinimumHeight(50)
         practice.addWidget(self.question)
@@ -357,6 +458,7 @@ class GateDialog(QDialog):
             self.options.append(button)
             practice.addWidget(button)
         self.result = QLabel()
+        self.result.setTextFormat(Qt.TextFormat.PlainText)
         self.result.setWordWrap(True)
         self.result.setMinimumHeight(48)
         practice.addWidget(self.result)
@@ -366,12 +468,50 @@ class GateDialog(QDialog):
         self.stats = QLabel()
         self.stats.setWordWrap(True)
         self.stats.setTextFormat(Qt.TextFormat.PlainText)
-        practice.addWidget(self.stats)
+        progress_box.addWidget(self.stats)
         self.subject.currentIndexChanged.connect(self.ask)
         self.refresh()
         if self.listing.currentItem():
             self.select_topic(self.listing.currentItem())
         self.ask()
+
+    def write_question(self):
+        topic=self.topic.currentText().strip()
+        if not topic:
+            self.note.setText("Enter a topic first.")
+            return
+        dialog=_QuestionDialog(self,topic)
+        def save_card():
+            try:
+                self.book.add_card(topic,dialog.prompt.text(),tuple(field.text() for field in dialog.answers),dialog.correct.currentIndex(),dialog.reason.text())
+            except ValueError:
+                dialog.status.setText("Use a unique question, three distinct answers, a correct choice and an explanation.")
+                return
+            dialog.accept()
+        dialog.save.clicked.connect(save_card)
+        if not dialog.exec():
+            return
+        for combo in (self.topic,self.subject):
+            if combo.findText(topic)<0:
+                combo.addItem(topic)
+            combo.setCurrentText(topic)
+        self.refresh()
+        self.note.setText("Question added. Select Practice to try it.")
+
+    def recommend(self):
+        name=self.book.recommended_topic(self.today())
+        if not name:
+            return
+        self.topic.setCurrentText(name)
+        self.refresh()
+        if self.listing.currentItem():
+            self.select_topic(self.listing.currentItem())
+        if self.subject.findText(name)>=0:
+            self.subject.setCurrentText(name)
+            self.tabs.setCurrentIndex(1)
+        else:
+            self.tabs.setCurrentIndex(0)
+            self.note.setText("Review this topic from memory, or add a practice question.")
 
     def select_topic(self, item):
         name, due = item.data(Qt.ItemDataRole.UserRole)
@@ -388,11 +528,13 @@ class GateDialog(QDialog):
             self.listing.addItem(item)
             if name == self.topic.currentText().strip():
                 self.listing.setCurrentItem(item)
+        self.insights.setPlainText("\n\n".join(self.book.insights(self.today())))
+        self.suggest.setEnabled(bool(self.book.recommended_topic(self.today())))
         scores = self.book.scores()
         self.stats.setText(
             "\n".join(
                 f"{topic}    {total - errors}/{total} correct    {pending} to retry"
-                for topic, total, errors, pending in scores
+                for topic, total, errors, pending in scores[:3]
             )
             or "Missed questions return for practice."
         )
@@ -412,16 +554,20 @@ class GateDialog(QDialog):
         return True
 
     def start_focus(self):
-        if self.pet.study.isActive():
-            self.pet.toggle_study()
+        if self.pet.has_focus():
+            if not self.pet.toggle_study():
+                self.note.setText("Could not stop this timer. Try again from the pet menu.")
+                return
             self.pet.focus_topic = None
             self.focus.setText("Start focus")
             self.note.setText("Focus stopped. No minutes recorded.")
         elif self.schedule():
             self.pet.focus_topic = self.topic.currentText().strip()
             self.pet.focus_minutes = self.duration.currentData()
-            self.pet.toggle_study()
-            self.accept()
+            if self.pet.toggle_study():
+                self.accept()
+            else:
+                self.note.setText("Another focus session is active. Check the pet menu.")
 
     def revise(self):
         item = self.listing.currentItem()
@@ -439,7 +585,9 @@ class GateDialog(QDialog):
         self.card = self.book.next_card(self.subject.currentText(), self.card)
         self.question.setText(self.card.prompt)
         for button, text in zip(self.options, self.card.choices, strict=True):
-            button.setText(text)
+            button.setText(text.replace("&","&&"))
+            button.setAccessibleName(text)
+
             button.setStyleSheet("")
             button.setEnabled(True)
         self.result.setText("Predict the result, then choose an answer.")
