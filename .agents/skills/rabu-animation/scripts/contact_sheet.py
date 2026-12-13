@@ -15,7 +15,7 @@ def main():
     app = QApplication([])
     tile = Mascot()
     tile.sound = False
-    states = ("idle", "wave", "reach", "point", "analyzing", "completed", "error", "sleep", "blink")
+    states = ("idle", "wave", "reach", "point", "analyzing", "completed", "error", "sleep", "blink", "walk")
     result = QPixmap(1000, len(states) * 100)
     result.fill(QColor("#10243b"))
     painter = QPainter(result)

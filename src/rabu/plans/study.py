@@ -13,6 +13,9 @@ CHAPTERS = {
     "Control flow": "https://docs.python.org/3/tutorial/controlflow.html",
     "Data structures": "https://docs.python.org/3/tutorial/datastructures.html",
     "Errors and exceptions": "https://docs.python.org/3/tutorial/errors.html",
+    "Modules": "https://docs.python.org/3/tutorial/modules.html",
+    "Classes": "https://docs.python.org/3/tutorial/classes.html",
+    "Input and output": "https://docs.python.org/3/tutorial/inputoutput.html",
 }
 
 
@@ -57,12 +60,17 @@ def chapter_plan(chapter: str, html: str) -> AnalysisResponse:
             f"Write two questions about {chapter.lower()}. What would a correct example need to demonstrate?",
         )
     ]
+    exercise = {
+        "Modules": "Predict which names an import makes available. Check with dir() in your own example.",
+        "Classes": "Create two instances. Which changes affect both objects?",
+        "Input and output": "Predict the exact text including line breaks. Compare with the result.",
+    }.get(chapter, "Write a minimal example and predict its output before checking it.")
     for topic in topics:
         steps.append(
             RoadmapStep(
                 len(steps) + 1,
                 topic,
-                f"Read the section on {topic}. Write a minimal example and predict its output before checking it.",
+                f"Read the section on {topic}. {exercise}",
             )
         )
     for title, question in [

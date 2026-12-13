@@ -5,7 +5,11 @@ It analyzes a screenshot only after the user clicks **Analyze**, then provides
 Socratic hints or a one-step-at-a-time workflow roadmap through a lightweight
 desk pet.
 
-## Floating companion on the 3D branch
+## Meet Fird on the 3D branch
+
+Fird is the character in Rabu. Drag him while idle to see his walk cycle. Pause to watch him breathe, blink and occasionally adjust his backpack. Run `Rabu.exe --preview-emotions` from the packaged folder to review gestures, including the teaching pointer and jump.
+
+Open **Show study tools** for saved plans, history and Python syntax checks. In connected mode, **Study** offers six official Python chapters. The capture button shares the display containing the tutor. Saved plans and selected images do not place live highlights on your desktop.
 
 Launch from source with `python -m rabu.desktop_entry --demo-mode` after installing the desktop dependencies. Click the floating pet or press Enter to open the tutor. Drag to move, right-click or press Shift+F10 for shortcuts, and select **Pet** to collapse the tutor without ending the session. **Analyze options** opens the choices without capturing anything.
 
@@ -38,7 +42,7 @@ Implemented:
 
 ## Official Python study plans
 
-Open **Study** in connected mode. Choose a chapter on control flow, data structures or exceptions. **Fetch outline and save practice plan** requests that one page from docs.python.org. Rabu uses its section headings and local exercises to build a validated plan. Saved plans include the source URL and progress, not a copy of the chapter. Arbitrary links, video retrieval and provider submission are outside this feature.
+Open **Study** in connected mode. Choose a chapter on control flow, data structures, exceptions, classes, modules or input and output. **Fetch outline and save practice plan** requests that one page from docs.python.org. Rabu uses its section headings and local exercises to build a validated plan. Saved plans include the source URL and progress, not a copy of the chapter. Arbitrary links, video retrieval and provider submission are outside this feature.
 
 For screen-based workflows, select **Request a 10-step roadmap** before choosing an analysis action. This requests the workflow schema even when an error appears in the image.
 
@@ -184,7 +188,7 @@ milestones and [agent instructions](AGENTS.md) for the coding workflow.
 
 ## Preview emotions
 
-Right-click the floating pet and choose **Preview emotions** in a build that includes the gallery. Select a tile to replay its gesture or choose **Play all** for one pass. Rabu breathes and blinks between gestures. Idle adjusts the straps after nine seconds in the floating view. At 90 seconds Rabu snores once and keeps blowing bubbles while visibly asleep. Disable **Sleep sound** in the pet menu to keep the bubbles, or use **Quiet mode** to disable both. The preview has its own **Sound** switch. The gallery runs separately from guidance and uses no screen capture or provider. From the project environment, run `python -m rabu.desktop_entry --preview-emotions`.
+Right-click the floating pet and choose **Preview emotions** in a build that includes the gallery. Select a tile to replay its gesture or choose **Play all** for one pass. Fird breathes and blinks between gestures. Idle adjusts the straps after nine seconds in the floating view. At 90 seconds Fird snores once and keeps blowing bubbles while visibly asleep. Disable **Sleep sound** in the pet menu to keep the bubbles, or use **Quiet mode** to disable both. The preview has its own **Sound** switch. The gallery runs separately from guidance and uses no screen capture or provider. From the project environment, run `python -m rabu.desktop_entry --preview-emotions`.
 
 
 ## Authoring character motion

@@ -22,7 +22,7 @@ def test_motion_quiet_and_break(qtbot):
     qtbot.addWidget(window)
     window.show()
     pet = window._floating
-    assert pet.sprite.sheet.width() == 768 and pet.sprite.pixmap().width() in (192, 256)
+    assert pet.sprite.sheet.width() == 640 and pet.sprite.pixmap().width() in (160, 256)
     qtbot.waitUntil(lambda: not pet.sprite._timer.isActive(), timeout=2500)
     pet._sound(False)
     pet._sleep()
@@ -162,6 +162,11 @@ def test_approved_roadmap_reaches_ollama_fallback_without_changing_goal():
             raise TimeoutError()
         assert req.get_header("X-goog-api-key") is None
         assert payload["format"]["properties"]["steps"]["minItems"] == 10
+        assert (
+            "highlight_target"
+            not in payload["format"]["properties"]["steps"]["items"]["properties"]
+        )
+        assert payload["options"]["temperature"] == 0
         assert "a" * 500 in payload["messages"][0]["content"]
         plan = {
             "mode": "workflow",
@@ -235,7 +240,7 @@ def test_emotion_gallery_has_all_nine_poses_and_stops(qtbot):
     assert len(gallery.tiles) == 9
     for i, tile in enumerate(gallery.tiles):
         cell = (0, 1, 2, 43, 4, 5, 6, 7, 30)[i]
-        expected = tile.sheet.copy((cell % 4) * 192, (cell // 4) * 192, 192, 192)
+        expected = tile.sheet.copy((cell % 4) * 160, (cell // 4) * 160, 160, 160)
         assert not expected.isNull()
         assert tile.pixmap().toImage() == QPixmap.fromImage(expected).toImage()
     gallery.sound_button.setChecked(False)
@@ -327,10 +332,10 @@ def test_pose_curves_and_rendered_contact(qtbot, monkeypatch):
     qtbot.addWidget(tile)
 
     def foot(index):
-        frame = tile.sheet.copy(index % 4 * 192, index // 4 * 192, 192, 192)
+        frame = tile.sheet.copy(index % 4 * 160, index // 4 * 160, 160, 160)
         return next(
             y
-            for y in range(191, 0, -1)
+            for y in range(159, 0, -1)
             if any(frame.pixelColor(x, y).alpha() > 160 for x in range(30, 140, 4))
         )
 
@@ -338,14 +343,14 @@ def test_pose_curves_and_rendered_contact(qtbot, monkeypatch):
     assert all(abs(foot(n) - floor) <= 1 for n in [*range(18, 31), *range(56, 68)])
     jump = [foot(n) for n in tile.sequences["reach"]]
     assert jump[0] == jump[6] == jump[18] == jump[-1] == floor
-    assert jump[12] == min(jump) and floor - jump[12] > 20
+    assert jump[12] == min(jump) and floor - jump[12] > 16
     tile.show()
     tile.set_state("point")
     qtbot.waitUntil(lambda: not tile._timer.isActive())
     assert tile.state == "guiding"
     held = tile.pixmap().toImage()
-    gold = [held.pixelColor(x, y) for x in range(135, 181) for y in range(20, 84)]
-    assert sum(c.red() > 225 and c.green() > 150 and c.blue() < 130 for c in gold) > 45
+    gold = [held.pixelColor(x, y) for x in range(112, 151) for y in range(20, 84)]
+    assert sum(c.red() > 225 and c.green() > 150 and c.blue() < 130 for c in gold) > 31
 
 
 def test_idle_motion_interruptions(qtbot):
@@ -367,3 +372,59 @@ def test_idle_motion_interruptions(qtbot):
     tile.set_state("idle")
     tile.show()
     assert not tile._timer.isActive() and not tile._breath.isActive()
+
+
+def test_fird_walk_settles_and_tools_expand(qtbot):
+    from PySide6.QtCore import QEvent, QPoint
+    from PySide6.QtGui import QMouseEvent
+
+    window = RabuWindow(floating=True, demo_mode=True)
+    qtbot.addWidget(window)
+    window.show()
+    pet = window._floating
+    assert "Fird" in pet.bubble.text()
+    qtbot.mousePress(pet, Qt.MouseButton.LeftButton)
+    pos = pet._press - QPoint(36, 0)
+    pet.mouseMoveEvent(
+        QMouseEvent(
+            QEvent.Type.MouseMove,
+            pet.mapFromGlobal(pos).toPointF(),
+            pos.toPointF(),
+            Qt.MouseButton.NoButton,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+        )
+    )
+    assert pet.sprite.pose == "walk" and pet.sprite._timer.isActive()
+    assert len(pet.sprite.sequences["walk"]) == 12
+    qtbot.waitUntil(lambda: pet.sprite.pose == "idle")
+    assert pet.rest.isActive() and pet.sprite._breath.isActive()
+    qtbot.mouseRelease(pet, Qt.MouseButton.LeftButton)
+    window._switch_view(False)
+    assert not window._tools["History"].isVisible()
+    window._library.click()
+    assert window._tools["History"].isVisible()
+    window._library.click()
+    assert not window._tools["History"].isVisible()
+
+
+@pytest.mark.parametrize("chapter", ["Modules", "Classes", "Input and output"])
+def test_added_practice_chapters(chapter):
+    plan = chapter_plan(chapter, "".join(f"<h2>Section {i}</h2>" for i in range(8)))
+    assert len(plan.steps) == 14
+    assert "docs.python.org" in plan.summary
+    assert "Section 0" in plan.steps[1].explanation
+
+
+def test_display_selection_without_capture():
+    from types import SimpleNamespace
+
+    from rabu.desktop.capture import DemoCapture, FullScreenCapture
+
+    display = object()
+    service = SimpleNamespace(capture=FullScreenCapture(), uia_snapshot=object())
+    assert ApplicationFactory.select_display(service, display, primary=False)
+    assert service.capture.screen is display and service.uia_snapshot is None
+    service.capture = DemoCapture(b"demo")
+    assert not ApplicationFactory.select_display(service, display, primary=False)
+    assert service.capture.calls == 0

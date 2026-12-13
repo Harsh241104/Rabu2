@@ -9,13 +9,13 @@ from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 OUTPUT = HERE.parents[1] / "src/rabu/desktop"
-STRIPS = (("face", 18), ("point", 13), ("reach", 25), ("stand", 12))
-TILE = 192
+STRIPS = (("face", 18), ("point", 13), ("reach", 25), ("stand", 12), ("walk", 12))
+TILE = 160
 
 
 def pack():
     root = HERE.parents[1] / "build/poses"
-    sheet = Image.new("RGBA", (TILE * 4, TILE * 17))
+    sheet = Image.new("RGBA", (TILE * 4, TILE * ((sum(count for _, count in STRIPS) + 3) // 4)))
     y, x = np.mgrid[:256, :256]
     offset = 0
     for action, count in STRIPS:

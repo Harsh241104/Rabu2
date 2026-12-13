@@ -1,6 +1,6 @@
 ---
 name: rabu-animation
-description: Design, bake, review and test Rabu desktop mascot animation. Use for character acting, breathing, blinking, eye direction, facial expressions, squash and stretch, foot contact, jumping, reaching, pointing props, backpack follow-through, seamless loops, Blender authoring and PySide6 animation performance.
+description: Design, bake, review and test animation for Fird, the Rabu desktop mascot. Use for character acting, breathing, blinking, eye direction, facial expressions, squash and stretch, foot contact, jumping, reaching, pointing props, backpack follow-through, seamless loops, Blender authoring and PySide6 animation performance.
 ---
 
 # Rabu animation
@@ -35,9 +35,10 @@ $blender = 'C:/Program Files/Blender Foundation/blender.exe'
 & $blender -b --factory-startup --disable-autoexec --python-exit-code 1 -t 3 -P assets/rabu3d/blender_motion.py
 & $blender -b --factory-startup --disable-autoexec --python-exit-code 1 -t 3 -P assets/rabu3d/blender_motion.py -- --expressions
 & $blender -b --factory-startup --disable-autoexec build/poses/acting.blend --python-exit-code 1 -P .agents/skills/rabu-animation/scripts/check_grip.py
+& $blender -b --factory-startup --disable-autoexec --python-exit-code 1 -t 3 -P assets/rabu3d/blender_motion.py -- --walk
 python assets/rabu3d/render_sprite.py
 .venv/Scripts/python .agents/skills/rabu-animation/scripts/contact_sheet.py build/poses/check.png
 .venv/Scripts/python -m rabu.desktop_entry --preview-emotions
 ```
 
-The packer needs NumPy and Pillow only on the authoring machine. In assets/rabu3d/acting.py tune pose_at for the jump and pointing curves. Keep frame indices synchronized between the packer and Mascot. Review the standing loop at normal speed and check the transition into the 90-second sleep state. The idle gesture timer stops after the bag tug. A separate low-rate timer handles breathing with occasional short blinks.
+The packer needs NumPy and Pillow only on the authoring machine. In assets/rabu3d/acting.py tune pose_at for the jump and pointing curves. Keep frame indices synchronized between the packer and Mascot. Review the standing loop at normal speed and check the transition into the 90-second sleep state. Fird repeats the bag tug at varied intervals with deterministic timing in demo mode. Inspect the walk loop in both directions by dragging the pet. One foot should remain planted throughout. Pause mid-drag to check the return to breathing. A separate low-rate timer handles breathing with occasional short blinks.

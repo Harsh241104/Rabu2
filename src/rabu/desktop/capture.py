@@ -6,6 +6,10 @@ Capture must only be called after explicit consent from the Analyze action.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from PySide6.QtGui import QScreen
 from shutil import copyfileobj
 from tempfile import NamedTemporaryFile
 
@@ -63,6 +67,7 @@ class ApprovedFileCapture:
 class FullScreenCapture:
     """Capture the screen once, after the Analyze action has approved it."""
 
+    screen: QScreen | None = None
     extensions_target: HighlightTarget | None = None
 
     def capture(self) -> Path:
@@ -70,7 +75,7 @@ class FullScreenCapture:
 
         from PySide6.QtGui import QGuiApplication
 
-        screen = QGuiApplication.primaryScreen()
+        screen = self.screen or QGuiApplication.primaryScreen()
         if screen is None:
             raise RuntimeError("no Windows screen is available for capture")
         image = screen.grabWindow(0)

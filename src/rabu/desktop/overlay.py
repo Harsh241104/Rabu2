@@ -56,6 +56,11 @@ else:
             self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
             self._sync_geometry()
 
+        def bind_display(self, screen: object) -> None:
+            self.clear()
+            self._screen = screen
+            self._sync_geometry()
+
         def _active_screen(self) -> Any:
             if self._screen is not None:
                 return self._screen
@@ -84,6 +89,11 @@ else:
             step_number: int | None = None,
         ) -> None:
             del instruction
+            from PySide6.QtGui import QGuiApplication
+
+            if self._screen is not None and self._screen not in QGuiApplication.screens():
+                self.clear()
+                return
             self._target = target
             self._step_number = step_number
             self._sync_geometry()
@@ -131,7 +141,12 @@ else:
             # Keep the stroke inside the screen, even at the four edges.
             bounds = QRectF(self.rect()).adjusted(2, 2, -2, -2)
             stroke = rect.adjusted(-3, -3, 3, 3).intersected(bounds)
-            painter.drawRoundedRect(stroke, min(8, stroke.width() / 3), min(8, stroke.height() / 3))
+            # Dark keyline keeps the gold outline legible over light controls.
+            radius = min(8, stroke.width() / 3, stroke.height() / 3)
+            painter.setPen(QPen(QColor("#102735"), 7))
+            painter.drawRoundedRect(stroke, radius, radius)
+            painter.setPen(pen)
+            painter.drawRoundedRect(stroke, radius, radius)
             if self._step_number is not None:
                 badge = self.badge_rect(rect)
                 painter.setBrush(QColor(255, 190, 40, 235))

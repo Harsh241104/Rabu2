@@ -271,12 +271,43 @@ def bake_expressions(scene, output):
         bpy.ops.render.render(write_still=True)
 
 
+def bake_walk(scene, output):
+    from math import tau
+
+    parts = [(o, o.location.copy()) for o in scene.objects if o.parent and o.parent.name == "Rabu"]
+    for i in range(12):
+        phase = tau * i / 12
+        for obj, origin in parts:
+            name = obj.name
+            obj.location = origin.copy()
+            side = 1 if name.endswith("R") else -1
+            stride = side * sin(phase)
+            if name.startswith("Foot"):
+                obj.location.x += 0.073 * stride
+                obj.location.z += 0.065 * max(0, side * cos(phase)) ** 2
+            else:
+                obj.location.z += 0.012 * (1 + cos(2 * phase))
+                if name.startswith("Arm"):
+                    obj.location.x -= 0.043 * stride
+                    obj.location.y += 0.072 * stride
+                    obj.location.z += 0.028 * stride**2
+                if name.startswith(("Pack", "Strap", "Pocket", "Buckle")):
+                    obj.location.z += 0.013 * cos(2 * phase - 0.9)
+                if name.startswith("Blink"):
+                    obj.location.x += 0.014
+        scene.render.filepath = str(output / f"walk-{i:02}.png")
+        bpy.ops.render.render(write_still=True)
+
+
 if __name__ == "__main__":
     scene = setup()
     output = HERE.parents[1] / "build/poses"
     output.mkdir(exist_ok=True, parents=True)
     if "--expressions" in sys.argv:
         bake_expressions(scene, output)
+        sys.exit(0)
+    if "--walk" in sys.argv:
+        bake_walk(scene, output)
         sys.exit(0)
     frames = animate(scene)
     scene.frame_set(13)

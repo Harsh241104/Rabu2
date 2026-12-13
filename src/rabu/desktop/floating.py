@@ -1,9 +1,9 @@
 """Transparent companion launcher. All analysis stays in the tutor panel."""
 
-from datetime import datetime
 from functools import lru_cache
 from math import cos, pi, sin
 from pathlib import Path
+from random import Random
 from typing import ClassVar
 
 from PySide6.QtCore import QPoint, QPointF, QSettings, Qt, QTimer, Signal
@@ -21,6 +21,7 @@ from PySide6.QtGui import (
     QPixmap,
     QPolygonF,
     QShowEvent,
+    QTransform,
 )
 from PySide6.QtWidgets import (
     QApplication,
@@ -46,6 +47,7 @@ class Mascot(QLabel):
     """Shared pre-rendered poses with a slow breathing cadence between gestures."""
 
     poses: ClassVar[dict[str, int]] = {
+        "walk": 68,
         "idle": 0,
         "blink": 1,
         "wave": 2,
@@ -61,6 +63,7 @@ class Mascot(QLabel):
     sequences: ClassVar[dict[str, tuple[int, ...]]] = {
         "idle": (0, 0, 9, 9, 10, 11, 11, 10, 9, 10, 11, 10, 9, 0, 12, 1, 12, 0),
         "blink": (0, 0, 12, 1, 12, 0, 0, 0, 0, 0, 0, 17, 12, 1, 12, 0),
+        "walk": tuple(range(68, 80)),
         "reach": tuple(range(31, 56)),
         "wave": (16, 8, 3, 14, 2, 15, 2, 14, 2, 15, 2, 14, 3, 8, 16, 0, 12, 1, 12, 0),
         "guiding": (12, 1, 12, 0),
@@ -101,6 +104,8 @@ class Mascot(QLabel):
         super().__init__(parent)
         self.setFixedSize(88, 88)
         self.setScaledContents(True)
+        self.leftward = False
+        self.rng = Random(0)
         self.sheet = _atlas()
         self._breath = QTimer(self)
         self._breath.setSingleShot(True)
@@ -139,8 +144,10 @@ class Mascot(QLabel):
             self._playing = False
 
     def _draw(self, index: int, progress: float | None = None) -> None:
-        tile = QPixmap.fromImage(self.sheet.copy((index % 4) * 192, (index // 4) * 192, 192, 192))
-        if self.pose == "point" and progress is not None:
+        tile = QPixmap.fromImage(self.sheet.copy((index % 4) * 160, (index // 4) * 160, 160, 160))
+        if self.pose == "walk" and not self.leftward:
+            tile = tile.transformed(QTransform().scale(-1, 1))
+        if self.pose in ("point", "walk") and progress is not None:
             self.setPixmap(tile)
             return
         if progress is None:
@@ -235,7 +242,9 @@ class Mascot(QLabel):
             return
         phase = self._phase % 12
         cycle = self._phase // 12
-        blink = phase == 0 and cycle in (1, 3, 4)
+        if phase == 0 and not self._lid:
+            self._blink = cycle == 1 or self.rng.random() < 0.52
+        blink = phase == 0 and self._blink
         if blink:
             self._draw((12, 1, 12)[self._lid])
             self._lid += 1
@@ -244,7 +253,7 @@ class Mascot(QLabel):
                 return
             self._lid = 0
         else:
-            self._draw(56 + phase)
+            self._draw(17 if phase == 11 and self.rng.random() < 0.18 else 56 + phase)
             self._breath.start(280 if phase < 6 else 335)
         self._phase = (self._phase + 1) % 60
 
@@ -254,6 +263,15 @@ class Mascot(QLabel):
         entering_sleep = state == "sleep" and (self.pose != "sleep" or self._was_quiet)
         if state != "sleep" or self.quiet:
             self._snore(False)
+        self._transition = (
+            (12, 1, 12)
+            if (
+                self.pose != state
+                and state in ("waiting", "analyzing", "completed")
+                and self.pose not in ("idle", "blink")
+            )
+            else ()
+        )
         self._was_quiet = self.quiet
         self.pose = state
         self._frame = 0
@@ -261,19 +279,25 @@ class Mascot(QLabel):
         if self.isVisible() and not self.quiet and state in self.sequences:
             if entering_sleep and self.sound:
                 self._snore(True)
-            self._timer.setInterval({"reach": 42, "point": 55, "blink": 55}.get(state, 75))
+            self._timer.setInterval(
+                {"walk": 59, "reach": 42, "point": 55, "blink": 55}.get(state, 75)
+            )
             self._timer.start()
             self._tick()
         else:
             self._draw(self.poses.get(state, 0))
 
     def _tick(self) -> None:
+        if self._transition:
+            self._draw(self._transition[0])
+            self._transition = self._transition[1:]
+            return
         frames = self.sequences[self.pose]
         self._draw(frames[self._frame], self._frame / len(frames))
         self._frame += 1
         if self._frame == len(frames):
             self._frame = 0
-            if self.state not in ("analyzing", "sleep"):
+            if self.state not in ("analyzing", "sleep", "walk"):
                 self._timer.stop()
                 self._snore(False)
                 if self.state == "wave":
@@ -311,7 +335,7 @@ class FloatingPet(QWidget):
         self.study.timeout.connect(self._break_due)
         self.tray: QSystemTrayIcon | None = None
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self.setAccessibleName("Rabu. Press Enter for tutor or Shift F10 for shortcuts.")
+        self.setAccessibleName("Fird. Press Enter for tutor or Shift F10 for shortcuts.")
         self.setToolTip("Open tutor · Drag to move · Right-click for shortcuts")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self._press: QPoint | None = None
@@ -325,6 +349,11 @@ class FloatingPet(QWidget):
         )
         self.bubble.setFixedHeight(36)
         self.sprite = Mascot()
+        if not demo:
+            self.sprite.rng.seed()
+        self._pause = QTimer(self)
+        self._pause.setSingleShot(True)
+        self._pause.timeout.connect(self._stop_walk)
         self.sprite.sound = not (self.prefs and self.prefs.value("snore", "yes") == "no")
         size = self.prefs.value("size", "166") if self.prefs else "166"
         self.resize_pet(int(size) if size in ("130", "166", "206") else 166)
@@ -391,6 +420,7 @@ class FloatingPet(QWidget):
     def _adjust_bag(self) -> None:
         if self.isVisible() and not self.sprite.quiet and self.sprite.pose == "idle":
             self.sprite.set_state("idle")
+            self.adjust_bag.start(23000 if self.demo else self.sprite.rng.randint(16000, 29000))
 
     def _sound(self, enabled: bool) -> None:
         self.sprite.sound = enabled
@@ -433,19 +463,7 @@ class FloatingPet(QWidget):
         self.adjust_bag.stop()
         if state == "idle":
             if not self.sprite.quiet:
-                hour = datetime.now().hour
-                greeting = (
-                    "Hi, I'm Rabu!"
-                    if self.demo
-                    else (
-                        "Good morning!"
-                        if hour < 12
-                        else "Good afternoon!"
-                        if hour < 18
-                        else "Good evening!"
-                    )
-                )
-                self.say(greeting + " Click to open")
+                self.say("Hi, I'm Fird! Click to open")
                 self.adjust_bag.start(9000)
                 self.rest.start(90000)
                 self.sprite.set_state("wave")
@@ -517,6 +535,15 @@ class FloatingPet(QWidget):
             self._offset = self._press - self.window().pos()
             self._dragging = False
 
+    def _stop_walk(self) -> None:
+        self._pause.stop()
+        if self.sprite.pose == "walk":
+            self.sprite.set_state("idle")
+            self.sprite._timer.stop()
+            self.sprite._rest_frame()
+            self.rest.start(90000)
+            self.adjust_bag.start(9000 if self.demo else self.sprite.rng.randint(9000, 19000))
+
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
         if self._press is None:
             return
@@ -527,6 +554,14 @@ class FloatingPet(QWidget):
             screen = QApplication.screenAt(pos) or self.screen()
             area = screen.availableGeometry()
             target = pos - self._offset
+            if not self.sprite.quiet and self.sprite.pose in ("wave", "sleep", "idle", "walk"):
+                if target.x() != self.window().x():
+                    self.sprite.leftward = target.x() < self.window().x()
+                if self.sprite.pose != "walk":
+                    self.rest.stop()
+                    self.adjust_bag.stop()
+                    self.sprite.set_state("walk")
+                self._pause.start(150)
             self.window().move(
                 max(area.left(), min(target.x(), area.right() - self.window().width() + 1)),
                 max(area.top(), min(target.y(), area.bottom() - self.window().height() + 1)),
@@ -535,6 +570,7 @@ class FloatingPet(QWidget):
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton and self._press is not None:
             self._press = None
+            self._stop_walk()
             if self._dragging and self.prefs:
                 self.prefs.setValue("position", self.window().pos())
             if not self._dragging:
@@ -573,7 +609,7 @@ class EmotionPreview(QDialog):
         main = QVBoxLayout(self)
         main.setContentsMargins(16, 14, 16, 14)
         row = QHBoxLayout()
-        heading = QLabel("Rabu's emotions")
+        heading = QLabel("Fird's emotions")
         heading.setObjectName("heading")
         row.addWidget(heading)
         row.addStretch()

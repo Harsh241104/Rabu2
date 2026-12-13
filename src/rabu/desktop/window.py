@@ -79,7 +79,7 @@ QFrame#guidanceBox {
     border-radius: 12px;
 }
 QLabel#guidanceLabel {
-    background: #e1fbf2; color: #102c38; border-radius: 10px; padding: 7px;
+    background: #e1fbf2; color: #102c38; border-radius: 14px; border-top-left-radius: 2px; padding: 9px;
     font-size: 14px;
 }
 QPushButton#nextBtn, QPushButton#primaryBtn {
@@ -223,7 +223,7 @@ class RabuWindow:
 
                 header = QHBoxLayout()
                 header.setContentsMargins(0, 0, 0, 0)
-                brand = QLabel("Rabu  /  Tutor")
+                brand = QLabel("Rabu  /  Fird")
                 brand.setObjectName("brandLabel")
                 self._state_badge = QLabel("IDLE")
                 self._state_badge.setObjectName("stateBadge")
@@ -299,7 +299,9 @@ class RabuWindow:
                 guidance_layout = QVBoxLayout(guidance_box)
                 guidance_layout.setContentsMargins(12, 10, 12, 10)
                 self._guidance = QLabel(
-                    "Choose Analyze to capture your screen or select an image. You decide what to share."
+                    "Let's practice together. Choose Analyze to run a sample without sharing your screen."
+                    if demo_mode
+                    else "I'm Fird. Choose Analyze to share this display or a single image. We'll take it one step at a time."
                 )
                 self._guidance.setObjectName("guidanceLabel")
                 self._guidance.setWordWrap(True)
@@ -314,7 +316,7 @@ class RabuWindow:
 
                 self._analyze = QPushButton("Analyze")
                 self._analyze.setObjectName("primaryBtn")
-                self._capture = QPushButton("Capture Screen + Analyze")
+                self._capture = QPushButton("Capture this display + Analyze")
                 if demo_mode:
                     self._capture.setText("Run selected demo")
                     self._status.setText("Offline demo ready")
@@ -415,6 +417,11 @@ class RabuWindow:
                 layout.addWidget(self._analyze)
                 layout.addWidget(self._actions)
 
+                self._library = QPushButton("Show study tools")
+                self._library.setObjectName("toolBtn")
+                self._library.setCheckable(True)
+                self._library.toggled.connect(self._toggle_library)
+                layout.addWidget(self._library)
                 tools = QHBoxLayout()
                 self._tools = {}
                 titles = ["Saved plans", "History", "Verify Python"]
@@ -425,6 +432,7 @@ class RabuWindow:
                     button.setObjectName("toolBtn")
                     button.clicked.connect(lambda checked=False, name=title: self._open_tool(name))
                     self._tools[title] = button
+                    button.hide()
                     tools.addWidget(button)
                 layout.addLayout(tools)
 
@@ -457,6 +465,7 @@ class RabuWindow:
                     self._capture,
                     self._choose_button,
                     self._retry,
+                    self._library,
                     *self._tools.values(),
                 ]
                 for before, after in itertools.pairwise(order):
@@ -542,7 +551,7 @@ class RabuWindow:
                     if self._actions.isHidden():
                         self._toggle_actions()
                     (self._scenario if self._demo_mode else self._goal).setFocus()
-                elif button.isVisible():
+                elif button.isVisible() or button in self._tools.values():
                     button.click()
 
             def _switch_view(self, compact: bool) -> None:
@@ -649,6 +658,12 @@ class RabuWindow:
                 self._offline = True
                 self._analysis_finished(service.run)
 
+            def _toggle_library(self, expanded: bool) -> None:
+                self._library.setText("Hide study tools" if expanded else "Show study tools")
+                for button in self._tools.values():
+                    button.setVisible(expanded)
+                QTimer.singleShot(0, self, self._fit_content)
+
             def _toggle_actions(self) -> None:
                 visible = not self._actions.isVisible()
                 self._actions.setVisible(visible)
@@ -740,7 +755,13 @@ class RabuWindow:
 
             def mouseMoveEvent(self, event: QMouseEvent) -> None:
                 if self._drag_offset is not None and event.buttons() & Qt.MouseButton.LeftButton:
-                    self.move(event.globalPosition().toPoint() - self._drag_offset)
+                    cursor = event.globalPosition().toPoint()
+                    target = cursor - self._drag_offset
+                    area = (QApplication.screenAt(cursor) or self.screen()).availableGeometry()
+                    self.move(
+                        max(area.left(), min(target.x(), area.right() - self.width() + 1)),
+                        max(area.top(), min(target.y(), area.bottom() - self.height() + 1)),
+                    )
                     event.accept()
 
             def mouseReleaseEvent(self, event: QMouseEvent) -> None:
@@ -856,6 +877,12 @@ class RabuWindow:
                 self._service = None
                 try:
                     self.repaint()
+                    display = self.screen()
+                    live = ApplicationFactory.select_display(
+                        service, display, primary=display == QApplication.primaryScreen()
+                    )
+                    if live and self._overlay is not None:
+                        self._overlay.bind_display(display)
                     service.prepare_analysis(
                         self._goal.text() if not self._demo_mode else "",
                         roadmap=not self._demo_mode and self._roadmap.isChecked(),
@@ -1004,7 +1031,9 @@ class RabuWindow:
                 if isinstance(item, Hint):
                     self._guidance.setText(f"Hint {item.level}: {item.title}\n{item.text}")
                     if self._overlay is not None:
-                        self._overlay.show(view.target, item.text)
+                        self._overlay.show(
+                            None if self._offline or self._last_source else view.target, item.text
+                        )
                 else:
                     extra = "\nIgnoring: " + ", ".join(view.ignored) if view.ignored else ""
                     self._guidance.setText(
@@ -1027,7 +1056,11 @@ class RabuWindow:
                             and ("icon" in step or "four squares" in step)
                         ):
                             target = self._service.capture.extensions_target
-                        self._overlay.show(target, item.explanation, view.position)
+                        self._overlay.show(
+                            None if self._offline or self._last_source else target,
+                            item.explanation,
+                            view.position,
+                        )
                         if not view.complete and self._pet.state == "guiding":
                             self._pet.set_state("point" if target else "reach")
                 self._guidance.ensurePolished()
@@ -1049,10 +1082,14 @@ class RabuWindow:
             def _confirm_step(self) -> None:
                 if not self._run or not self._service or isinstance(self._run.current.item, Hint):
                     return
+                item = self._run.current.item
+                cue = f"{item.title}\n{item.explanation}".replace("<", "\u2039").replace(
+                    ">", "\u203a"
+                )
                 choice = QMessageBox.question(
                     self,
                     "Check this step",
-                    "Did you complete the action and see the expected result? This saves your own confirmation locally. No screen capture.",
+                    f"Step {self._run.current.position} / {cue[:420]}\n\nWhat changed? Did it match your prediction?\nYes saves your own confirmation locally. No screen capture.",
                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                     QMessageBox.StandardButton.No,
                 )

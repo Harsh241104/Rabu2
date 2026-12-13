@@ -3,7 +3,11 @@
 import sys
 from dataclasses import replace
 from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib.parse import urlparse
+
+if TYPE_CHECKING:
+    from PySide6.QtGui import QScreen
 from uuid import uuid4
 
 from rabu.application.service import AnalysisRun, RabuApplication
@@ -199,6 +203,15 @@ class ApplicationFactory:
         except (ValueError, RecursionError):
             return "Cannot parse this snippet."
         return f"Line {result.line}: {result.message}" if result.line else result.message
+
+    @staticmethod
+    def select_display(service: RabuApplication, screen: "QScreen", *, primary: bool) -> bool:
+        if not isinstance(service.capture, FullScreenCapture):
+            return False
+        service.capture.screen = screen
+        if not primary:
+            service.uia_snapshot = None
+        return True
 
     def create(
         self, *, source: Path | None = None, scenario: GuidanceMode = GuidanceMode.BUG

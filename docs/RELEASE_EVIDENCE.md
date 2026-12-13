@@ -56,3 +56,11 @@ The updated package is in `dist/emotions/Rabu`. Both packaged offline demo check
 - The companion branch uses 68 pre-rendered frames in a 1,199,227-byte atlas. The unpacked dist/motion/Rabu build totals 126,418,764 bytes. Blender stays outside the package.
 - Both packaged demo scenarios returned zero. All 116 tests passed. The gallery opened. The contact sheet and Blender checks covered the jump, hand grip and planted soles. The skill validator passed.
 - A demo process launched with the hidden window option measured 95.31 MiB working set and 55.12 MiB private memory after a 12-second warm-up and ten-second sample. Process CPU time rose by 0.203125 seconds during sampling. This is a single-machine sample without inference.
+
+## Fird branch review
+
+- Ruff formatting and lint passed. All 121 tests passed. Reviewed the Qt contact sheet, Blender walk cycle and rendered tutor card.
+- One authorized Gemini request with a generated practice image yielded ten validated workflow steps in 3 seconds. Simulating primary timeout with the same image exercised real localhost Ollama fallback in 62 seconds. These are single observations. All six allowlisted chapters produced 14 steps.
+- Windows 11 packaged bug and workflow verification both returned 0 from a fresh working folder with Python environment paths cleared. Verified all 180 ZIP entries and checked for environment files, local data, databases and authoring models. No personal screenshot was used.
+- Package size was 126,287,129 bytes expanded and 51,369,763 bytes compressed. Hidden demo working set was 95.98 MiB after warmup with 0.016 CPU seconds in a ten-second sample. This does not measure foreground rendering or inference.
+- Physical multi-display capture, independent clean Windows installation and sustained real-world inference remain unverified.

@@ -137,3 +137,10 @@ Supersedes the short sleep animation in Decision 021. Stagger bubbles across the
 ## Decision 023 - Bake grounded motion on the authoring machine
 
 Use Blender to generate the reach, teaching pointer and standing motion from the original GLB. Render the remaining poses under the same camera and lighting. The packaged app shares one decoded atlas across widgets. The short action clock stops between gestures. A separate single-shot timer samples breathing about three times per second and briefly speeds up for blinks. Hidden and quiet pets stop both timers. All sleep behavior from Decision 022 remains in place.
+
+## Fird review build
+
+- Keep Rabu as the product and Fird as the character. Bake 12 walking frames in Blender and share an 80-frame, 160-pixel atlas across Qt widgets. Idle uses low-rate breathing and occasional gestures. The 59 ms walking timer runs only during movement.
+- Bind approved live capture and highlighting to the tutor display. Skip primary-display control metadata on other monitors. Suppress live targets for file input and offline replay. A step check repeats the current task and records learner confirmation only.
+- Expand the approved official Python chapter list from three to six with the same direct HTTPS fetch and validation limits.
+- Native Ollama roadmap generation omits optional target rectangles to reduce response work. Keep contextual controls and the goal, strict validation and the configured time budget. Other protocols keep their original schemas.
