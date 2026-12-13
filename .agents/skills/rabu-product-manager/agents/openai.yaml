@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rabu Product Manager"
+  short_description: "Scope learning features and write testable Rabu PRDs"
+  default_prompt: "Use $rabu-product-manager to prioritize a GATE feature and draft its first implementation slice."
