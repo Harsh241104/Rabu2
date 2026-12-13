@@ -151,3 +151,10 @@ Use Blender to generate the reach, teaching pointer and standing motion from the
 - Store the shared 88-frame animation as indexed PNG with reserved alpha gradients and gold. Reuse the last converted tile and lower idle and sleep timer frequency.
 - Open the GATE store lazily. Keep demo state in memory and real practice in local SQLite. Count completed focus sessions only. Review intervals are product defaults. Prioritize unresolved mistakes and show the learner the results behind the recommendation.
 - Use an original offline question bank. No generated claims about exam coverage or predictions of exam scores.
+
+## Windows acceptance and local workflow reliability
+
+- Treat a direct walkthrough or roadmap request at the start of the learner's goal as an explicit workflow. Keep the checkbox for other wording. Only learner input can trigger this shortcut.
+- Extend the compact native Ollama roadmap schema to the loopback OpenAI-compatible route on port 11434. Omit optional rectangles for these requests and validate the same ten steps. Other OpenAI-compatible servers retain their usual schema.
+- Allow 120 seconds by default for either local route. Deduct elapsed request and backoff time before retrying. These socket timeouts do not guarantee a hard wall-clock cutoff for streaming responses.
+- Select the destination Qt screen before applying logical coordinates. This avoids temporarily scaling a new display's rectangle according to the previous display.

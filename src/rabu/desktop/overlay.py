@@ -71,6 +71,9 @@ else:
         def _sync_geometry(self) -> None:
             screen = self._active_screen()
             if screen is not None:
+                # Resolve the destination scale before applying its logical coordinates.
+                if self.screen() != screen:
+                    self.setScreen(screen)
                 self.setGeometry(screen.geometry())
 
         @staticmethod

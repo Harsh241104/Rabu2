@@ -69,3 +69,27 @@ The packaged checks exercise Qt controls with local fixtures. They do not verify
 - Measure idle memory.
 - Measure screenshot-analysis latency.
 - Check animation throttling while idle.
+
+## Windows desktop acceptance
+
+Run the following from the repository root in a fresh PowerShell session. The native test opens demo windows, renders the overlay into memory and uses keyboard events. Check that a tray icon appears and manually click it to confirm shell event delivery. The automated test emits the click signal and exercises the restore action. It checks the minimized-window fallback when the tray is unavailable.
+
+```powershell
+$env:QT_QPA_PLATFORM = 'windows'
+.venv/Scripts/python.exe -m pytest -q tests/unit/test_desktop_acceptance.py
+$env:QT_QPA_PLATFORM = 'offscreen:configfile=tests/fixtures/two-displays.json'
+.venv/Scripts/python.exe -m pytest -q tests/unit/test_desktop_acceptance.py
+```
+
+The fixture uses two virtual displays at 125% and 150% with a negative horizontal origin. On physical hardware repeat the native test with both displays attached. Move the tutor between screens with only synthetic content visible. Use Analyze explicitly for each capture and check that the target is on the selected display.
+
+For clean Windows acceptance, extract the ZIP on a separate Windows machine without Python, network access or provider credentials. From the extracted directory, run both checks and confirm each exits with code 0.
+
+```powershell
+foreach ($mode in 'bug','workflow') {
+    $run = Start-Process -FilePath .\Rabu\Rabu.exe -ArgumentList '--verify-demo','--scenario',$mode -Wait -PassThru
+    Write-Output "$mode exit $($run.ExitCode)"
+}
+```
+
+Launch the interactive demo with `Rabu\Rabu.exe --demo-mode` and check focus order, tray restoration, text fit and the summary. For a timed study check, save a demo topic, start the 15-minute preset and wait for the break prompt. Verify exactly 15 minutes were credited once.

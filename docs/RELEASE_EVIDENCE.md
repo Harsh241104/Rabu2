@@ -1,10 +1,31 @@
 # Windows release evidence
 
-Updated 2026-12-12
+Updated 2026-12-13
 
-## Current build
+## Current acceptance build
 
-The most recent executable is `dist/updated/Rabu/Rabu.exe`. The refreshed `dist/Rabu-Windows.zip` contains that executable, its dependencies, two demo launchers and a getting-started note. The older `dist/Rabu` build was left in place while it was running. The standard build script still targets `dist/Rabu`.
+The executable is `dist/acceptance/Rabu/Rabu.exe`. The ZIP at `dist/acceptance/Rabu-Windows.zip` contains 180 files and is 50,795,853 bytes. SHA-256 is `9775f83afc54318a2f622714d5657e30d9a4577421d3a389c3e8265f489f554c`. ZIP integrity passed. Both extracted demo checks exited 0 in separate fresh folders with Python environment paths removed on the development PC.
+
+### Provider and desktop checks
+
+All inputs were generated in memory. No personal screenshot, cloud request or API key was used. A loopback primary used the Gemini request format. Fallback used the installed qwen2.5vl:3b model. Each result passed workflow validation with ten steps.
+
+| Primary condition | Goal selection | Ollama native | Ollama compatible |
+| --- | --- | --- | --- |
+| Connection refused | Explicit roadmap, blank 320 × 180 image | 55.8 s | 42.2 s |
+| Three HTTP 503 responses | “Walk me through…” without checkbox, blank 800 × 450 image | 41.1 s | 49.5 s |
+| Connection refused | “Please walk me through…” without checkbox, synthetic 1280 × 720 Python syntax error | Untested | 29.3 s |
+
+These are single end-to-end measurements. No genuine Gemini incident was observed. The original private workflow and sustained load remain unverified.
+
+- All 134 tests passed. Ruff formatting and lint passed.
+- The offscreen demo study session ran for 900.14 seconds on the real Qt timer. The in-memory notebook credited exactly 15 minutes and the timer stopped. No timeout signal was injected or clock accelerated. This run did not test live notification delivery.
+- Windows reported one screen at 125%. Native Qt tests checked the four painted edges and transparent center at effective 100%, 125%, 150% and 200% with process-local scaling. A virtual 125% and 150% pair reproduced a screen-switch positioning failure and passed after explicit display binding.
+- Native keyboard checks covered Shift+F10, menu arrows, Enter, Space, Tab, Backtab and workflow progression. Windows returned a valid tray icon rectangle. Minimize, a Qt trigger signal and the restore menu action passed. A physical shell click, physical second monitor and independent clean Windows machine remain open.
+
+## Historical build evidence
+
+The earlier executable was `dist/updated/Rabu/Rabu.exe`. The earlier `dist/Rabu-Windows.zip` contains that executable, its dependencies, two demo launchers and a getting-started note. The standard build script still targets `dist/Rabu`.
 
 ## Verified on this Windows machine
 

@@ -29,6 +29,63 @@ def workflow(count=10):
 
 
 @pytest.mark.parametrize(
+    ("goal", "roadmap"),
+    [
+        ("Learn loops", True),
+        ("Please walk me through loops", False),
+        ("Could you give me a 10-step roadmap for loops?", False),
+    ],
+)
+def test_ollama_compatible_fallback_preserves_explicit_workflow(goal, roadmap):
+    calls = []
+
+    def transport(req, timeout):
+        calls.append(req.full_url)
+        if len(calls) == 1:
+            raise TimeoutError()
+        assert req.get_header("X-goog-api-key") is None
+        assert req.get_header("Authorization") is None
+        data = json.loads(req.data)
+        props = data["response_format"]["json_schema"]["schema"]["properties"]
+        assert props["mode"]["enum"] == ["workflow"]
+        assert props["steps"]["minItems"] == props["steps"]["maxItems"] == 10
+        assert "highlight_target" not in props
+        assert "highlight_target" not in props["steps"]["items"]["properties"]
+        assert data["temperature"] == 0
+        assert goal in data["messages"][0]["content"][0]["text"]
+        return json.dumps({"choices": [{"message": {"content": json.dumps(workflow())}}]}).encode()
+
+    provider = OnlineProvider(
+        ProviderConfig(
+            "https://example.test/generateContent",
+            "test",
+            fallback_endpoint="http://localhost:11434/v1/chat/completions",
+            fallback_model="test",
+        ),
+        transport,
+    )
+    response = provider.analyze(AnalysisRequest(IMAGE, goal=goal, roadmap=roadmap))
+    assert provider.used_fallback and len(response.steps) == 10
+    assert "highlight_target" in RESPONSE_SCHEMA["properties"]
+
+
+def test_incidental_roadmap_mentions_do_not_force_workflow():
+    def transport(req, timeout):
+        schema = json.loads(req.data)["format"]
+        assert schema["properties"]["mode"]["enum"] == ["bug", "workflow"]
+        return json.dumps({"message": {"content": json.dumps(workflow())}}).encode()
+
+    provider = OnlineProvider(ProviderConfig("http://localhost/api/chat", model="test"), transport)
+    provider.analyze(
+        AnalysisRequest(
+            IMAGE,
+            goal="Why does my roadmap app crash?",
+            uia_metadata=({"name": "Walk me through loops"},),
+        )
+    )
+
+
+@pytest.mark.parametrize(
     "invalid",
     [
         dict(BOX, x=950),

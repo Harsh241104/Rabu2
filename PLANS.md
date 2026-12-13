@@ -13,7 +13,7 @@ The project will be built vertically: each milestone must produce a working, dem
 | Milestone | Status | Evidence or remaining work |
 | --- | --- | --- |
 | M0-M4 | Implemented | Animated offline sprites, explicit approval, local redaction and step-by-step guidance. |
-| M5 | Partial | Explicit roadmap selection and simulated fallback tested. A live provider timeout and the original user workflow need rechecking. |
+| M5 | Partial | Local Ollama passed controlled network failures on both protocols. A genuine Gemini outage and the original user workflow remain unverified. |
 | M6 | Implemented | Cached plans, local history, confirmation counts and summaries. |
 | M7 | Acceptance in progress | See release evidence. A clean Windows machine and physical multi-monitor checks remain. |
 | M7.1 | Implemented on companion branch | Keyboard controls, quiet mode, pet preferences, study timer and tray support. |
@@ -27,13 +27,13 @@ The project will be built vertically: each milestone must produce a working, dem
 - [x] Integrate UI phases 1–4, including task input, provider settings, privacy and fallback indicators, progress, saved plans, history and local Python syntax checks.
 - [x] Validate live Gemini hints and a 10-step roadmap using synthetic inputs. Verify offline replay and a simulated primary outage with live Ollama fallback.
 - [x] Omit invalid optional highlights, request a bounded text-only correction for eligible drafts and report safe validation errors.
-- [x] Pass 93 tests, Ruff lint and both packaged demo self-checks. See [release evidence](docs/RELEASE_EVIDENCE.md) for test conditions and limitations.
+- [x] Pass 134 tests, Ruff lint and both packaged demo self-checks. See [release evidence](docs/RELEASE_EVIDENCE.md) for test conditions and limitations.
 
 ## Remaining work in recommended order
 
-1. **Provider reliability (M5).** Recheck the reported workflow on the updated build with fresh approval. Investigate Ollama selecting bug mode for a walkthrough and timing out on retry. Verify the full Gemini-to-Ollama fallback path beyond the simulated outage.
-2. **Desktop usability (M7.1).** Finish physical multi-monitor, keyboard-only and tray acceptance checks.
-3. **Release acceptance (M7).** Complete both demos on a clean Windows machine. Check highlight alignment at several display scales and record results in [release evidence](docs/RELEASE_EVIDENCE.md).
+1. **Provider reliability (M5).** Recheck the reported workflow with fresh approval. Observe fallback during a genuine Gemini outage when available.
+2. **Desktop usability (M7.1).** Check approved capture and highlighting on physical mixed-scale monitors. Confirm that clicking the Windows tray icon restores the pet.
+3. **Release acceptance (M7).** Complete both demos on a clean Windows machine and record results in [release evidence](docs/RELEASE_EVIDENCE.md).
 4. **Optional follow-up.** Improve native control matching (M9), research trusted sources (M10) and consider confirmed editing (M8). Further ideas include user-approved step verification, personalized practice suggestions and general Mermaid or KaTeX rendering.
 
 ## Milestones

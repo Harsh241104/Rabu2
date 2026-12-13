@@ -13,6 +13,32 @@ from rabu.domain.models import AnalysisRequest
 from rabu.providers.online import RESPONSE_SCHEMA, OnlineProvider, ProviderError
 
 
+def test_transient_retries_share_one_budget(monkeypatch):
+    clock = 0.0
+    budgets = []
+
+    def advance(seconds):
+        nonlocal clock
+        clock += seconds
+
+    def unavailable(request, timeout):
+        budgets.append(timeout)
+        advance(2)
+        raise HTTPError(request.full_url, 503, "unavailable", {}, None)
+
+    monkeypatch.setattr("rabu.providers.online.time.monotonic", lambda: clock)
+    provider = OnlineProvider(
+        ProviderConfig("https://example.test/generateContent", "test", 6),
+        unavailable,
+        backoff_seconds=1,
+        sleeper=advance,
+    )
+    with pytest.raises(ProviderError, match="budget exhausted"):
+        provider.analyze(AnalysisRequest(b"BMtest"))
+    assert budgets == [6, 3]
+    assert clock == 5
+
+
 def test_online_provider_sends_redacted_bytes_and_parses_response() -> None:
     captured: dict[str, object] = {}
 

@@ -52,7 +52,7 @@ Implemented:
 
 Open **Study** in connected mode. Choose a chapter on control flow, data structures, exceptions, classes, modules or input and output. **Fetch outline and save practice plan** requests that one page from docs.python.org. Rabu uses its section headings and local exercises to build a validated plan. Saved plans include the source URL and progress, not a copy of the chapter. Arbitrary links, video retrieval and provider submission are outside this feature.
 
-For screen-based workflows, select **Request a 10-step roadmap** before choosing an analysis action. This requests the workflow schema even when an error appears in the image.
+For screen-based workflows, select **Request a 10-step roadmap** before choosing an analysis action. This requests the workflow schema even when an error appears in the image. Direct goals beginning with “Walk me through…” or “Give me a roadmap…” also request ten steps. Use the checkbox for other wording.
 
 ## Quick start
 
@@ -119,6 +119,8 @@ RABU_PROVIDER_FALLBACK_TIMEOUT=120
 ```
 
 For a chat endpoint set `RABU_PROVIDER_MODEL` as well. Restart Rabu after editing the file. Existing environment variables take priority over file entries.
+
+Local primary and fallback endpoints default to 120 seconds. A remote primary defaults to 30 seconds. An explicit primary timeout also applies to a remote fallback unless you set its own timeout. Transient HTTP retries and text-only corrections use the time remaining for that provider. A fallback has its own budget.
 
 Then analyze an explicitly approved image:
 

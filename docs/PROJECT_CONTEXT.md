@@ -43,7 +43,7 @@ After an online plan is cached, offline mode can replay the roadmap, preserve pr
 - `bootstrap.py` wires adapters to the shared services in `application/`. Dependency and privacy checks live in `tests/unit/test_architecture.py`.
 - The desktop supports optional task context, session-only provider settings, progress, offline resume, history and local Python syntax checks.
 - The CLI supports `--demo-mode`, `--analyze IMAGE`, and `--offline-plan PLAN_ID`.
-- The updated Windows build in `dist/updated/Rabu` passes both packaged demo checks. Gemini returned a validated 10-step plan. The latest local Ollama workflow attempt timed out. See `docs/RELEASE_EVIDENCE.md` for the provider evidence and remaining clean-machine visual check.
+- The Windows build in `dist/acceptance/Rabu` passes both packaged demo checks. Live Ollama produced ten validated steps via both local protocols after controlled primary failures. See `docs/RELEASE_EVIDENCE.md` for timing, desktop checks and remaining physical acceptance.
 
 ## Current limitations
 
