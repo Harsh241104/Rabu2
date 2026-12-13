@@ -7,6 +7,16 @@ desk pet.
 
 ## Meet Fird on the 3D branch
 
+Use `E:\Rabu2` on `feature/rabu2-3d-model` for the combined Windows companion and tutor. The desktop app uses PySide6 and local character frames. It needs no separate PyQt5 installation, web viewer, or speech engine.
+
+### Local reminders
+
+Right-click Fird and choose **Add reminder**. Enter a message and a local 24-hour time such as `16:30`. A time that has already passed schedules the reminder for tomorrow. Pending messages stay in `.data/reminders.sqlite3` until delivery. Keep Rabu running for on-time alerts. Missed reminders appear when you next start the normal app.
+
+Fird gives a curious look when a reminder is within 15 minutes, then waves and shows a bubble and a plain-text popup when due. Gestures only play when the pet is available. Quiet mode keeps the popup and suppresses the bubble and gestures. Greetings vary by time of day. Demo mode keeps its fixed greeting and ignores reminders.
+
+### Pet controls
+
 Fird is the character in Rabu. Drag him while idle to see his walk cycle. Pause to watch him breathe, blink and occasionally adjust his backpack. Run `Rabu.exe --preview-emotions` from the packaged folder to review gestures, including the teaching pointer and jump.
 
 Open **Show study tools** for saved plans, history and Python syntax checks. In connected mode, **Study** offers six official Python chapters. The capture button shares the display containing the tutor. Saved plans and selected images do not place live highlights on your desktop.
@@ -198,7 +208,7 @@ milestones and [agent instructions](AGENTS.md) for the coding workflow.
 
 ## Preview emotions
 
-Right-click the floating pet and choose **Preview emotions** in a build that includes the gallery. Select a tile to replay its gesture or choose **Play all** for one pass. Fird breathes and blinks between gestures. Fird follows pointer movements inside the pet window. Clicking him opens the tutor with a playful reaction when idle. After nine seconds he adjusts his straps, then looks around, stretches and yawns. At 90 seconds Fird snores once and keeps blowing bubbles while visibly asleep. Disable **Sleep sound** in the pet menu to keep the bubbles, or use **Quiet mode** to disable both. The preview has its own **Sound** switch. The gallery runs separately from guidance and uses no screen capture or provider. From the project environment, run `python -m rabu.desktop_entry --preview-emotions`.
+Right-click the floating pet and choose **Preview emotions** in a build that includes the gallery. Select a tile to replay its gesture or choose **Play all** for one pass. Fird breathes and blinks between gestures. Fird follows pointer movements inside the pet window. Clicking him opens the tutor with a playful reaction when idle. After nine seconds he adjusts his straps, then looks around at about 30 seconds, stretches and yawns. At 90 seconds Fird snores once and keeps blowing bubbles while visibly asleep. Disable **Sleep sound** in the pet menu to keep the bubbles, or use **Quiet mode** to disable both. The preview has its own **Sound** switch. The gallery runs separately from guidance and uses no screen capture or provider. From the project environment, run `python -m rabu.desktop_entry --preview-emotions`.
 
 
 ## Authoring character motion

@@ -1,5 +1,7 @@
 """Transparent companion launcher. All analysis stays in the tutor panel."""
 
+import sqlite3
+from datetime import datetime
 from functools import lru_cache
 from math import cos, pi, sin
 from pathlib import Path
@@ -28,13 +30,17 @@ from PySide6.QtWidgets import (
     QDialog,
     QGridLayout,
     QHBoxLayout,
+    QInputDialog,
     QLabel,
     QMenu,
+    QMessageBox,
     QPushButton,
     QSystemTrayIcon,
     QVBoxLayout,
     QWidget,
 )
+
+from rabu.reminders import Reminders, greeting
 
 
 @lru_cache(maxsize=1)
@@ -439,6 +445,62 @@ class FloatingPet(QWidget):
             action = self.menu.addAction(name)
             action.triggered.connect(lambda checked=False, title=name: self.requested.emit(title))
 
+        self.reminders: Reminders | None = None
+        self.alert_timer = QTimer(self)
+        self.alert_timer.timeout.connect(self._check_alerts)
+        self._soon = False
+        if not demo:
+            action = self.menu.addAction("Add reminder")
+            self.menu.insertAction(self.focus_action, action)
+            action.triggered.connect(self._add_alert)
+            self.alert_timer.start(5000)
+
+    def _store(self) -> Reminders:
+        if self.reminders is None:
+            self.reminders = Reminders(Path(".data/reminders.sqlite3"))
+        return self.reminders
+
+    def _add_alert(self) -> None:
+        message, ok = QInputDialog.getText(self, "Add reminder", "Reminder text")
+        if not ok or not message.strip():
+            return
+        clock, ok = QInputDialog.getText(self, "Add reminder", "Local time (HH:MM, 24-hour)")
+        if not ok:
+            return
+        try:
+            due = self._store().add(message, clock.strip(), datetime.now())
+        except ValueError:
+            QMessageBox.warning(self, "Reminder", "Enter a time such as 16:30.")
+        except (OSError, sqlite3.Error):
+            QMessageBox.warning(self, "Reminder", "Could not save the reminder locally.")
+        else:
+            QMessageBox.information(self, "Reminder", f"Scheduled for {due:%d %b %Y at %H:%M}.")
+
+    def _check_alerts(self) -> None:
+        try:
+            messages, soon = self._store().poll(datetime.now())
+        except (OSError, sqlite3.Error):
+            return
+        animate = (
+            self.isVisible()
+            and not self.sprite.quiet
+            and self.sprite.pose in ("idle", "sleep", "curious", "stretch", "yawn")
+        )
+        if animate and soon and not self._soon and not messages:
+            self.sprite.set_state("curious")
+        self._soon = soon
+        if messages:
+            if animate:
+                self.sprite.set_state("wave")
+            if not self.sprite.quiet:
+                self.say("Reminder due!")
+            alert = QMessageBox(self)
+            alert.setWindowTitle("Fird reminder")
+            alert.setTextFormat(Qt.TextFormat.PlainText)
+            alert.setText("\n".join(messages))
+            alert.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+            alert.show()
+
     def resize_pet(self, pixels: int) -> None:
         self.setFixedSize(212, pixels + 42)
         self.sprite.setFixedSize(pixels, pixels)
@@ -448,7 +510,7 @@ class FloatingPet(QWidget):
             poses = ("idle", "curious", "stretch", "yawn")
             self.sprite.set_state(poses[self._gesture % 4])
             self._gesture += 1
-            self.adjust_bag.start(23000 if self.demo else self.sprite.rng.randint(16000, 23500))
+            self.adjust_bag.start(23000 if self.demo else 21000)
 
     def _sound(self, enabled: bool) -> None:
         self.sprite.sound = enabled
@@ -498,7 +560,9 @@ class FloatingPet(QWidget):
         if state in ("idle", "play"):
             self._gesture = 0
             if not self.sprite.quiet:
-                self.say("Hi, I'm Fird! Click to open")
+                self.say(
+                    "Hi, I'm Fird! Click to open" if self.demo else greeting(datetime.now().hour)
+                )
                 self.adjust_bag.start(9000)
                 self.rest.start(90000)
                 self.sprite.set_state("wave")

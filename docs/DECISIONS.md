@@ -158,3 +158,7 @@ Use Blender to generate the reach, teaching pointer and standing motion from the
 - Extend the compact native Ollama roadmap schema to the loopback OpenAI-compatible route on port 11434. Omit optional rectangles for these requests and validate the same ten steps. Other OpenAI-compatible servers retain their usual schema.
 - Allow 120 seconds by default for either local route. Deduct elapsed request and backoff time before retrying. These socket timeouts do not guarantee a hard wall-clock cutoff for streaming responses.
 - Select the destination Qt screen before applying logical coordinates. This avoids temporarily scaling a new display's rectangle according to the previous display.
+
+## 2026-12-13 - Consolidate the Windows companion on feature/rabu2-3d-model
+
+Use the existing Fird poses and Qt event loop for local greetings and one-shot reminders. Only the normal pet polls SQLite, every five seconds. The floating UI may import the dedicated reminders module. Demo mode never opens this store. No legacy browser runtime, speech stack, new network path or system-wide activity tracking is required.
