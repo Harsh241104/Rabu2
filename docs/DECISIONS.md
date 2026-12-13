@@ -164,3 +164,19 @@ Use Blender to generate the reach, teaching pointer and standing motion from the
 Use the existing Fird poses and Qt event loop for local greetings and one-shot reminders. Only the normal pet polls SQLite, every five seconds. The floating UI may import the dedicated reminders module. Demo mode never opens this store. No legacy browser runtime, speech stack, new network path or system-wide activity tracking is required.
 
 Keep the active focus countdown in memory and save completed GATE minutes separately from one-shot reminders. The reminder store removes due rows before displaying a plain-text popup, so delivery has no acknowledgement or retry guarantee. See [local data handling](SECURITY.md#local-companion-data) and [architecture](ARCHITECTURE.md#fird-and-local-study-tools).
+
+## Decision 024 - Keep approved live capture in memory
+
+Consume one receipt on the GUI thread before grabbing the chosen display. Encode the pixmap into a QBuffer and pass bytes through the existing single-use handoff. Reject queued input after 15 seconds. Windows OCR reads stdin and masks before remote submission. The disposable path contract remains for selected-image copies and demo fixtures only. A failed encode stops analysis.
+
+## Decision 025 - Acknowledge reminders after display
+
+Migrate legacy rows transactionally with a pending default. Polling is read-only. Mark a batch delivered after its popup becomes visible and acknowledge it on dismissal. Retry a failed acknowledgement on the next tick. Requeue unacknowledged deliveries on store startup. This favors a repeated reminder after a crash over a lost reminder and assumes one running companion.
+
+## Decision 026 - Separate the first workflow preview from committed guidance
+
+Use bounded loopback NDJSON and chat-compatible SSE reads in the desktop worker. Send a validated first step over a Qt signal as a provisional plain-text view. Keep navigation and persistence gated on the complete schema. Recover eligible partial drafts with one redacted text-only correction within the remaining budget or use configured fallback. Cancel active reads on Esc or close. A corrected plan can replace the preview.
+
+## Decision 027 - Restrict Co-Pilot to a confirmed single-file transaction
+
+The normal Verify Python panel opens a separate opt-in dialog. Tutor, demo and provider output cannot enable it. Accept pasted unified diffs for one explicitly chosen local file under the working folder. Use strict context and hunk counts, AST-check Python, invalidate edited previews, and require confirmation. Atomically publish a private backup before replacing the target. Roll back only while the latest result and backup still match. Never execute the proposed code. See [security limits](SECURITY.md#file-modification-safety).

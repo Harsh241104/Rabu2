@@ -37,7 +37,7 @@ After an online plan is cached, offline mode can replay the roadmap, preserve pr
 - If a temporary screenshot file is required, enforce a short TTL and delete it after success or failure.
 - Never store raw screenshots in SQLite or logs.
 - Tutor Mode cannot edit project files. Rabu writes its own plans and session records under `.data`.
-- Co-Pilot Mode, if implemented, proposes a diff and requires confirmation.
+- Co-Pilot review accepts a pasted diff and requires explicit confirmation. It is disabled by default.
 
 ## Current repository state
 
@@ -47,7 +47,7 @@ After an online plan is cached, offline mode can replay the roadmap, preserve pr
 - `bootstrap.py` wires adapters to the shared services in `application/`. Dependency and privacy checks live in `tests/unit/test_architecture.py`.
 - The desktop supports optional task context, session-only provider settings, progress, offline resume, history and local Python syntax checks.
 - The CLI supports `--demo-mode`, `--analyze IMAGE`, and `--offline-plan PLAN_ID`.
-- The Windows build in `dist/acceptance/Rabu` passes both packaged demo checks. Live Ollama produced ten validated steps via both local protocols after controlled primary failures. See `docs/RELEASE_EVIDENCE.md` for timing, desktop checks and remaining physical acceptance.
+- The four-slice build in `dist/release-5c82f52/Rabu` passes both packaged demo checks. Decisions 024-027 cover memory-only live input, acknowledged reminders, local workflow previews and the separate opt-in patch dialog. Tutor remains read-only. Live Ollama produced ten validated steps via both local protocols after controlled primary failures. See `docs/RELEASE_EVIDENCE.md` for timing, desktop checks and remaining physical acceptance.
 
 ## Current limitations
 

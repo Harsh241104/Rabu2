@@ -2,6 +2,25 @@
 
 Updated 2026-12-13
 
+## Four-slice Windows build, 2026-12-13
+
+Source commit `5c82f52aaed96f7239225267db1a88b4951370c6` on `feature/rabu2-3d-model`. The gates passed in order.
+
+| Commit | Gate | Result |
+| --- | --- | --- |
+| `35814fb` | Capture foundation and architecture | 24 passed |
+| `0026559` | Reminder delivery | 4 passed |
+| `e72802c` | Guidance recovery and bug ladder | 27 passed |
+| `5c82f52` | Full offscreen suite | 166 passed in 16.34 s |
+
+Ruff lint and format checks passed across 79 Python files. Loopback tests split synthetic steps across frames, blocked the tail, exercised correction, and verified Esc and close cancellation. These tests do not establish a live Ollama latency improvement.
+
+Built with Python 3.13.5 and PyInstaller 6.22.3 using the Windows build flags and isolated output paths. Both packaged `--verify-demo` scenarios (bug and workflow) exited 0 in fresh folders with Python paths cleared and Qt offscreen. Only `sessions.sqlite3` appeared in their data directories. ZIP integrity and file-name exclusions passed for `dist/release-5c82f52/Rabu-Windows.zip` (180 files, 50,818,594 bytes). SHA-256 is `bf5e3091ce95f828ad121b5c51c97f195cd9e2f5c6dcd5801efba2f9c41d09b8`.
+
+The resource script reported 4.1 MiB for its Python process. Discard this value for app budgeting because it may reflect the launcher. Independent measurements verified Qt6Core.dll in the packaged Rabu process. After a five-second warm-up, ten one-second hidden offscreen idle samples averaged 67.78 MiB working set (66.28 to 68.30 MiB), with 42.55 MiB final private memory and 0.03125 CPU seconds over the sample. No model inference or foreground rendering was measured.
+
+Outstanding checks include a clean machine, physical mixed-DPI displays, notification area interactions, real provider timings and forced process interruption during writes. Earlier measurements below belong to separate builds.
+
 ## Source verification on the 3D branch
 
 On 2026-12-13 the source tree at `21d1269` included the companion changes from `f8bf1b6`. Ruff lint passed and all 77 files under `src` and `tests` passed the format check. The offscreen suite passed all 136 tests in 17.76 seconds using a fresh pytest temporary directory and a 50 ms Python thread switch interval for that test process.

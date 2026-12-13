@@ -28,11 +28,11 @@ alias for `RabuApplication`. Dependency checks live in
 | Owner | Local state | Lifetime |
 | --- | --- | --- |
 | `FloatingPet` | Size, position, quiet mode and sleep sound in `.data/companion.ini` | Normal runs only |
-| `reminders.Reminders` | Due time and plain text in `.data/reminders.sqlite3` | Until the next due poll |
+| `reminders.Reminders` | Due time and plain text in `.data/reminders.sqlite3` | Pending until visible, deleted on dismissal |
 | `plans.gate.Notebook` via `bootstrap.py` | Topics, review intervals, results and completed minutes in `.data/gate.sqlite` | In memory for demo, persistent otherwise |
 | Qt focus timer | Active countdown | Ends on cancellation, completion or exit |
 
-The floating UI imports `rabu.reminders` directly for local scheduling. Every five seconds it checks for due messages, including missed times after restart. A due poll removes rows before the popup appears. A crash in that gap can lose the alert. Quiet mode preserves the popup. This path uses neither capture nor a provider.
+The floating UI imports `rabu.reminders` directly for local scheduling. Every five seconds it checks for due messages, including missed times after restart. A visible popup moves pending rows to delivered. Dismissal acknowledges them. Reopening the store recovers any unacknowledged rows. Quiet mode preserves the popup. This path uses neither capture nor a provider.
 
 **Study** fetches an explicitly selected Python chapter. Its practice plan uses the existing validated plan cache. GATE practice uses built-in questions independently of that fetch.
 
@@ -40,8 +40,7 @@ The floating UI imports `rabu.reminders` directly for local scheduling. Every fi
 
 1. The user selects a route, optionally enters a task and explicitly approves a screen capture or image. The application consumes one
    approval before the capture adapter runs on the GUI thread.
-2. The application reads the disposable capture and deletes its temporary
-   file immediately. A selected source file stays intact. Only live screen
+2. Live capture encodes directly to bytes through QBuffer. Read and immediately unlink disposable copies for selected images and fixtures. A selected source file stays intact. Only live screen
    capture requests an optional UI Automation snapshot.
 3. The worker takes the prepared bytes once. It rejects inputs that have
    waited 15 seconds or longer since preparation began. If a primary or
@@ -57,7 +56,7 @@ The floating UI imports `rabu.reminders` directly for local scheduling. Every fi
 ```text
 Approved screen capture or selected file
   → Consume one approval
-  → Read and remove temporary capture
+  → Encode live pixels in memory or read and remove a disposable copy
   → Redact likely secrets
   → Configured online or local provider
   → Validate structured response
@@ -105,7 +104,7 @@ request, modify files, or continuously monitor the screen. See
 - The AI provider must return validated structured data.
 - The privacy layer must run before the cloud provider.
 - The session store and plan cache must not persist raw screenshots.
-- Temporary screenshot data must be deleted after analysis or failure.
+- Live capture must never create a screenshot file. Dispose of temporary file inputs immediately after reading, including failures.
 - The guidance engine controls hint progression and roadmap progression.
 - Every provider must use the same response schema.
 - Demo fixtures and cached plans bypass live capture and remote providers. Local tools can read their own stores.
@@ -140,3 +139,11 @@ The desktop uses `desktop/panels.py` for provider selection, saved plans, histor
 ## Deferred architecture
 
 Webcam analysis, voice services, vector memory, mandatory local GPU models, and autonomous file editing are intentionally not part of the initial architecture. Provider selection remains configurable so the product is not tied to Gemini, ChatGPT, or any other single service.
+
+## Local workflow streaming
+
+The worker subscribes through the application service. The local HTTP provider reads NDJSON or SSE with a bounded response size and checks cancellation during socket reads. The parser reads the first object in the top-level steps array. Workflow guidance bounds its text and validates any normalized target. The UI presents plain text only. No partial plan reaches storage or enables navigation. Esc and close interrupt the active stream. Full schema validation, correction and fallback remain provider responsibilities.
+
+## Optional Co-Pilot boundary
+
+The normal Verify Python tool can open a modal patch review. Only that dialog calls the local verification engine, with one explicitly selected path. The domain preview contains before and after text and the unified diff. No provider or Tutor service has an apply operation. Backups persist under the working folder's `.data/backups/`. One-click rollback is available for the last edit only while that dialog remains active.

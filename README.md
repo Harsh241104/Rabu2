@@ -41,7 +41,7 @@ Use `E:\Rabu2` on `feature/rabu2-3d-model` for the combined Windows companion an
 
 ### Local reminders
 
-Right-click Fird and choose **Add reminder**. Enter a message and a local 24-hour time such as `16:30`. A time that has already passed schedules the reminder for tomorrow. Pending messages stay in `.data/reminders.sqlite3` until delivery. Keep Rabu running for on-time alerts. Missed reminders appear when you next start the normal app.
+Right-click Fird and choose **Add reminder**. Enter a message and a local 24-hour time such as `16:30`. A time that has already passed schedules the reminder for tomorrow. Pending messages stay in `.data/reminders.sqlite3` until you dismiss the popup. Keep Rabu running for on-time alerts. Missed reminders appear when you next start the normal app.
 
 Fird gives a curious look when a reminder is within 15 minutes, then waves and shows a bubble and a plain-text popup when due. Gestures only play when the pet is available. Quiet mode keeps the popup and suppresses the bubble and gestures. Greetings vary by time of day. Demo mode keeps its fixed greeting and ignores reminders.
 
@@ -241,7 +241,8 @@ Run the full suite from a normal Windows terminal if that occurs.
 - Tutor Mode cannot edit project files.
 - Model output is validated and treated as untrusted data.
 - Windows is the MVP platform.
-- Co-Pilot Mode remains optional and requires confirmed diffs before changes.
+- In normal mode, open **Verify Python** > **Review a local diff**. Enable Co-Pilot, select one existing file inside the working directory, paste a unified diff and review both versions before confirming. Use **Roll back last patch** before closing the dialog. Backups remain private in `.data/backups/`. Read [the limits](docs/SECURITY.md#file-modification-safety) first.
+- Live screenshots stay in memory. Local desktop workflows can show a provisional first step. Esc cancels an active stream. Only a validated full plan is saved.
 
 Start with [Project context](docs/PROJECT_CONTEXT.md) and
 [Project rules](RULES.md). See [the implementation plan](PLANS.md) for

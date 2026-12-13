@@ -92,3 +92,12 @@ bootstrap → concrete implementations of application ports
 ```
 
 The UI must not call providers directly, and providers must not know about UI files.
+
+## Capture, delivery and Co-Pilot changes
+
+| Flow | Code | Regression checks |
+| --- | --- | --- |
+| In-memory live input | `src/rabu/desktop/capture.py`, `src/rabu/application/ports.py`, `src/rabu/application/service.py` | `tests/unit/test_architecture.py` |
+| Reminder migration and acknowledgement | `src/rabu/reminders.py`, `src/rabu/desktop/floating.py` | `tests/unit/test_reminders.py` |
+| Local stream and preview | `src/rabu/providers/online.py`, `src/rabu/providers/guidance.py`, `src/rabu/guidance/workflow_mode.py`, `src/rabu/application/service.py`, `src/rabu/desktop/window.py` | `tests/unit/test_guidance_recovery.py` |
+| Patch preview and rollback | `src/rabu/domain/models.py`, `src/rabu/verification/patch_engine.py`, `src/rabu/verification/python_checks.py`, `src/rabu/desktop/panels.py` | `tests/unit/test_patch_engine.py` |
