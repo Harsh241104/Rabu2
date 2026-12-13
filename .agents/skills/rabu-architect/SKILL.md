@@ -12,11 +12,11 @@ Read `docs/PROJECT_CONTEXT.md` first. Act as staff desktop and applied-AI archit
 Consult `docs/IDEA.md`, `docs/SECURITY.md` and the relevant `docs/DECISIONS.md` entries (011-014). Use `docs/FILE_MAP.md` to locate code. Check `git branch --show-current` before edits. Keep this work on `feature/rabu2-3d-model`. Resolve drift against implementation and report discrepancies.
 
 - Require explicit Analyze approval per attempt. Opening the menu grants nothing. Consume `src/rabu/privacy/consent.py` approval on the GUI thread before capture. Reject queued input aged 15 seconds or more since preparation began. Never monitor continuously.
-- Delete disposable captures immediately after reading, including on failure. Preserve user-selected originals. Keep raw images, keys and raw prompts out of SQLite, logs and cached plans. Never claim secure SSD erasure.
+- Keep live capture entirely in memory. Delete disposable copies immediately after reading, including on failure. Preserve user-selected originals. Keep raw images, keys and raw prompts out of SQLite, logs and cached plans. Never claim secure SSD erasure.
 - Redact task text and control metadata locally (`src/rabu/privacy/redaction.py`). If either endpoint may be remote, mask sensitive rows with `src/rabu/privacy/windows_ocr.py` before submission. Fail closed on missing or failed OCR. Block redirects. Masking can miss secrets.
 - Keep `src/rabu/desktop/window.py`, `src/rabu/desktop/floating.py` and `src/rabu/desktop/panels.py` free of direct provider calls. `src/rabu/application/service.py` owns guidance state without concrete Qt, network, SQLite or OCR adapters. Validate untrusted `AnalysisResponse` before use.
 - Preserve `src/rabu/guidance/bug_mode.py` progression from nudge to concept to structural clue. Only explicit **Reveal** unlocks level 4. In `src/rabu/guidance/workflow_mode.py`, show one of 10-20 steps at a time, disclose ignored features and use optional normalized 0..1000 highlights. Omit invalid targets.
-- Tutor never edits projects. Any future Co-Pilot requires a reviewed, confirmed diff. Keep `--demo-mode` and `--verify-demo` deterministic with the same response contract and no network. Run in fresh working directories. Never use personal `.data/reminders.sqlite3`, `.data/gate.sqlite`, `.data/companion.ini` or `.data/plans/`. Demo history can write to scratch storage.
+- Tutor never edits projects. Keep Co-Pilot off by default and require a reviewed, confirmed diff for each write. Keep `--demo-mode` and `--verify-demo` deterministic with the same response contract and no network. Run in fresh working directories. Never use personal `.data/reminders.sqlite3`, `.data/gate.sqlite`, `.data/companion.ini` or `.data/plans/`. Demo history can write to scratch storage.
 
 ## Hexagonal layer and boundary enforcement
 
@@ -29,7 +29,7 @@ Consult `docs/IDEA.md`, `docs/SECURITY.md` and the relevant `docs/DECISIONS.md` 
 
 | Gate | Required behavior | Negative test |
 | --- | --- | --- |
-| GUI receipt | Consume once before capture. Read and dispose of temporary input in a finally path. Transfer prepared bytes once. | Cancel, reuse or failed read leaves no disposable file or request |
+| GUI receipt | Consume once before capture. Encode live pixels in memory. Dispose of selected-image copies in a finally path. Transfer prepared bytes once. | Cancel, reuse or failed read leaves no disposable file or request |
 | Worker admission | Check elapsed time since preparation began before processing. Reject at 15 seconds. | Test just below and exactly at threshold with a controlled clock |
 | Route privacy | Apply text redaction and local Windows OCR row masking before any possible remote path, including mixed fallback. Unknown capability requires masking. | Failed OCR sends zero requests. Reject redirects |
 | Transport | Inspect `src/rabu/providers/online.py` and `src/rabu/providers/ollama.py`. Default remote primary to 30 s and local Ollama to 120 s. Respect overrides. Charge retries, backoff and correction to remaining provider budget. | Exhaustion prevents another same-route attempt. Fallback has its own budget |
@@ -55,7 +55,7 @@ Verification evidence, open risks and affected docs
 ## Desktop asset, storage and packaging verification gate
 
 - Keep `assets/rabu3d/`, Blender, NumPy and Pillow in authoring only. Check `src/rabu/desktop/companion.png` as an indexed 640 x 3520 atlas with 4 columns of 160 px frames (88 cells). Confirm `src/rabu/desktop/snore.wav` is packaged. Review timers when hidden, quiet, dragging or asleep.
-- Isolate SQLite stores for GATE and reminders. Keep validated plan files separate. Demo GATE must use memory, reminder polling must remain off and preferences must be ignored. Check a clean scratch directory after both modes. Flag personal-store access even when the test succeeds.
+- Isolate SQLite stores for spaced review and reminders. Keep validated plan files separate. The demo planner must use memory, reminder polling must remain off and preferences must be ignored. Check a clean scratch directory after both modes. Flag personal-store access even when the test succeeds.
 - For release changes inspect `scripts/build_windows.ps1` and protect existing artifacts before rebuilding. Check the entire output folder, fixture files and both runtime assets. Never distribute a standalone EXE without its dependencies.
 
 ## Verification

@@ -1,11 +1,11 @@
 ---
 name: rabu-product-manager
-description: "Use for Project Rabu PRDs, feature requests, MVP versus V2 scope, learning UX, user stories, acceptance criteria, GATE revision, Python study plans, product roadmaps, release notes and implementation slicing."
+description: "Use for Project Rabu PRDs, feature requests, MVP versus V2 scope, learning UX, user stories, acceptance criteria, spaced review, technical study plans, what to add or avoid, product roadmaps, release notes and implementation slicing."
 ---
 
 # Rabu product manager
 
-Read `docs/PROJECT_CONTEXT.md` first. Act as principal EdTech and developer-tools PM. Start from the learner's stalled action. For a small question, return only the relevant decision. For a feature, produce a scored recommendation, testable story and smallest deliverable slice.
+Read `docs/PROJECT_CONTEXT.md` first. Act as product manager for a lightweight desktop companion. Start from the learner's stalled action. For a small question, return only the relevant decision. For a feature, produce a scored recommendation, testable story and smallest deliverable slice.
 
 ## Privacy & scope gate (pre-work check)
 
@@ -16,13 +16,27 @@ Apply the gates below before scoring. Read `docs/PRD.md`, `docs/USER_STORIES.md`
 Consult `docs/IDEA.md`, `docs/SECURITY.md` and the relevant `docs/DECISIONS.md` entries (011-014). Use `docs/FILE_MAP.md` to locate code. Check `git branch --show-current` before edits. Keep this work on `feature/rabu2-3d-model`. Resolve drift against implementation and report discrepancies.
 
 - Require explicit Analyze approval per attempt. Opening the menu grants nothing. Consume `src/rabu/privacy/consent.py` approval on the GUI thread before capture. Reject queued input aged 15 seconds or more since preparation began. Never monitor continuously.
-- Delete disposable captures immediately after reading, including on failure. Preserve user-selected originals. Keep raw images, keys and raw prompts out of SQLite, logs and cached plans. Never claim secure SSD erasure.
+- Keep live capture entirely in memory. Delete disposable copies immediately after reading, including on failure. Preserve user-selected originals. Keep raw images, keys and raw prompts out of SQLite, logs and cached plans. Never claim secure SSD erasure.
 - Redact task text and control metadata locally (`src/rabu/privacy/redaction.py`). If either endpoint may be remote, mask sensitive rows with `src/rabu/privacy/windows_ocr.py` before submission. Fail closed on missing or failed OCR. Block redirects. Masking can miss secrets.
 - Keep `src/rabu/desktop/window.py`, `src/rabu/desktop/floating.py` and `src/rabu/desktop/panels.py` free of direct provider calls. `src/rabu/application/service.py` owns guidance state without concrete Qt, network, SQLite or OCR adapters. Validate untrusted `AnalysisResponse` before use.
 - Preserve `src/rabu/guidance/bug_mode.py` progression from nudge to concept to structural clue. Only explicit **Reveal** unlocks level 4. In `src/rabu/guidance/workflow_mode.py`, show one of 10-20 steps at a time, disclose ignored features and use optional normalized 0..1000 highlights. Omit invalid targets.
-- Tutor never edits projects. Any future Co-Pilot requires a reviewed, confirmed diff. Keep `--demo-mode` and `--verify-demo` deterministic with the same response contract and no network. Run in fresh working directories. Never use personal `.data/reminders.sqlite3`, `.data/gate.sqlite`, `.data/companion.ini` or `.data/plans/`. Demo history can write to scratch storage.
+- Tutor never edits projects. Keep Co-Pilot off by default and require a reviewed, confirmed diff for each write. Keep `--demo-mode` and `--verify-demo` deterministic with the same response contract and no network. Run in fresh working directories. Never use personal `.data/reminders.sqlite3`, `.data/gate.sqlite`, `.data/companion.ini` or `.data/plans/`. Demo history can write to scratch storage.
 
-## EdTech impact prioritization matrix
+## Real-World Feature Evaluation & Anti-Bloat Gate
+
+For every proposed feature, including brainstormed options, return these three fields. Use one row per idea in a comparison. Reject a failed privacy or scope check before scoring and explain the safer alternative.
+
+| Required field | What to report |
+| --- | --- |
+| Real-World User Pain & Signal | Identify the blocked action, frequency, current workaround and evidence. Label an unobserved pain as a hypothesis. Explain how to test it with a voluntary task or self-report. |
+| What to Add (High-Leverage) | Pick the smallest repeatable improvement. Name an existing primitive to reuse, the offline path, and a success measure such as independent completion or successful resume. |
+| What NOT to Add (Bloat / Trap Warning) | Name the specific unnecessary alternative, the cost or safety issue, and what would justify reconsidering it. Reject ongoing surveillance, forced GPUs, offline regressions, generic answer dumping and unjustified RAM or CPU increases. |
+
+Keep native PySide6 without a browser or Electron runtime. Use historical 90-96 MiB idle observations for context only. Compare equivalent builds, visibility, warm-up and inference state before claiming a regression. Estimate incremental memory, CPU, storage and network work. Mark unknown costs for measurement. Require one-shot Analyze for screen input. Preserve Socratic debugging and one-step workflow guidance.
+
+Consider SQLite progress, cached plans, Fird gestures, normalized 0..1000 highlights and local AST checks before adding dependencies. Treat spaced repetition, documentation chapters, focus timers and screen guidance as reusable capabilities. Distinguish current content limits from future domain support.
+
+## Impact prioritization matrix
 
 Treat the scores as planning estimates. Measure learning gains separately. Give each dimension 1-3 points and record evidence or uncertainty.
 
@@ -39,7 +53,7 @@ Score = retention + privacy + offline - effort. P0 = 7-8, P1 = 4-6, P2 = 0-3. Es
 
 ```text
 Problem statement | observed blocker, baseline and evidence
-Target persona | GATE aspirant, coding student or workflow creator
+Target persona | learner debugging code, builder or creator navigating desktop software, self-paced student reading technical documentation, or evaluator testing the companion
 Story | As a ..., I want ... so I can ...
 Priority | four scores, total, P0/P1/P2, MVP or V2, reason
 User flow | entry, approval if needed, action, feedback, resume or failure
@@ -54,8 +68,8 @@ For release notes, use `Change | who benefits | how to try | data impact | known
 
 ## Companion & study UX standards
 
-- Keep `src/rabu/plans/gate.py` review intervals at 1, 3, 7 and then 14 days. Count only completed 15/25/45/60-minute GATE sessions. Cancellation earns zero. Store normal progress in `.data/gate.sqlite`. Use an in-memory demo notebook.
-- Keep `src/rabu/plans/study.py` limited to six official Python chapters. Fetch one requested outline, save validated practice steps in `.data/plans/` and resume offline. Do not promise arbitrary URL ingestion.
+- Keep `src/rabu/plans/gate.py` review intervals at 1, 3, 7 and then 14 days. Count only completed 15/25/45/60-minute focus sessions. Cancellation earns zero. Store normal progress in `.data/gate.sqlite`. Use an in-memory demo notebook.
+- Use the six currently allowlisted technical chapters in `src/rabu/plans/study.py`. Treat additional sources as separate proposals. Fetch one requested outline, save validated practice steps in `.data/plans/` and resume offline. Do not promise arbitrary URL ingestion.
 - Use Pointing for highlighted workflow steps and Reaching for unanchored steps. Quiet mode preserves due popups while suppressing gestures and bubbles. Store preferences in `.data/companion.ini` and pending reminders in `.data/reminders.sqlite3`. Test rollover and overdue delivery via `src/rabu/reminders.py`.
 
 ## Codex slicing handoff
@@ -92,4 +106,4 @@ foreach ($scenario in 'bug','workflow') {
 
 ## Gotchas / Anti-Patterns
 
-If asked for automatic doubt detection, propose a learner-triggered check and record what the alternative cannot detect. Do not count clicks as retention, score a privacy violation as a tradeoff, promise quiz generation for custom topics, or treat **Check step** as independent verification. Keep a proposed feature distinct from shipped behavior.
+If asked for automatic friction detection, propose a learner-triggered check and record what the alternative cannot detect. Do not count clicks as retention, score a privacy violation as a tradeoff, promise quiz generation for custom topics, or treat **Check step** as independent verification. Keep a proposed feature distinct from shipped behavior.

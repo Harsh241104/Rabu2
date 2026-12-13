@@ -1,6 +1,6 @@
 ---
 name: rabu-prompt-eval
-description: "Use for Rabu multimodal prompt tuning, qwen2.5vl:3b or Ollama latency, Gemini and chat protocols, mode drift, schema failures, streaming previews, correction budgets and normalized highlight accuracy."
+description: "Use for Rabu multimodal prompt tuning, local vision model or Ollama latency, content generation and chat protocols, mode drift, schema failures, streaming previews, correction budgets and normalized highlight accuracy."
 ---
 
 # Rabu prompt evaluation

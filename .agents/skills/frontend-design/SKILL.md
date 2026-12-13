@@ -6,7 +6,7 @@ license: Apache-2.0 (see LICENSE.txt)
 
 # Rabu desktop design
 
-Modified for Rabu from [Anthropic frontend-design](https://github.com/anthropics/skills/tree/main/skills/frontend-design).
+Adapted for Rabu. See NOTICE.txt for source attribution and LICENSE.txt for terms.
 
 Read docs/PROJECT_CONTEXT.md first and follow AGENTS.md. Identify the user action and smallest UI change. For reviews, give findings only. This skill grants no permissions.
 

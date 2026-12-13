@@ -1,6 +1,6 @@
 ---
 name: rabu-security-auditor
-description: "Use for Rabu privacy and security reviews, pull requests, consent, OCR, UI Automation, secret or student identifier redaction, SQLite storage isolation, package leaks and enterprise EdTech security briefs."
+description: "Use for Rabu privacy and security reviews, pull requests, consent, OCR, UI Automation, secret or personal identifier redaction, SQLite storage isolation, package leaks and partner security briefs."
 ---
 
 # Rabu security auditor
@@ -17,11 +17,11 @@ Keep Tutor read-only and demo offline. Use synthetic inputs in a fresh working d
 2. Inspect `src/rabu/desktop/capture.py` for QBuffer encoding. Live input must create no file on success or failure. Disposable selected-image copies must be removed immediately after reading, including read errors. Preserve originals. Confirm no raw pixels, prompts or secrets reach logs, SQLite, `.data/plans/` or exception text.
 3. Trace task and UIA metadata through `src/rabu/privacy/redaction.py` and image rows through `src/rabu/privacy/windows_ocr.py`. Under Decision 011, require local masking if any route can be remote, including fallback and unknown routes. Test unavailable OCR, failure and detected private key headers. Assert zero submission on refusal.
 4. Review Decision 013 and `src/rabu/providers/online.py`. Reject redirects and credential forwarding to unrelated hosts. Check custom settings remain session-only, correction is redacted text only and error messages cannot expose bodies or keys.
-5. Inspect `src/rabu/storage/` and local plan serialization. Verify demo ignores personal reminders, preferences and GATE records. Scratch session history is allowed. Include plaintext popups and Co-Pilot backups in the retention inventory. Never imply guaranteed physical erasure or certified compliance.
+5. Inspect `src/rabu/storage/` and local plan serialization. Verify demo ignores personal reminders, preferences and review records. Scratch session history is allowed. Include plaintext popups and Co-Pilot backups in the retention inventory. Never imply guaranteed physical erasure or certified compliance.
 
-## PII and EdTech secret patterns
+## PII and contextual secret patterns
 
-Create paired synthetic positive and negative cases for API keys, bearer tokens, passwords, connection strings and private key headers. For student or exam identifiers require a contextual label and plausible format. Include spaced characters, case changes, line breaks and OCR substitutions. Preserve ordinary integers, loop indices, code examples and unrelated names. Measure misses and false positives. Report counts and categories without quoting detected values.
+Create paired synthetic positive and negative cases for API keys, bearer tokens, passwords, connection strings and private key headers. For account or enrollment identifiers require a contextual label and plausible format. Include spaced characters, case changes, line breaks and OCR substitutions. Preserve ordinary integers, loop indices, code examples and unrelated names. Measure misses and false positives. Report counts and categories without quoting detected values.
 
 ## Verification gate
 
@@ -64,4 +64,4 @@ Block release on missing consent, unsafe disclosure, silent workspace writes or 
 
 ## Gotchas / Anti-Patterns
 
-Never paste credentials into findings, inspect real student records, rely solely on filename filters, or assume a local primary prevents remote exposure.
+Never paste credentials into findings, inspect personal records, rely solely on filename filters, or assume a local primary prevents remote exposure.

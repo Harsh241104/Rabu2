@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rabu Skill Router"
+  short_description: "Choose and sequence the right Rabu project skills"
+  default_prompt: "Use $rabu-skill-router to decide whether we should add offline workflow reminders."
