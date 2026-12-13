@@ -37,6 +37,6 @@ Review the full before/after text before confirming. Keep `.data/backups/` priva
 
 ## Local companion data
 
-Treat the working directory’s `.data` folder as private. Reminder text and local due times are readable in `reminders.sqlite3`. GATE topics, review dates and practice results live in `gate.sqlite`. Pet preferences and screen position live in `companion.ini`. Keep these files out of commits, screenshots and support bundles.
+Treat the working directory’s `.data` folder as private. Reminder text and local due times are readable in `reminders.sqlite3`. Review topics, review dates and practice results live in `gate.sqlite`. Pet preferences and screen position live in `companion.ini`. Keep these files out of commits, screenshots and support bundles.
 
-Reminder text appears as plain text in a popup even in quiet mode. Avoid sensitive content on shared displays. Dismissal removes the database row without guaranteeing physical erasure. These features need no capture, voice or network service. Demo mode skips the reminder store and persistent pet preferences. Its in-memory GATE notebook does not prevent separate demo history writes.
+Reminder text appears as plain text in a popup even in quiet mode. Avoid sensitive content on shared displays. Dismissal removes the database row without guaranteeing physical erasure. These features need no capture, voice or network service. Demo mode skips the reminder store and persistent pet preferences. Its in-memory planner notebook does not prevent separate demo history writes.

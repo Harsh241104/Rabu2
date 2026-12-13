@@ -34,7 +34,7 @@ def test_planner_and_focus(qtbot):
     pet = w._floating
     dialog = GateDialog(w, w._factory, pet)
     qtbot.addWidget(dialog)
-    dialog.topic.setCurrentText("My GATE topic")
+    dialog.topic.setCurrentText("My review topic")
     dialog.duration.setCurrentIndex(0)
     dialog.save.click()
     dialog.review.click()
@@ -106,7 +106,7 @@ def test_revision_intervals_and_priority():
     assert book.scores()[1] == ("Algorithms", 1, 1, 1)
 
 
-def test_gate_menu_and_demo_isolation(qtbot, monkeypatch, tmp_path):
+def test_review_planner_menu_and_demo_isolation(qtbot, monkeypatch, tmp_path):
     from PySide6.QtCore import QTimer
     from PySide6.QtWidgets import QApplication
 
@@ -124,7 +124,8 @@ def test_gate_menu_and_demo_isolation(qtbot, monkeypatch, tmp_path):
             dialog.reject()
 
     QTimer.singleShot(30, start)
-    window._pet_action("GATE")
+    assert "Review planner" in [a.text() for a in window._floating.menu.actions()]
+    window._pet_action("Review planner")
     assert window._floating.study.isActive()
     assert window._floating.focus_minutes == 45
     assert window._floating.isVisible()

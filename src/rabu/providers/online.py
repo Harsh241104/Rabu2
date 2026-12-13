@@ -1,7 +1,6 @@
 """Provider-neutral JSON HTTP adapter.
 
-Supports OpenAI-compatible endpoints (Groq, OpenRouter, GitHub Models, Ollama /v1,
-LM Studio), native Ollama /api/chat, and Gemini generateContent endpoints, with
+Supports chat completions, native local chat and generateContent endpoints, with
 automatic retries on transient HTTP 429/503 responses and optional fallback endpoints.
 """
 
@@ -425,7 +424,7 @@ def _detect_protocol(endpoint: str) -> str:
 
 
 def _strict_schema(node: dict[str, Any]) -> dict[str, Any]:
-    """Translate Gemini schema types to strict JSON Schema without mutating them."""
+    """Translate generateContent schema types to strict JSON Schema without mutating them."""
     kind = node["type"].lower()
     result = dict(node)
     result["type"] = [kind, "null"] if result.pop("nullable", False) else kind
@@ -490,7 +489,7 @@ def _build_http_request(
 
     if protocol == "openai":
         if not model:
-            raise ProviderError("RABU_PROVIDER_MODEL is required for OpenAI-compatible endpoints")
+            raise ProviderError("RABU_PROVIDER_MODEL is required for chat completions endpoints")
         payload: dict[str, Any] = {
             "model": model,
             "messages": [

@@ -7,8 +7,9 @@ Help users solve coding problems and complete complex software workflows without
 ## MVP users
 
 - A learner debugging a visible coding error.
-- A creator following a visible multi-step workflow.
-- A judge evaluating the product through demo mode.
+- A builder or creator following a multi-step desktop workflow.
+- A self-paced student working through technical documentation.
+- An evaluator evaluating the product through demo mode.
 
 ## Functional requirements
 
@@ -57,9 +58,9 @@ Help users solve coding problems and complete complex software workflows without
 
 - Keep the tutor session when switching to Fird or minimizing to the tray. Support keyboard access and a taskbar fallback.
 - Accept a nonempty message and a local 24-hour time. Schedule past times for tomorrow. Show overdue alerts after restart and retain the popup in quiet mode.
-- Offer a 25-minute standalone focus timer and GATE sessions of 15, 25, 45 or 60 minutes. Credit completed sessions only.
+- Offer a 25-minute standalone focus timer and planner sessions of 15, 25, 45 or 60 minutes. Credit completed sessions only.
 - Support custom revision topics, spaced reviews and twelve built-in practice questions. Custom topics do not generate questions.
-- Fetch one of six Python chapter outlines on request and resume saved exercises offline. Keep demo mode independent of network access, saved reminders and persistent GATE records.
+- Fetch one of six Python chapter outlines on request and resume saved exercises offline. Keep demo mode independent of network access, saved reminders and persistent planner records.
 
 ## Non-functional requirements
 
@@ -74,7 +75,7 @@ Help users solve coding problems and complete complex software workflows without
 
 ## Acceptance criteria
 
-- A judge can launch demo mode and complete both demo scenarios.
+- An evaluator can launch demo mode and complete both demo scenarios.
 - Tutor Mode never modifies user project files.
 - A cached plan remains usable after network access is disabled.
 - The app clearly distinguishes hints from full resolutions.

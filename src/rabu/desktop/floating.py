@@ -410,7 +410,7 @@ class FloatingPet(QWidget):
         for name in (
             "Open tutor",
             "Analyze options",
-            "GATE",
+            "Review planner",
             "Study",
             "Saved plans",
             "History",

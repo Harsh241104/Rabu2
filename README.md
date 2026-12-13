@@ -1,15 +1,15 @@
 # Project Rabu
 
-Rabu is a privacy-first Windows desktop coding and software-workflow companion.
+Rabu is a privacy-first Windows desktop learning and software-workflow companion.
 It analyzes a screenshot only after the user clicks **Analyze**, then provides
 Socratic hints or a one-step-at-a-time workflow roadmap through a lightweight
 desk pet.
 
 [Quick start](#quick-start) · [Modes](#choose-a-mode) · [Shortcuts](#keyboard-shortcuts) · [Provider setup](#online-provider-setup) · [Privacy](#privacy-and-scope)
 
-| Offline tutor | GATE revision planner |
+| Offline tutor | Review planner |
 | :---: | :---: |
-| ![Fird offering the Simple/Bug demo without screen capture](docs/screenshots/tutor.png) | ![GATE planner with a topic, review date and focus duration](docs/screenshots/gate.png) |
+| ![Fird offering the Simple/Bug demo without screen capture](docs/screenshots/tutor.png) | ![Review planner with a topic, review date and focus duration](docs/screenshots/gate.png) |
 
 ## Choose a mode
 
@@ -22,7 +22,7 @@ Start with **Demo** to try a lesson. For your own work, launch normally. You can
 | Python chapters | Unavailable | Replay saved practice plans | Fetch one of six official outlines |
 | Fird, gestures, quiet mode and focus timer | Fixed greeting and temporary preferences | Local | Local |
 | Reminders | Disabled | Local, including overdue alerts | Local |
-| GATE revision and quizzes | Resets on exit | Saved locally | Saved locally |
+| Spaced review and quizzes | Resets on exit | Saved locally | Saved locally |
 | Python syntax checks | Local | Local | Local |
 | Session history and summaries | Demo runs can write local history | Local | Local |
 
@@ -55,13 +55,13 @@ Launch from source with `python -m rabu.desktop_entry --demo-mode` after install
 
 Right-click the pet to start or cancel a focus timer. The default is 25 minutes. It runs only while Rabu is open. Quiet mode suppresses greetings and motion. Size, quiet mode and the last dragged pet position are local preferences. Demo runs ignore these preferences.
 
-### GATE practice
+### Review planner and practice
 
-Right-click Fird and choose **GATE**, or open **Show study tools** in the tutor. Choose a topic or type your own, pick a revision date and save. **Start focus** starts a 15, 25, 45 or 60 minute timer for that topic. Only completed sessions count. You can cancel from the pet menu. A break reminder appears at the end.
+Right-click Fird and choose **Review planner**, or open **Show study tools** in the tutor. Choose a topic or type your own, pick a revision date and save. **Start focus** starts a 15, 25, 45 or 60 minute timer for that topic. Only completed sessions count. You can cancel from the pet menu. A break reminder appears at the end.
 
 Select a saved topic and mark it revised to schedule the next review in 1, 3, 7 and then 14 days. **Practice** offers 12 original warm-up questions covering algorithms, operating systems, databases and general aptitude. The planner accepts additional topics without generating questions. Missed questions return after another question and flag their topic for review. The score summary prioritizes outstanding misses and then the historical error rate.
 
-Normal runs remember topics, dates, review counts, completed minutes, practice outcomes and the last saved topic and duration in the local working folder at .data/gate.sqlite. Keep this folder private. Demo sessions use an in-memory notebook that resets on exit. No cloud connection is needed for GATE practice.
+Normal runs remember topics, dates, review counts, completed minutes, practice outcomes and the last saved topic and duration in the local working folder at .data/gate.sqlite. Keep this folder private. Demo sessions use an in-memory notebook that resets on exit. No cloud connection is needed for review and practice.
 
 ### Minimize and restore
 
@@ -158,10 +158,11 @@ Omit `--desktop` to print the first guidance item in the terminal. The helper sc
 
 Choose **Settings** for a session-only endpoint. For persistent configuration or CLI use, create or edit `.env` in the working directory. Keep existing values you need. Never commit credentials.
 
-This example uses Gemini with an optional local Ollama fallback. Replace the placeholder privately. Remove the fallback lines if you do not have that model installed.
+This template uses a chat completions endpoint and an optional local fallback. Replace the example address, model and key privately before use. Remove the fallback lines if you do not have that model installed.
 
 ```dotenv
-RABU_PROVIDER_ENDPOINT=https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent
+RABU_PROVIDER_ENDPOINT=https://provider.invalid/v1/chat/completions
+RABU_PROVIDER_MODEL=replace-with-your-vision-model
 RABU_PROVIDER_API_KEY=replace-with-your-key
 RABU_PROVIDER_TIMEOUT=30
 RABU_PROVIDER_FALLBACK_ENDPOINT=http://localhost:11434/v1/chat/completions

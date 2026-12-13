@@ -8,7 +8,7 @@
 - As a user, I want Rabu to state what it is ignoring so that I understand the roadmap's limitations.
 - As a user, I want the relevant screen area highlighted so that I can locate the next action quickly.
 - As a user, I want a session summary so that I can review what I learned.
-- As a judge, I want demo mode to work without credentials so that I can evaluate the product quickly.
+- As an evaluator, I want demo mode to work without credentials so that I can evaluate the product quickly.
 
 ## Desktop stories covered by the current build
 
@@ -24,7 +24,7 @@
 
 - As a learner, I can return from the tray or pet to the same lesson without losing my place.
 - As a student, I can schedule a local reminder, close Rabu and receive an overdue alert after restart.
-- As a GATE candidate, I can plan revisions, record completed focus time and revisit missed questions.
+- As a self-paced learner, I can plan revisions, record completed focus time and revisit missed questions.
 - As a Python learner, I can save a supported chapter plan online and continue offline.
 - As a presenter, I can show the [emotion gallery](screenshots/fird.png) and practice in demo mode without opening my personal reminders.
 

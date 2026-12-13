@@ -437,10 +437,10 @@ class RabuWindow:
                     button.hide()
                     tools.addWidget(button)
                 layout.addLayout(tools)
-                gate = QPushButton("GATE   /   Plan and practice")
+                gate = QPushButton("Review planner   /   Plan and practice")
                 gate.setObjectName("toolBtn")
-                gate.clicked.connect(lambda: self._open_tool("GATE"))
-                self._tools["GATE"] = gate
+                gate.clicked.connect(lambda: self._open_tool("Review planner"))
+                self._tools["Review planner"] = gate
                 gate.hide()
                 layout.addWidget(gate)
 
@@ -659,7 +659,7 @@ class RabuWindow:
                     return
                 dialog = None
                 try:
-                    if page == "GATE":
+                    if page == "Review planner":
                         dialog = GateDialog(self, self._factory, self._floating)
                         if dialog.exec():
                             self._switch_view(True)

@@ -33,7 +33,7 @@ Use the regular desktop app and a synthetic test image. Choose **Settings** to s
 
 ## Optional companion walkthrough
 
-1. Press Esc to return to Fird. Open the pet menu with Shift+F10 and select **GATE**. Save a revision topic and try **Practice**. Demo progress resets on exit.
+1. Press Esc to return to Fird. Open the pet menu with Shift+F10 and select **Review planner**. Save a revision topic and try **Practice**. Demo progress resets on exit.
 2. Choose **Preview emotions** and select a pose. Return to the pet, select **Minimize to tray** and click the Rabu icon to restore it.
 3. Show **Quiet mode** and the focus timer. Cancel the timer before ending the walkthrough.
 

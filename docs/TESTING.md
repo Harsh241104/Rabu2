@@ -106,7 +106,7 @@ The reminder tests exercise date rollover, the 15-minute threshold, persistence,
 
 1. Add a reminder for two minutes ahead. Restart before it is due. Check for a popup and, with Fird idle and visible, a wave and bubble. Wait another polling interval to check for duplicates.
 2. Enable quiet mode and repeat with Rabu closed until after the due time. Reopen and expect a popup without a gesture or bubble.
-3. Restore from the Windows tray, cancel a focus timer and check that no minutes were credited. Complete a GATE session, reopen the app and check the saved total.
-4. Launch with `--demo-mode` in the same folder. Verify the reminder menu entry is absent and the GATE notebook starts empty. Check the saved topic again after returning to normal mode.
+3. Restore from the Windows tray, cancel a focus timer and check that no minutes were credited. Complete a focus session, reopen the app and check the saved total.
+4. Launch with `--demo-mode` in the same folder. Verify the reminder menu entry is absent and the planner notebook starts empty. Check the saved topic again after returning to normal mode.
 
 Record physical tray, display and timing results separately from offscreen checks in [release evidence](RELEASE_EVIDENCE.md).

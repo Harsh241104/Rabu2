@@ -34,7 +34,7 @@ alias for `RabuApplication`. Dependency checks live in
 
 The floating UI imports `rabu.reminders` directly for local scheduling. Every five seconds it checks for due messages, including missed times after restart. A visible popup moves pending rows to delivered. Dismissal acknowledges them. Reopening the store recovers any unacknowledged rows. Quiet mode preserves the popup. This path uses neither capture nor a provider.
 
-**Study** fetches an explicitly selected Python chapter. Its practice plan uses the existing validated plan cache. GATE practice uses built-in questions independently of that fetch.
+**Study** fetches an explicitly selected Python chapter. Its practice plan uses the existing validated plan cache. The review planner uses built-in questions independently of that fetch.
 
 ## Desktop handoff
 
@@ -138,7 +138,7 @@ The desktop uses `desktop/panels.py` for provider selection, saved plans, histor
 
 ## Deferred architecture
 
-Webcam analysis, voice services, vector memory, mandatory local GPU models, and autonomous file editing are intentionally not part of the initial architecture. Provider selection remains configurable so the product is not tied to Gemini, ChatGPT, or any other single service.
+Webcam analysis, voice services, vector memory, mandatory local GPU models, and autonomous file editing are intentionally not part of the initial architecture. Provider selection remains configurable so the product is not tied to a single service.
 
 ## Local workflow streaming
 

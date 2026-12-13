@@ -121,10 +121,7 @@ class ApplicationFactory:
             raise ValueError("Invalid provider address")
         if is_local_endpoint(endpoint):
             return "Local / Ollama" if parsed.port == 11434 else "Local / " + parsed.hostname
-        host = (
-            "Gemini" if parsed.hostname == "generativelanguage.googleapis.com" else parsed.hostname
-        )
-        return "Cloud / " + host
+        return "Cloud / " + parsed.hostname
 
     def choices(self) -> list[tuple[str, str]]:
         if self.demo_mode:

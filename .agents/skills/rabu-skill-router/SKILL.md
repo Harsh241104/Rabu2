@@ -23,7 +23,7 @@ Load the chosen instructions from `../<skill-name>/SKILL.md` relative to this fi
 | Packaging an .exe, pytest, Ruff, DPI scaling, RAM or CPU benchmarks, `docs/RELEASE_EVIDENCE.md` | `rabu-release-qa` |
 | Opt-in file diffs, patch previews, AST verification or rollback safety | `rabu-copilot-governor` |
 | Fird sprite atlas, Blender poses, emotion gallery or animation frames | `rabu-animation` |
-| Concrete PySide6 layouts, control styling and accessibility review | `frontend-design` |
+| Concrete PySide6 layouts, control styling and accessibility review | `rabu-architect` with [desktop design guidance](../../reference/frontend-design/GUIDE.md) |
 
 ## Multi-skill chaining rules
 

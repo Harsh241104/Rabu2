@@ -2,24 +2,24 @@
 
 ## One-line idea
 
-Project Rabu is a privacy-first Windows desktop coding and software-workflow companion that analyzes user-approved screenshots and provides step-by-step guidance through a lightweight PySide6 desk pet.
+Project Rabu is a privacy-first Windows desktop learning and software-workflow companion that analyzes user-approved screenshots and provides step-by-step guidance through a lightweight PySide6 desk pet.
 
 ## Problem
 
-Developers often get stuck while debugging code or following complex software workflows. Generic chat tools can provide large, unexplained answers, but they do not guide the user through the problem in context or preserve a simple learning progression.
+Learners and builders often get stuck while debugging code or following complex software workflows. Generic chat tools can provide large, unexplained answers, but they do not guide the user through the problem in context or preserve a simple learning progression.
 
 Rabu should help users understand and complete work without immediately spoiling the solution.
 
 ## Target users
 
-- Students learning programming or technical software workflows.
+- Self-paced students studying technical documentation.
 - Developers debugging isolated errors.
-- Creators following multi-step workflows in tools such as Blender.
-- Hackathon judges evaluating an interactive AI-assisted desktop workflow.
+- Builders and creators following multi-step desktop workflows.
+- Evaluators evaluating an interactive AI-assisted desktop workflow.
 
 ## Proposed solution
 
-Rabu runs as a lightweight, frameless Windows desktop companion. The user clicks an **Analyze** button to approve a screenshot for analysis. Rabu uses a configured online or local AI provider to understand the visible coding or software-workflow context, then selects one of two guidance modes:
+Rabu runs as a lightweight, frameless Windows desktop companion. The user opens **Analyze** and explicitly approves a screen capture or selected image. Rabu uses a configured online or local AI provider to understand the visible coding or software-workflow context, then selects one of two guidance modes:
 
 1. **Simple/Bug Mode** — uses a strict four-level Socratic hint ladder for isolated bugs and errors.
 2. **Complex Workflow Mode** — creates a basic 10–20 step roadmap, explicitly lists advanced features and settings being ignored, and guides the user through one step at a time with screen highlights.
@@ -83,7 +83,7 @@ For multi-step tasks such as Blender animation or software configuration, Rabu m
 
 ## Avatar and interface
 
-Fird uses locally rendered character frames in a frameless PySide6 window. The pet menu provides reminders, focus sessions, GATE revision and practice, a motion gallery, quiet mode and tray controls. Time-based greetings use text. The optional sleep sound is local. The web UI is an archived prototype. The desktop includes optional task input, approval actions, provider settings and status, hint and roadmap controls, progress, highlights, saved plans, local history and a Python syntax checker. Verification parses snippets without executing them or confirming that a workflow step succeeded.
+Fird uses locally rendered character frames in a frameless PySide6 window. The pet menu provides reminders, focus sessions, spaced review and practice, a motion gallery, quiet mode and tray controls. Time-based greetings use text. The optional sleep sound is local. The web UI is an archived prototype. The desktop includes optional task input, approval actions, provider settings and status, hint and roadmap controls, progress, highlights, saved plans, local history and a Python syntax checker. Verification parses snippets without executing them or confirming that a workflow step succeeded.
 
 ## Operating modes
 
@@ -99,7 +99,7 @@ Fird uses locally rendered character frames in a frameless PySide6 window. The p
 - Explicitly opt-in.
 - May propose a limited diff or patch.
 - Requires user confirmation before any file change.
-- Is optional for the hackathon and should only be implemented if the core workflow is stable.
+- Is optional for the initial release and should only be implemented if the core workflow is stable.
 
 ## Session summary
 
@@ -175,7 +175,7 @@ The final demo must run in `--demo-mode` and, when configured, with an enabled o
 - The application remains lightweight enough for the target idle resource budget.
 - A standalone runnable release and live demo path are available.
 
-## Competition advantage
+## Product strengths
 
 Rabu is not just a chatbot or a screen-reading assistant. Its differentiators are:
 

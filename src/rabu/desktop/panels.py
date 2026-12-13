@@ -265,7 +265,7 @@ class GateDialog(QDialog):
 
     def __init__(self, parent, factory, pet):
         super().__init__(parent)
-        self.setWindowTitle("Fird | GATE")
+        self.setWindowTitle("Fird | Review planner")
         self.setStyleSheet(
             _STYLE
             + """
@@ -282,7 +282,7 @@ class GateDialog(QDialog):
         self.card = None
         root = QVBoxLayout(self)
         root.setContentsMargins(18, 18, 18, 18)
-        head = QLabel("GATE   /   Study with Fird")
+        head = QLabel("Review planner   /   Study with Fird")
         head.setObjectName("heading")
         root.addWidget(head)
         root.addWidget(

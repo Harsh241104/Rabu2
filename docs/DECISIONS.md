@@ -95,7 +95,7 @@ File editing is excluded from Tutor Mode. Co-Pilot Mode is optional and must not
 
 ## Decision 015 - Keep desktop design guidance local to Rabu
 
-- Adapt Anthropic's frontend-design skill in `.agents/skills/frontend-design` for PySide6 and synthetic demo reviews. Preserve its Apache license. The skill supplies contributor guidance only.
+- Adapt the frontend design guidance for PySide6 and synthetic demo reviews. Preserve the Apache license and attribution alongside the [design reference](../.agents/reference/frontend-design/GUIDE.md). It supplies contributor guidance only.
 - Review upstream changes as a diff before updating. Preserve the local consent and offline rules and exclude automatic screenshots, downloads and executable helpers.
 
 ## Decision 016 - Keep guidance beside a compact desk pet
@@ -145,11 +145,11 @@ Use Blender to generate the reach, teaching pointer and standing motion from the
 - Expand the approved official Python chapter list from three to six with the same direct HTTPS fetch and validation limits.
 - Native Ollama roadmap generation omits optional target rectangles to reduce response work. Keep contextual controls and the goal, strict validation and the configured time budget. Other protocols keep their original schemas.
 
-## GATE practice and Fird animation
+## Review planner and Fird animation
 
 - Use local Qt mouse events inside the pet widget. No global pointer poll, screenshot or monitoring is needed. Keep the 90-second sleep deadline and quiet mode. Bake weight transfer, backpack settling and asymmetric expressions offline.
 - Store the shared 88-frame animation as indexed PNG with reserved alpha gradients and gold. Reuse the last converted tile and lower idle and sleep timer frequency.
-- Open the GATE store lazily. Keep demo state in memory and real practice in local SQLite. Count completed focus sessions only. Review intervals are product defaults. Prioritize unresolved mistakes and show the learner the results behind the recommendation.
+- Open the planner store lazily. Keep demo state in memory and real practice in local SQLite. Count completed focus sessions only. Review intervals are product defaults. Prioritize unresolved mistakes and show the learner the results behind the recommendation.
 - Use an original offline question bank. No generated claims about exam coverage or predictions of exam scores.
 
 ## Windows acceptance and local workflow reliability
@@ -163,7 +163,7 @@ Use Blender to generate the reach, teaching pointer and standing motion from the
 
 Use the existing Fird poses and Qt event loop for local greetings and one-shot reminders. Only the normal pet polls SQLite, every five seconds. The floating UI may import the dedicated reminders module. Demo mode never opens this store. No legacy browser runtime, speech stack, new network path or system-wide activity tracking is required.
 
-Keep the active focus countdown in memory and save completed GATE minutes separately from one-shot reminders. The reminder store removes due rows before displaying a plain-text popup, so delivery has no acknowledgement or retry guarantee. See [local data handling](SECURITY.md#local-companion-data) and [architecture](ARCHITECTURE.md#fird-and-local-study-tools).
+Keep the active focus countdown in memory and save completed focus minutes separately from one-shot reminders. The reminder store removes due rows before displaying a plain-text popup, so delivery has no acknowledgement or retry guarantee. See [local data handling](SECURITY.md#local-companion-data) and [architecture](ARCHITECTURE.md#fird-and-local-study-tools).
 
 ## Decision 024 - Keep approved live capture in memory
 

@@ -16,7 +16,7 @@ Use this map to locate the implementation for each product feature.
 - Runtime frames and sound in `src/rabu/desktop/companion.png` and `src/rabu/desktop/snore.wav`. Model and motion sources live under `assets/rabu3d/`.
 - Earlier standalone pet widget in `src/rabu/desktop/pet.py`
 - Greeting selection and reminder scheduling in `src/rabu/reminders.py`, checked by `tests/unit/test_reminders.py`
-- GATE notebook and chapter plans in `src/rabu/plans/gate.py` and `src/rabu/plans/study.py`, checked by `tests/unit/test_gate.py` and `tests/unit/test_companion_study.py`
+- Review notebook and chapter plans in `src/rabu/plans/gate.py` and `src/rabu/plans/study.py`, checked by `tests/unit/test_gate.py` and `tests/unit/test_companion_study.py`
 - Demo UI images in [screenshots](screenshots/)
 - Desktop settings, saved plans, history and syntax panels: `src/rabu/desktop/panels.py`
 - Windows application window: `src/rabu/desktop/window.py`
@@ -44,7 +44,7 @@ Use this map to locate the implementation for each product feature.
 - Guidance validation and optional highlight handling: `src/rabu/providers/guidance.py`
 - Deterministic offline demo provider: `src/rabu/providers/demo.py`
 - User-configured online provider: `src/rabu/providers/online.py`
-- Gemini, OpenAI-compatible and Ollama request formats, retries and text-only correction: `src/rabu/providers/online.py`
+- Content generation, chat completions and local chat request formats, retries and text-only correction: `src/rabu/providers/online.py`
 - Local Ollama lifecycle: `src/rabu/providers/ollama.py`
 
 ## Guidance modes
