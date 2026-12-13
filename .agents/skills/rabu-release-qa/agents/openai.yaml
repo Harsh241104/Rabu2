@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rabu Release QA"
+  short_description: "Validate Windows packaging, displays and resource use"
+  default_prompt: "Use $rabu-release-qa to verify the Windows ZIP and both offline demo scenarios."
