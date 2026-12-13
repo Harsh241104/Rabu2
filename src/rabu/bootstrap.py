@@ -8,6 +8,7 @@ from urllib.parse import urlparse
 
 if TYPE_CHECKING:
     from PySide6.QtGui import QScreen
+from functools import cached_property
 from uuid import uuid4
 
 from rabu.application.service import AnalysisRun, RabuApplication
@@ -17,6 +18,7 @@ from rabu.desktop.uia import snapshot_interactive_controls
 from rabu.domain.enums import GuidanceMode
 from rabu.guidance.engine import GuidanceEngine
 from rabu.plans.cache import DesktopPlanCache, PlanCache
+from rabu.plans.gate import Notebook
 from rabu.plans.study import CHAPTERS, fetch_chapter
 from rabu.privacy.windows_ocr import mask_cloud_image
 from rabu.providers.demo import DemoProvider
@@ -212,6 +214,10 @@ class ApplicationFactory:
         if not primary:
             service.uia_snapshot = None
         return True
+
+    @cached_property
+    def notebook(self) -> Notebook:
+        return Notebook(self.demo_mode)
 
     def create(
         self, *, source: Path | None = None, scenario: GuidanceMode = GuidanceMode.BUG

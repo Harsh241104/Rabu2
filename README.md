@@ -13,7 +13,15 @@ Open **Show study tools** for saved plans, history and Python syntax checks. In 
 
 Launch from source with `python -m rabu.desktop_entry --demo-mode` after installing the desktop dependencies. Click the floating pet or press Enter to open the tutor. Drag to move, right-click or press Shift+F10 for shortcuts, and select **Pet** to collapse the tutor without ending the session. **Analyze options** opens the choices without capturing anything.
 
-Right-click the pet to start or cancel one 25-minute focus timer. It runs only while Rabu is open. Quiet mode suppresses greetings and motion. Size, quiet mode and the last dragged pet position are local preferences. Demo runs ignore these preferences.
+Right-click the pet to start or cancel a focus timer. The default is 25 minutes. It runs only while Rabu is open. Quiet mode suppresses greetings and motion. Size, quiet mode and the last dragged pet position are local preferences. Demo runs ignore these preferences.
+
+### GATE practice
+
+Right-click Fird and choose **GATE**, or open **Show study tools** in the tutor. Choose a topic or type your own, pick a revision date and save. **Start focus** starts a 15, 25, 45 or 60 minute timer for that topic. Only completed sessions count. You can cancel from the pet menu. A break reminder appears at the end.
+
+Select a saved topic and mark it revised to schedule the next review in 1, 3, 7 and then 14 days. **Practice** offers 12 original warm-up questions covering algorithms, operating systems, databases and general aptitude. The planner accepts additional topics without generating questions. Missed questions return after another question and flag their topic for review. The score summary prioritizes outstanding misses and then the historical error rate.
+
+Normal runs remember topics, dates, review counts, completed minutes, practice outcomes and the last saved topic and duration in the local working folder at .data/gate.sqlite. Keep this folder private. Demo sessions use an in-memory notebook that resets on exit. No cloud connection is needed for GATE practice.
 
 Press **F1** for shortcuts. **Ctrl+Shift+A** opens analysis choices, **Ctrl+Right** advances when available, **Ctrl+Shift+R** repeats and **Esc** dismisses actions or returns to the pet. **Check step** saves a self-assessment in local history. It never inspects the desktop. Use **Verify Python** separately for syntax.
 
@@ -188,7 +196,7 @@ milestones and [agent instructions](AGENTS.md) for the coding workflow.
 
 ## Preview emotions
 
-Right-click the floating pet and choose **Preview emotions** in a build that includes the gallery. Select a tile to replay its gesture or choose **Play all** for one pass. Fird breathes and blinks between gestures. Idle adjusts the straps after nine seconds in the floating view. At 90 seconds Fird snores once and keeps blowing bubbles while visibly asleep. Disable **Sleep sound** in the pet menu to keep the bubbles, or use **Quiet mode** to disable both. The preview has its own **Sound** switch. The gallery runs separately from guidance and uses no screen capture or provider. From the project environment, run `python -m rabu.desktop_entry --preview-emotions`.
+Right-click the floating pet and choose **Preview emotions** in a build that includes the gallery. Select a tile to replay its gesture or choose **Play all** for one pass. Fird breathes and blinks between gestures. Fird follows pointer movements inside the pet window. Clicking him opens the tutor with a playful reaction when idle. After nine seconds he adjusts his straps, then looks around, stretches and yawns. At 90 seconds Fird snores once and keeps blowing bubbles while visibly asleep. Disable **Sleep sound** in the pet menu to keep the bubbles, or use **Quiet mode** to disable both. The preview has its own **Sound** switch. The gallery runs separately from guidance and uses no screen capture or provider. From the project environment, run `python -m rabu.desktop_entry --preview-emotions`.
 
 
 ## Authoring character motion

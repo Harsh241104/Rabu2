@@ -144,3 +144,10 @@ Use Blender to generate the reach, teaching pointer and standing motion from the
 - Bind approved live capture and highlighting to the tutor display. Skip primary-display control metadata on other monitors. Suppress live targets for file input and offline replay. A step check repeats the current task and records learner confirmation only.
 - Expand the approved official Python chapter list from three to six with the same direct HTTPS fetch and validation limits.
 - Native Ollama roadmap generation omits optional target rectangles to reduce response work. Keep contextual controls and the goal, strict validation and the configured time budget. Other protocols keep their original schemas.
+
+## GATE practice and Fird animation
+
+- Use local Qt mouse events inside the pet widget. No global pointer poll, screenshot or monitoring is needed. Keep the 90-second sleep deadline and quiet mode. Bake weight transfer, backpack settling and asymmetric expressions offline.
+- Store the shared 88-frame animation as indexed PNG with reserved alpha gradients and gold. Reuse the last converted tile and lower idle and sleep timer frequency.
+- Open the GATE store lazily. Keep demo state in memory and real practice in local SQLite. Count completed focus sessions only. Review intervals are product defaults. Prioritize unresolved mistakes and show the learner the results behind the recommendation.
+- Use an original offline question bank. No generated claims about exam coverage or predictions of exam scores.

@@ -231,21 +231,21 @@ def test_workflow_keyboard_progress_and_content_fit(qtbot, monkeypatch, tmp_path
     assert w._summary.isVisible()
 
 
-def test_emotion_gallery_has_all_nine_poses_and_stops(qtbot):
+def test_emotion_gallery_has_all_twelve_poses_and_stops(qtbot):
     from rabu.desktop.floating import EmotionPreview
 
     gallery = EmotionPreview()
     qtbot.addWidget(gallery)
     gallery.show()
-    assert len(gallery.tiles) == 9
+    assert len(gallery.tiles) == 12
     for i, tile in enumerate(gallery.tiles):
-        cell = (0, 1, 2, 43, 4, 5, 6, 7, 30)[i]
+        cell = (0, 1, 2, 43, 4, 5, 6, 7, 30, 80, 85, 87)[i]
         expected = tile.sheet.copy((cell % 4) * 160, (cell // 4) * 160, 160, 160)
         assert not expected.isNull()
         assert tile.pixmap().toImage() == QPixmap.fromImage(expected).toImage()
     gallery.sound_button.setChecked(False)
     gallery.play.click()
-    for index in range(9):
+    for index in range(12):
         assert gallery.index == index
         assert gallery.buttons[index].isChecked()
         gallery.advance()

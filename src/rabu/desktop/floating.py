@@ -47,6 +47,10 @@ class Mascot(QLabel):
     """Shared pre-rendered poses with a slow breathing cadence between gestures."""
 
     poses: ClassVar[dict[str, int]] = {
+        "stretch": 85,
+        "yawn": 87,
+        "curious": 80,
+        "play": 6,
         "walk": 68,
         "idle": 0,
         "blink": 1,
@@ -63,6 +67,10 @@ class Mascot(QLabel):
     sequences: ClassVar[dict[str, tuple[int, ...]]] = {
         "idle": (0, 0, 9, 9, 10, 11, 11, 10, 9, 10, 11, 10, 9, 0, 12, 1, 12, 0),
         "blink": (0, 0, 12, 1, 12, 0, 0, 0, 0, 0, 0, 17, 12, 1, 12, 0),
+        "stretch": (0, 12, 16, 84, 84, 85, 85, 85, 85, 85, 85, 84, 84, 16, 12, 0),
+        "yawn": (0, 12, 86, 86, 87, 87, 87, 87, 87, 87, 87, 87, 86, 86, 12, 1, 12, 0),
+        "curious": (0, 80, 80, 80, 17, 82, 82, 82, 81, 81, 81, 12, 1, 12, 0),
+        "play": (17, 12, 16, 84, 6, 6, 84, 16, 17, 0),
         "walk": tuple(range(68, 80)),
         "reach": tuple(range(31, 56)),
         "wave": (16, 8, 3, 14, 2, 15, 2, 14, 2, 15, 2, 14, 3, 8, 16, 0, 12, 1, 12, 0),
@@ -97,14 +105,16 @@ class Mascot(QLabel):
             4,
             4,
         ),
-        "sleep": (5,) * 30,
+        "sleep": (5,) * 22,
     }
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
         self.setFixedSize(88, 88)
         self.setScaledContents(True)
+        self._last_index = -1
         self.leftward = False
+        self.look = None
         self.rng = Random(0)
         self.sheet = _atlas()
         self._breath = QTimer(self)
@@ -144,7 +154,12 @@ class Mascot(QLabel):
             self._playing = False
 
     def _draw(self, index: int, progress: float | None = None) -> None:
-        tile = QPixmap.fromImage(self.sheet.copy((index % 4) * 160, (index // 4) * 160, 160, 160))
+        if index != self._last_index:
+            self._base = QPixmap.fromImage(
+                self.sheet.copy((index % 4) * 160, (index // 4) * 160, 160, 160)
+            )
+            self._last_index = index
+        tile = self._base
         if self.pose == "walk" and not self.leftward:
             tile = tile.transformed(QTransform().scale(-1, 1))
         if self.pose in ("point", "walk") and progress is not None:
@@ -166,6 +181,8 @@ class Mascot(QLabel):
         if self.pose == "reach":
             # The jump and shadow are already baked. The glint meets the hand at the apex.
             lift = 0
+        elif self.pose == "play":
+            lift = 10 * pulse
         elif self.pose == "completed":
             lift = 7 * sin(3 * pi * t) * pulse
         if self.pose == "sleep":
@@ -253,8 +270,10 @@ class Mascot(QLabel):
                 return
             self._lid = 0
         else:
-            self._draw(17 if phase == 11 and self.rng.random() < 0.18 else 56 + phase)
-            self._breath.start(280 if phase < 6 else 335)
+            self._draw(
+                self.look or (17 if phase == 11 and self.rng.random() < 0.18 else 56 + phase)
+            )
+            self._breath.start(340 if phase < 6 else 385)
         self._phase = (self._phase + 1) % 60
 
     def set_state(self, state: str) -> None:
@@ -280,7 +299,7 @@ class Mascot(QLabel):
             if entering_sleep and self.sound:
                 self._snore(True)
             self._timer.setInterval(
-                {"walk": 59, "reach": 42, "point": 55, "blink": 55}.get(state, 75)
+                {"sleep": 102, "walk": 59, "reach": 42, "point": 55, "blink": 55}.get(state, 75)
             )
             self._timer.start()
             self._tick()
@@ -293,6 +312,8 @@ class Mascot(QLabel):
             self._transition = self._transition[1:]
             return
         frames = self.sequences[self.pose]
+        if self.pose in ("stretch", "yawn", "curious") and self._frame:
+            self._timer.setInterval(110)
         self._draw(frames[self._frame], self._frame / len(frames))
         self._frame += 1
         if self._frame == len(frames):
@@ -300,7 +321,7 @@ class Mascot(QLabel):
             if self.state not in ("analyzing", "sleep", "walk"):
                 self._timer.stop()
                 self._snore(False)
-                if self.state == "wave":
+                if self.state in ("wave", "stretch", "curious", "play", "yawn"):
                     self.pose = "idle"
                 self._draw(0 if self.pose in ("blink", "reach") else self.poses[self.pose])
                 if self.pose == "idle":
@@ -330,6 +351,8 @@ class FloatingPet(QWidget):
         self.rest = QTimer(self)
         self.rest.setSingleShot(True)
         self.rest.timeout.connect(self._sleep)
+        self.focus_topic = None
+        self.focus_minutes = 25
         self.study = QTimer(self)
         self.study.setSingleShot(True)
         self.study.timeout.connect(self._break_due)
@@ -338,6 +361,8 @@ class FloatingPet(QWidget):
         self.setAccessibleName("Fird. Press Enter for tutor or Shift F10 for shortcuts.")
         self.setToolTip("Open tutor · Drag to move · Right-click for shortcuts")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setMouseTracking(True)
+        self._gesture = 0
         self._press: QPoint | None = None
         self._offset = QPoint()
         self._dragging = False
@@ -379,6 +404,7 @@ class FloatingPet(QWidget):
         for name in (
             "Open tutor",
             "Analyze options",
+            "GATE",
             "Study",
             "Saved plans",
             "History",
@@ -419,8 +445,10 @@ class FloatingPet(QWidget):
 
     def _adjust_bag(self) -> None:
         if self.isVisible() and not self.sprite.quiet and self.sprite.pose == "idle":
-            self.sprite.set_state("idle")
-            self.adjust_bag.start(23000 if self.demo else self.sprite.rng.randint(16000, 29000))
+            poses = ("idle", "curious", "stretch", "yawn")
+            self.sprite.set_state(poses[self._gesture % 4])
+            self._gesture += 1
+            self.adjust_bag.start(23000 if self.demo else self.sprite.rng.randint(16000, 23500))
 
     def _sound(self, enabled: bool) -> None:
         self.sprite.sound = enabled
@@ -443,25 +471,32 @@ class FloatingPet(QWidget):
     def toggle_study(self) -> None:
         if self.study.isActive():
             self.study.stop()
-            self.focus_action.setText("Start 25-minute focus")
+            self.focus_topic = None
+            self.focus_action.setText(f"Start {self.focus_minutes}-minute focus")
             self.say("Focus timer stopped")
         else:
-            self.study.start(25 * 60 * 1000)
+            self.study.start(self.focus_minutes * 60 * 1000)
             self.focus_action.setText("Cancel focus timer")
-            self.say("25 minutes of focus")
+            self.say(f"{self.focus_minutes} min. You got this!")
 
     def _break_due(self) -> None:
-        self.focus_action.setText("Start 25-minute focus")
+        self.study.stop()
+        self.focus_action.setText(f"Start {self.focus_minutes}-minute focus")
         self.requested.emit("Break due")
 
     def _sleep(self) -> None:
-        if self.isVisible() and not self.sprite.quiet and self.sprite.state == "idle":
+        if (
+            self.isVisible()
+            and not self.sprite.quiet
+            and self.sprite.state in ("idle", "curious", "stretch", "yawn")
+        ):
             self.sprite.set_state("sleep")
 
     def greet(self, state: str) -> None:
         self.rest.stop()
         self.adjust_bag.stop()
-        if state == "idle":
+        if state in ("idle", "play"):
+            self._gesture = 0
             if not self.sprite.quiet:
                 self.say("Hi, I'm Fird! Click to open")
                 self.adjust_bag.start(9000)
@@ -544,8 +579,27 @@ class FloatingPet(QWidget):
             self.rest.start(90000)
             self.adjust_bag.start(9000 if self.demo else self.sprite.rng.randint(9000, 19000))
 
+    def leaveEvent(self, event) -> None:
+        self.sprite.look = None
+        super().leaveEvent(event)
+
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
         if self._press is None:
+            if (
+                self.sprite.pose == "idle"
+                and not self.sprite.quiet
+                and self.sprite._breath.isActive()
+            ):
+                d = event.position().toPoint() - self.sprite.geometry().center()
+                look = (
+                    (80 if d.x() < 0 else 81)
+                    if abs(d.x()) > abs(d.y())
+                    else (82 if d.y() < 0 else 83)
+                )
+                if self.sprite.look != look:
+                    self.sprite.look = look
+                    if not self.sprite._lid:
+                        self.sprite._draw(look)
             return
         pos = event.globalPosition().toPoint()
         if (pos - self._press).manhattanLength() >= QApplication.startDragDistance():
@@ -590,6 +644,9 @@ class EmotionPreview(QDialog):
         ("Celebrating", "completed", "Finishing guidance or ending a session"),
         ("Error", "error", "When an analysis fails"),
         ("Pointing", "point", "Teaching pointer for a highlighted step"),
+        ("Curious", "curious", "Looking around between study sessions"),
+        ("Stretch", "stretch", "A shoulder stretch while resting"),
+        ("Yawn", "yawn", "Winding down before sleep"),
     )
 
     def __init__(self, parent: QWidget | None = None) -> None:
@@ -658,8 +715,8 @@ class EmotionPreview(QDialog):
             button.clicked.connect(lambda checked=False, n=i: self.select(n))
             self.buttons.append(button)
             self.tiles.append(tile)
-            grid.addWidget(button, i // 3, i % 3)
-        self.detail = QLabel("Pick a pose to preview it, or play all nine.")
+            grid.addWidget(button, i // 4, i % 4)
+        self.detail = QLabel("Pick a pose to preview it, or play all twelve.")
         self.detail.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.detail.setFixedHeight(35)
         self.detail.setWordWrap(True)

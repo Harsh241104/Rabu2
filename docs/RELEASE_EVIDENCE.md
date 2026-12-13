@@ -64,3 +64,10 @@ The updated package is in `dist/emotions/Rabu`. Both packaged offline demo check
 - Windows 11 packaged bug and workflow verification both returned 0 from a fresh working folder with Python environment paths cleared. Verified all 180 ZIP entries and checked for environment files, local data, databases and authoring models. No personal screenshot was used.
 - Package size was 126,287,129 bytes expanded and 51,369,763 bytes compressed. Hidden demo working set was 95.98 MiB after warmup with 0.016 CPU seconds in a ten-second sample. This does not measure foreground rendering or inference.
 - Physical multi-display capture, independent clean Windows installation and sustained real-world inference remain unverified.
+
+## GATE review build
+
+- 126 tests passed. Ruff formatting and lint passed. The desktop tests include GATE menu entry, timer completion and cancellation, memory across reopen, weak topics, revision spacing, demo isolation, cursor reactions and the 12-pose gallery.
+- Qt decodes the indexed animation atlas to 2,252,800 bytes, down from 8,192,000 bytes before this change. The gallery and tutor share the image. Reviewed the contact sheet and both GATE tabs.
+- Both Windows packaged demo scenarios exited with code 0. 180 files, 125,705,787 bytes extracted, ZIP integrity verified. SHA-256 6CB8F0850F5AC2BE288D3FFF31AF46E8DCBE849F64C2723699DC874334FF99E5.
+- Side-by-side hidden demos measured 97.95 vs 90.52 MiB working set and 1.594 vs 0.266 CPU seconds over 82 seconds after four seconds of warmup. A shorter 20-second trial measured 93.33 vs 91.90 MiB and 0.125 vs 0.141 CPU seconds. CPU results vary with timing and window visibility. No general speedup is inferred. Focus completion was simulated without waiting for a real study session.

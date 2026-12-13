@@ -11,6 +11,7 @@ def ramp(t, a, b):
 
 @dataclass(frozen=True)
 class Pose:
+    sway: float = 0
     height: float = 0
     stretch: float = 1
     backpack: float = 0
@@ -26,6 +27,7 @@ def pose_at(action, t):
     if action == "stand":
         breath = (1 - cos(2 * pi * t)) / 2
         return Pose(
+            sway=0.021 * sin(2 * pi * t),
             stretch=1 + 0.023 * breath,
             backpack=-0.008 * sin(2 * pi * t),
             gaze=0.35 * sin(2 * pi * t),
@@ -49,12 +51,12 @@ def pose_at(action, t):
     height = 4 * 0.133 * u * (1 - u)
     prep = sin(pi * ramp(t, 0.02, 0.24))
     extension = sin(pi * ramp(t, 0.17, 0.39))
-    impact = sin(pi * ramp(t, 0.71, 0.88))
-    rebound = sin(pi * ramp(t, 0.83, 1))
+    impact = sin(pi * ramp(t, 0.72, 0.90))
+    rebound = sin(pi * ramp(t, 0.85, 1))
     pack = -0.026 * sin(2 * pi * ramp(t, 0.1, 0.58))
     if t > 0.73:
         elapsed = t - 0.73
-        pack = -0.045 * exp(-11 * elapsed) * sin(29 * elapsed)
+        pack = -0.045 * exp(-11 * elapsed) * sin(29 * elapsed) * (1 - ramp(t, 0.88, 1))
     return Pose(
         height=height,
         stretch=1 - 0.117 * prep + 0.054 * extension - 0.09 * impact + 0.018 * rebound,

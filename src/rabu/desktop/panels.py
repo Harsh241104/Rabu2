@@ -1,17 +1,21 @@
 """Small, local-only tools for the desktop companion."""
 
+from datetime import date
 from html import unescape
 
 from PySide6.QtCore import Qt, QThread
 from PySide6.QtWidgets import (
     QComboBox,
+    QDateEdit,
     QDialog,
+    QHBoxLayout,
     QLabel,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
     QPlainTextEdit,
     QPushButton,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -247,3 +251,204 @@ class ToolsDialog(QDialog):
             self.details.setPlainText(summary_text(self.factory.summary(key)))
         except (KeyError, OSError, ValueError):
             self.details.setPlainText("This session is unavailable.")
+
+
+class GateDialog(QDialog):
+    """Local planner and retrieval practice share the same topic memory."""
+
+    def __init__(self, parent, factory, pet):
+        super().__init__(parent)
+        self.setWindowTitle("Fird | GATE")
+        self.setStyleSheet(
+            _STYLE
+            + """
+        QTabWidget::pane {border:0}
+        QTabBar::tab {background:#103244;color:#c0deee;padding:10px 18px}
+        QTabBar::tab:selected {background:#19d9a5;color:#081228}
+        QDateEdit {background:#e7f7ff;color:#102738;padding:6px;border-radius:6px}
+        """
+        )
+        self.setFixedWidth(466)
+        self.pet = pet
+        self.book = factory.notebook
+        self.today = date.today
+        self.card = None
+        root = QVBoxLayout(self)
+        root.setContentsMargins(18, 18, 18, 18)
+        head = QLabel("GATE   /   Study with Fird")
+        head.setObjectName("heading")
+        root.addWidget(head)
+        root.addWidget(
+            QLabel(
+                "Demo progress lasts until exit."
+                if factory.demo_mode
+                else "Saved on this device. No screen or network access."
+            )
+        )
+        tabs = QTabWidget()
+        root.addWidget(tabs)
+        plan, quiz = QWidget(), QWidget()
+        tabs.addTab(plan, "Revision plan")
+        tabs.addTab(quiz, "Practice")
+        box = QVBoxLayout(plan)
+        box.setSpacing(10)
+        box.addWidget(QLabel("Choose a topic or type your own"))
+        self.topic = QComboBox()
+        self.topic.setEditable(True)
+        self.topic.lineEdit().setMaxLength(64)
+        self.topic.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+        self.topic.addItems(self.book.topics)
+        name, minutes = self.book.settings()
+        self.topic.setCurrentText(name)
+        box.addWidget(self.topic)
+        row = QHBoxLayout()
+        row.addWidget(QLabel("Review on"))
+        self.due = QDateEdit()
+        self.due.setDisplayFormat("dd MMM yyyy")
+        self.due.setCalendarPopup(True)
+        self.due.setDate(self.today())
+        row.addWidget(self.due)
+        self.duration = QComboBox()
+        for n in (15, 25, 45, 60):
+            self.duration.addItem(f"{n} min", n)
+        self.duration.setCurrentIndex(self.duration.findData(minutes))
+        row.addWidget(self.duration)
+        box.addLayout(row)
+        buttons = QHBoxLayout()
+        box.addLayout(buttons)
+        self.save = QPushButton("Save plan")
+        self.save.clicked.connect(self.schedule)
+        buttons.addWidget(self.save)
+        self.focus = QPushButton("Cancel active focus" if pet.study.isActive() else "Start focus")
+        self.focus.clicked.connect(self.start_focus)
+        buttons.addWidget(self.focus)
+        self.listing = QListWidget()
+        self.listing.itemClicked.connect(self.select_topic)
+        box.addWidget(self.listing)
+        self.review = QPushButton("I revised the selected topic")
+        self.review.clicked.connect(self.revise)
+        box.addWidget(self.review)
+        self.note = QLabel("Start small. Try one problem before reading the solution.")
+        self.note.setWordWrap(True)
+        self.note.setTextFormat(Qt.TextFormat.PlainText)
+        box.addWidget(self.note)
+        practice = QVBoxLayout(quiz)
+        practice.setSpacing(10)
+        practice.addWidget(QLabel("Original warm-up questions"))
+        self.subject = QComboBox()
+        self.subject.addItems([t for t in self.book.topics if self.book.next_card(t)])
+        self.subject.setCurrentText(name)
+        practice.addWidget(self.subject)
+        self.question = QLabel()
+        self.question.setWordWrap(True)
+        self.question.setMinimumHeight(50)
+        practice.addWidget(self.question)
+        self.options = []
+        for i in range(3):
+            button = QPushButton()
+            button.clicked.connect(lambda checked=False, n=i: self.answer(n))
+            self.options.append(button)
+            practice.addWidget(button)
+        self.result = QLabel()
+        self.result.setWordWrap(True)
+        self.result.setMinimumHeight(48)
+        practice.addWidget(self.result)
+        self.advance = QPushButton("Next question")
+        self.advance.clicked.connect(self.ask)
+        practice.addWidget(self.advance)
+        self.stats = QLabel()
+        self.stats.setWordWrap(True)
+        self.stats.setTextFormat(Qt.TextFormat.PlainText)
+        practice.addWidget(self.stats)
+        self.subject.currentIndexChanged.connect(self.ask)
+        self.refresh()
+        if self.listing.currentItem():
+            self.select_topic(self.listing.currentItem())
+        self.ask()
+
+    def select_topic(self, item):
+        name, due = item.data(Qt.ItemDataRole.UserRole)
+        self.topic.setCurrentText(name)
+        self.due.setDate(date.fromisoformat(due))
+        self.subject.setCurrentText(name)
+
+    def refresh(self):
+        self.listing.clear()
+        for name, due, count, minutes in self.book.plan():
+            when = "Due now" if due <= self.today().isoformat() else due
+            item = QListWidgetItem(f"{name}   /   {when}\n{count} reviews    {minutes} focus min")
+            item.setData(Qt.ItemDataRole.UserRole, (name, due))
+            self.listing.addItem(item)
+            if name == self.topic.currentText().strip():
+                self.listing.setCurrentItem(item)
+        scores = self.book.scores()
+        self.stats.setText(
+            "\n".join(
+                f"{topic}    {total - errors}/{total} correct    {pending} to retry"
+                for topic, total, errors, pending in scores
+            )
+            or "Missed questions return for practice."
+        )
+        if scores and scores[0][3]:
+            self.stats.setText("Revisit first - " + scores[0][0] + "\n" + self.stats.text())
+
+    def schedule(self):
+        name = self.topic.currentText().strip()
+        if not name:
+            self.note.setText("Enter a topic first.")
+            return False
+        self.book.schedule(name, self.duration.currentData(), self.due.date().toPython())
+        if self.topic.findText(name) < 0:
+            self.topic.addItem(name)
+        self.refresh()
+        self.note.setText("Saved. Try recalling the key idea from memory.")
+        return True
+
+    def start_focus(self):
+        if self.pet.study.isActive():
+            self.pet.toggle_study()
+            self.pet.focus_topic = None
+            self.focus.setText("Start focus")
+            self.note.setText("Focus stopped. No minutes recorded.")
+        elif self.schedule():
+            self.pet.focus_topic = self.topic.currentText().strip()
+            self.pet.focus_minutes = self.duration.currentData()
+            self.pet.toggle_study()
+            self.accept()
+
+    def revise(self):
+        item = self.listing.currentItem()
+        if not item:
+            self.note.setText("Select a saved topic first.")
+            return
+        name, _ = item.data(Qt.ItemDataRole.UserRole)
+        self.book.review(name, self.today())
+        self.topic.setCurrentText(name)
+        self.refresh()
+        self.select_topic(self.listing.currentItem())
+        self.note.setText("Good work. Your next review is scheduled.")
+
+    def ask(self):
+        self.card = self.book.next_card(self.subject.currentText(), self.card)
+        self.question.setText(self.card.prompt)
+        for button, text in zip(self.options, self.card.choices, strict=True):
+            button.setText(text)
+            button.setStyleSheet("")
+            button.setEnabled(True)
+        self.result.setText("Predict the result, then choose an answer.")
+        self.advance.setEnabled(False)
+
+    def answer(self, index):
+        if self.advance.isEnabled():
+            return
+        good = self.book.answer(self.card, index, self.today())
+        for button in self.options:
+            button.setEnabled(False)
+        self.options[index].setStyleSheet(
+            "color:#081228;background:#78f5d1" if good else "color:#081228;background:#ffbd97"
+        )
+        self.advance.setEnabled(True)
+        self.result.setText(
+            ("Well done! " if good else "Try this again later. ") + self.card.reason
+        )
+        self.refresh()

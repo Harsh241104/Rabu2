@@ -9,7 +9,7 @@ from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 OUTPUT = HERE.parents[1] / "src/rabu/desktop"
-STRIPS = (("face", 18), ("point", 13), ("reach", 25), ("stand", 12), ("walk", 12))
+STRIPS = (("face", 18), ("point", 13), ("reach", 25), ("stand", 12), ("walk", 12), ("acting", 8))
 TILE = 160
 
 
@@ -45,7 +45,38 @@ def pack():
             rgba[rgba[:, :, 3] < 5] = 0
             sheet.paste(Image.fromarray(rgba), (TILE * (offset % 4), TILE * (offset // 4)))
             offset += 1
-    sheet.save(OUTPUT / "companion.png", optimize=True)
+    # Allocate most palette entries to opaque shading. Reserve gradients
+    # for contact shadows and semi-transparent silhouette edges.
+    pixels = np.asarray(sheet)
+    alpha = pixels[:, :, 3]
+    ids = np.zeros(alpha.shape, dtype=np.uint8)
+    colors = [(0, 0, 0, 0)]
+    # Preserve the pointer tip even though it occupies very few pixels.
+    gold = (
+        (pixels[:, :, 0] > 225) & (pixels[:, :, 1] > 150) & (pixels[:, :, 2] < 130) & (alpha >= 200)
+    )
+    ids[gold] = 1
+    colors.append((252, 203, 72, 255))
+    for lo, hi, count in [
+        (1, 32, 4),
+        (32, 65, 5),
+        (65, 100, 6),
+        (100, 155, 6),
+        (155, 208, 8),
+        (208, 250, 10),
+        (250, 256, 215),
+    ]:
+        mask = (alpha >= lo) & (alpha < hi) & ~gold
+        samples = pixels[mask]
+        quant = Image.fromarray(samples[None, :, :3]).quantize(count, dither=Image.Dither.NONE)
+        indices = np.asarray(quant).ravel()
+        ids[mask] = indices + len(colors)
+        palette = np.array(quant.getpalette()).reshape(-1, 3)
+        means = np.bincount(indices, weights=samples[:, 3]) / np.maximum(1, np.bincount(indices))
+        colors.extend((*rgb, round(a)) for rgb, a in zip(palette, means))
+    indexed = Image.fromarray(ids)
+    indexed.putpalette(bytes(v for c in colors for v in c[:3]))
+    indexed.save(OUTPUT / "companion.png", transparency=bytes(c[3] for c in colors), optimize=True)
 
 
 def bake_snore(path):

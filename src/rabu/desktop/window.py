@@ -178,7 +178,7 @@ class RabuWindow:
         )
 
         from rabu.desktop.floating import EmotionPreview, FloatingPet, Mascot
-        from rabu.desktop.panels import ToolsDialog, summary_text
+        from rabu.desktop.panels import GateDialog, ToolsDialog, summary_text
 
         class _Worker(QObject):
             finished = Signal(object)
@@ -435,6 +435,12 @@ class RabuWindow:
                     button.hide()
                     tools.addWidget(button)
                 layout.addLayout(tools)
+                gate = QPushButton("GATE   /   Plan and practice")
+                gate.setObjectName("toolBtn")
+                gate.clicked.connect(lambda: self._open_tool("GATE"))
+                self._tools["GATE"] = gate
+                gate.hide()
+                layout.addWidget(gate)
 
                 outer = QWidget()
                 outer_layout = QVBoxLayout(outer)
@@ -574,6 +580,17 @@ class RabuWindow:
 
             def _pet_action(self, action: str) -> None:
                 if action == "Break due":
+                    if self._floating.focus_topic:
+                        self._factory.notebook.complete_focus(
+                            self._floating.focus_topic, self._floating.focus_minutes
+                        )
+                        self._floating.focus_topic = None
+                        self._notice.setText("Great work! Take five minutes to recharge.")
+                        if isinstance(QApplication.activeModalWidget(), GateDialog):
+                            gate = QApplication.activeModalWidget()
+                            gate.refresh()
+                            gate.focus.setText("Start focus")
+                            gate.note.setText("Nice work! Take a five-minute break.")
                     if self._floating.tray and self._floating.tray.isVisible():
                         self._floating.tray.showMessage(
                             "Rabu", "Focus complete. Take a short break."
@@ -627,6 +644,8 @@ class RabuWindow:
                 if action == "Analyze options":
                     if self._analyze.isEnabled() and self._actions.isHidden():
                         self._toggle_actions()
+                elif action == "Open tutor" and self._pet.pose == "idle" and not self._pet.quiet:
+                    self._pet.set_state("play")
                 elif action != "Open tutor":
                     self._open_tool(action)
 
@@ -635,6 +654,12 @@ class RabuWindow:
                     return
                 dialog = None
                 try:
+                    if page == "GATE":
+                        dialog = GateDialog(self, self._factory, self._floating)
+                        if dialog.exec():
+                            self._switch_view(True)
+                            self._floating.say("One step at a time!")
+                        return
                     dialog = ToolsDialog(self, self._factory, page)
                     if dialog.exec():
                         if dialog.plan_id:

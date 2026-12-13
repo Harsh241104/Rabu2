@@ -137,6 +137,8 @@ def animate(scene):
                         item.scale.z *= p.stretch
                         item.scale.x /= p.stretch**0.5
                         item.location.x /= p.stretch**0.5
+                if not name.startswith("Foot"):
+                    item.location.x += p.sway
                 for key in ("location", "rotation_quaternion", "scale"):
                     item.keyframe_insert(data_path=key, frame=frame)
             hand = obj["Arm R"]
@@ -183,6 +185,14 @@ def bake_expressions(scene, output):
         "salute",
         "extend",
         "squint",
+        "left",
+        "right",
+        "up",
+        "down",
+        "stretch",
+        "tall",
+        "drowsy",
+        "yawn",
     )
     pink = bpy.data.materials.new("Flustered")
     pink.use_nodes = True
@@ -198,6 +208,39 @@ def bake_expressions(scene, output):
             obj = scene.objects[name]
             obj.matrix_local = m
             obj.hide_render = False
+            if pose in ("left", "right", "up", "down") and name.startswith("Blink"):
+                shift = {"left": -0.032, "right": 0.032}.get(pose, 0)
+                obj.location.x += shift
+                obj.location.y += shift * (0.36 if name.endswith("R") else -0.36)
+                obj.location.z += {"up": 0.033, "down": -0.029}.get(pose, 0)
+            if (
+                pose in ("stretch", "tall")
+                and obj.parent.name == "Rabu"
+                and not name.startswith("Foot")
+            ):
+                f = 1 if pose == "tall" else 0.48
+                obj.location.z += 0.052 * f * obj.location.z
+                if name.startswith("Body"):
+                    obj.scale.z *= 1 + 0.052 * f
+                    obj.scale.x *= 1 - 0.025 * f
+                if name.startswith("Arm"):
+                    side = 1 if name.endswith("R") else -1
+                    a = radians(18 + 148 * f)
+                    obj.location = (side * (0.339 + 0.047 * sin(a)), -0.15, 0.46 - 0.124 * cos(a))
+                    obj.rotation_quaternion = (cos(a / 2), 0, -side * sin(a / 2), 0)
+                if name.startswith("Blink"):
+                    obj.scale.z *= 1 - 0.8 * f
+            if pose in ("drowsy", "yawn"):
+                if name.startswith("Blink"):
+                    obj.scale.z *= 0.12 if pose == "yawn" else 0.45
+                if name == "Smile":
+                    obj.scale.x *= 0.76
+                    obj.scale.z *= 1.65 if pose == "yawn" else 1.1
+                if name == "Tongue":
+                    obj.hide_render = True
+                if name == "Arm R":
+                    obj.location = (0.115 if pose == "yawn" else 0.22, -0.33, 0.356)
+                    obj.rotation_quaternion = (0.85, 0, 0.527, 0)
             if name.startswith(
                 (
                     "Pack",
@@ -267,7 +310,9 @@ def bake_expressions(scene, output):
                 obj.material_slots[0].link = "OBJECT" if pose == "error" else "DATA"
                 if pose == "error":
                     obj.material_slots[0].material = pink
-        scene.render.filepath = str(output / f"face-{i:02}.png")
+        scene.render.filepath = str(
+            output / (f"face-{i:02}.png" if i < 18 else f"acting-{i - 18:02}.png")
+        )
         bpy.ops.render.render(write_still=True)
 
 
