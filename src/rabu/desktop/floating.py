@@ -1,6 +1,7 @@
 """Transparent companion launcher. All analysis stays in the tutor panel."""
 
 from datetime import datetime
+from functools import lru_cache
 from math import cos, pi, sin
 from pathlib import Path
 from typing import ClassVar
@@ -12,6 +13,7 @@ from PySide6.QtGui import (
     QFocusEvent,
     QHideEvent,
     QIcon,
+    QImage,
     QKeyEvent,
     QMouseEvent,
     QPainter,
@@ -34,32 +36,38 @@ from PySide6.QtWidgets import (
 )
 
 
+@lru_cache(maxsize=1)
+def _atlas() -> QImage:
+    """Share one decoded image across the tutor, desktop pet and gallery."""
+    return QImage(str(Path(__file__).with_name("companion.png")))
+
+
 class Mascot(QLabel):
-    """Short, event-driven pose sequences. Only visible analysis and sleep loop."""
+    """Shared pre-rendered poses with a slow breathing cadence between gestures."""
 
     poses: ClassVar[dict[str, int]] = {
         "idle": 0,
         "blink": 1,
         "wave": 2,
-        "reach": 3,
+        "reach": 43,
         "waiting": 4,
         "completed": 6,
         "error": 7,
         "guiding": 0,
         "analyzing": 4,
-        "point": 8,
+        "point": 30,
         "sleep": 5,
     }
     sequences: ClassVar[dict[str, tuple[int, ...]]] = {
         "idle": (0, 0, 9, 9, 10, 11, 11, 10, 9, 10, 11, 10, 9, 0, 12, 1, 12, 0),
-        "blink": (0, 0, 12, 1, 12, 0, 0, 0, 17, 12, 1, 12, 0),
-        "reach": (0, 16, 8, 3, 3, 14, 3, 3, 8, 3, 3),
+        "blink": (0, 0, 12, 1, 12, 0, 0, 0, 0, 0, 0, 17, 12, 1, 12, 0),
+        "reach": tuple(range(31, 56)),
         "wave": (16, 8, 3, 14, 2, 15, 2, 14, 2, 15, 2, 14, 3, 8, 16, 0, 12, 1, 12, 0),
         "guiding": (12, 1, 12, 0),
         "completed": (0, 12, 16, 3, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6),
         "error": (12, 1, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7),
         "waiting": (17, 4, 4, 4, 13, 13, 13, 13, 4, 4, 4, 4, 4, 4, 4),
-        "point": (16, 8, 3, 8, 8, 8, 8, 8, 8, 8, 8, 8),
+        "point": (*range(18, 31), *(30,) * 8),
         "analyzing": (
             4,
             4,
@@ -93,7 +101,11 @@ class Mascot(QLabel):
         super().__init__(parent)
         self.setFixedSize(88, 88)
         self.setScaledContents(True)
-        self.sheet = QPixmap(str(Path(__file__).with_name("companion.png")))
+        self.sheet = _atlas()
+        self._breath = QTimer(self)
+        self._breath.setSingleShot(True)
+        self._breath.timeout.connect(self._rest_frame)
+        self._phase = self._lid = 0
         self.pose = "idle"
         self.quiet = False
         self._was_quiet = False
@@ -107,7 +119,7 @@ class Mascot(QLabel):
 
     @property
     def state(self) -> str:
-        return "guiding" if self.pose == "point" else self.pose
+        return "guiding" if self.pose in ("point", "reach") else self.pose
 
     def _snore(self, play: bool) -> None:
         if not play and not self._playing:
@@ -127,7 +139,10 @@ class Mascot(QLabel):
             self._playing = False
 
     def _draw(self, index: int, progress: float | None = None) -> None:
-        tile = self.sheet.copy((index % 3) * 256, (index // 3) * 256, 256, 256)
+        tile = QPixmap.fromImage(self.sheet.copy((index % 4) * 192, (index // 4) * 192, 192, 192))
+        if self.pose == "point" and progress is not None:
+            self.setPixmap(tile)
+            return
         if progress is None:
             self.setPixmap(tile)
             return
@@ -140,9 +155,12 @@ class Mascot(QLabel):
         t = progress
         pulse = sin(pi * t) ** 2
         lift = 4 * pulse
-        x = y = 0.0
-        if self.pose == "completed":
-            y = -22 * sin(pi * min(1, max(0, (t - 0.15) * 1.65))) ** 2
+        x = 0.0
+        if self.pose == "reach":
+            # The jump and shadow are already baked. The glint meets the hand at the apex.
+            lift = 0
+        elif self.pose == "completed":
+            lift = 7 * sin(3 * pi * t) * pulse
         if self.pose == "sleep":
             lift = -6 + 8 * sin(pi * t) ** 2
         if self.pose == "error":
@@ -150,13 +168,13 @@ class Mascot(QLabel):
         if self.pose == "idle":
             lift = {9: -4, 10: 0, 11: 7}.get(index, 0)
         painter.save()
-        painter.translate(128 + x, 222 + y)
+        painter.translate(128 + x, 222)
         if self.pose in ("analyzing", "waiting"):
-            painter.rotate(-5 * pulse)
+            painter.shear(-0.045 * pulse, 0)
         elif self.pose == "wave":
-            painter.rotate(3 * sin(4 * pi * t))
+            painter.shear(0.04 * sin(4 * pi * t), 0)
         painter.scale(1 - lift / 600, 1 + lift / 200)
-        painter.drawPixmap(-128, -222, tile)
+        painter.drawPixmap(-128, -222, 256, 256, tile)
         painter.restore()
         painter.setPen(Qt.PenStyle.NoPen)
         if self.pose == "sleep":
@@ -189,6 +207,9 @@ class Mascot(QLabel):
                 if self.pose != "completed" and j != 1:
                     continue
                 size = (11 + 4 * sin(4 * pi * t + j)) * pulse
+                if self.pose == "reach":
+                    cx, cy = 209, 40
+                    size = 16 * max(0, 1 - abs(t - 0.48) * 4) ** 2
                 painter.setBrush(QColor("#ffd065" if j % 2 else "#fff6c7"))
                 painter.drawPolygon(
                     QPolygonF(
@@ -201,9 +222,6 @@ class Mascot(QLabel):
                         ]
                     )
                 )
-        elif self.pose == "point":
-            painter.setPen(QPen(QColor(255, 199, 69, int(245 * (1 - t))), 4))
-            painter.drawEllipse(QPointF(218, 130), 8 + t * 25, 8 + t * 25)
         elif self.pose == "error":
             painter.setBrush(QColor("#ffca6a"))
             painter.drawRoundedRect(45, 10, 10, 26, 5, 5)
@@ -211,7 +229,28 @@ class Mascot(QLabel):
         painter.end()
         self.setPixmap(frame)
 
+    def _rest_frame(self) -> None:
+        # Twelve samples per breath. Use short intervals only for eyelid closure.
+        if self.pose != "idle" or self.quiet or not self.isVisible():
+            return
+        phase = self._phase % 12
+        cycle = self._phase // 12
+        blink = phase == 0 and cycle in (1, 3, 4)
+        if blink:
+            self._draw((12, 1, 12)[self._lid])
+            self._lid += 1
+            self._breath.start(55)
+            if self._lid < 3:
+                return
+            self._lid = 0
+        else:
+            self._draw(56 + phase)
+            self._breath.start(280 if phase < 6 else 335)
+        self._phase = (self._phase + 1) % 60
+
     def set_state(self, state: str) -> None:
+        self._breath.stop()
+        self._phase = self._lid = 0
         entering_sleep = state == "sleep" and (self.pose != "sleep" or self._was_quiet)
         if state != "sleep" or self.quiet:
             self._snore(False)
@@ -222,6 +261,7 @@ class Mascot(QLabel):
         if self.isVisible() and not self.quiet and state in self.sequences:
             if entering_sleep and self.sound:
                 self._snore(True)
+            self._timer.setInterval({"reach": 42, "point": 55, "blink": 55}.get(state, 75))
             self._timer.start()
             self._tick()
         else:
@@ -238,10 +278,13 @@ class Mascot(QLabel):
                 self._snore(False)
                 if self.state == "wave":
                     self.pose = "idle"
-                self._draw(self.poses[self.pose])
+                self._draw(0 if self.pose in ("blink", "reach") else self.poses[self.pose])
+                if self.pose == "idle":
+                    self._rest_frame()
 
     def hideEvent(self, event: QHideEvent) -> None:
         self._timer.stop()
+        self._breath.stop()
         self._snore(False)
         super().hideEvent(event)
 
@@ -502,20 +545,20 @@ class EmotionPreview(QDialog):
     """A local gallery isolated from the tutor, preferences and capture."""
 
     entries = (
-        ("Idle", "idle", "A quick tug to settle the backpack"),
+        ("Idle", "idle", "Backpack adjustment, breathing and blinking"),
         ("Blinking", "blink", "A brief transition during greetings and guidance"),
         ("Waving", "wave", "Opening greeting when quiet mode is off"),
-        ("Reaching", "reach", "Part of waving, pointing and celebrating"),
+        ("Reaching", "reach", "Crouch, jump, reach and land"),
         ("Thinking", "analyzing", "Analyzing or repeating guidance"),
         ("Sleeping", "sleep", "After 90 seconds in the idle pet view"),
         ("Celebrating", "completed", "Finishing guidance or ending a session"),
         ("Error", "error", "When an analysis fails"),
-        ("Pointing", "point", "Workflow step with a visible highlight"),
+        ("Pointing", "point", "Teaching pointer for a highlighted step"),
     )
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Rabu - Emotion preview | Backpack and bubbles")
+        self.setWindowTitle("Rabu - Emotion preview | Motion studio")
         self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint)
         self.setStyleSheet("""
         QDialog { background:#081228; }

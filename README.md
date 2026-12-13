@@ -13,9 +13,9 @@ Right-click the pet to start or cancel one 25-minute focus timer. It runs only w
 
 Press **F1** for shortcuts. **Ctrl+Shift+A** opens analysis choices, **Ctrl+Right** advances when available, **Ctrl+Shift+R** repeats and **Esc** dismisses actions or returns to the pet. **Check step** saves a self-assessment in local history. It never inspects the desktop. Use **Verify Python** separately for syntax.
 
-## Try the Windows study build
+## Try the Windows motion build
 
-Keep the whole `dist/study/Rabu` folder together. From the repository root run `.\dist\study\Rabu\Rabu.exe --demo-mode` for the offline demo or omit the flag for the connected tutor. The older ZIP and recovery builds predate these changes.
+Keep the whole `dist/motion/Rabu` folder together. From the repository root run `.\dist\motion\Rabu\Rabu.exe --demo-mode` for the offline demo or omit the flag for the connected tutor. The older ZIP and recovery builds predate these changes.
 
 See [release evidence](docs/RELEASE_EVIDENCE.md) for test results and limitations, including the latest Ollama workflow timeout.
 
@@ -184,4 +184,11 @@ milestones and [agent instructions](AGENTS.md) for the coding workflow.
 
 ## Preview emotions
 
-Right-click the floating pet and choose **Preview emotions** in a build that includes the gallery. Select a tile to replay its gesture or choose **Play all** for one pass. Idle adjusts the straps after nine seconds in the floating view. At 90 seconds Rabu snores once and keeps blowing bubbles while visibly asleep. Disable **Sleep sound** in the pet menu to keep the bubbles, or use **Quiet mode** to disable both. The preview has its own **Sound** switch. The gallery runs separately from guidance and uses no screen capture or provider. From the project environment, run `python -m rabu.desktop_entry --preview-emotions`.
+Right-click the floating pet and choose **Preview emotions** in a build that includes the gallery. Select a tile to replay its gesture or choose **Play all** for one pass. Rabu breathes and blinks between gestures. Idle adjusts the straps after nine seconds in the floating view. At 90 seconds Rabu snores once and keeps blowing bubbles while visibly asleep. Disable **Sleep sound** in the pet menu to keep the bubbles, or use **Quiet mode** to disable both. The preview has its own **Sound** switch. The gallery runs separately from guidance and uses no screen capture or provider. From the project environment, run `python -m rabu.desktop_entry --preview-emotions`.
+
+
+## Authoring character motion
+
+Use the project [rabu-animation skill](.agents/skills/rabu-animation/SKILL.md) to regenerate the 68-frame atlas and inspect poses. Blender, Pillow and NumPy are authoring tools only. The desktop uses the packaged PNG and the existing sleep sound.
+
+Select **Reaching** to watch the crouch, jump and landing. **Pointing** shows a teaching stick. During a workflow Rabu uses the pointer for a highlighted step and reaches on steps without a target. The on-screen marker identifies the actual target. The stick is a local gesture. For the standing loop, select **Idle** and let the backpack adjustment finish.

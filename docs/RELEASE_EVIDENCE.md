@@ -50,3 +50,9 @@ The most recent executable is `dist/updated/Rabu/Rabu.exe`. The refreshed `dist/
 ## Emotion build
 
 The updated package is in `dist/emotions/Rabu`. Both packaged offline demo checks exited 0, the gallery opened, and 114 tests passed. Snore timing and cancellation used mocked playback. Speaker output was not evaluated.
+
+## Motion build
+
+- The companion branch uses 68 pre-rendered frames in a 1,199,227-byte atlas. The unpacked dist/motion/Rabu build totals 126,418,764 bytes. Blender stays outside the package.
+- Both packaged demo scenarios returned zero. All 116 tests passed. The gallery opened. The contact sheet and Blender checks covered the jump, hand grip and planted soles. The skill validator passed.
+- A demo process launched with the hidden window option measured 95.31 MiB working set and 55.12 MiB private memory after a 12-second warm-up and ten-second sample. Process CPU time rose by 0.203125 seconds during sampling. This is a single-machine sample without inference.

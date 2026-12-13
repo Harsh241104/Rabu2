@@ -133,3 +133,7 @@ File editing is excluded from Tutor Mode. Co-Pilot Mode is optional and must not
 ## Decision 022 - Continuous visible sleep bubbles
 
 Supersedes the short sleep animation in Decision 021. Stagger bubbles across the loop boundary for the entire visible sleep state. Keep the 90-second trigger and one snore on entry. Hiding, waking or enabling quiet mode stops the effect.
+
+## Decision 023 - Bake grounded motion on the authoring machine
+
+Use Blender to generate the reach, teaching pointer and standing motion from the original GLB. Render the remaining poses under the same camera and lighting. The packaged app shares one decoded atlas across widgets. The short action clock stops between gestures. A separate single-shot timer samples breathing about three times per second and briefly speeds up for blinks. Hidden and quiet pets stop both timers. All sleep behavior from Decision 022 remains in place.

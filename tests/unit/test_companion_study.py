@@ -4,6 +4,7 @@ import json
 
 import pytest
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QMessageBox
 
 from rabu.bootstrap import ApplicationFactory
@@ -21,7 +22,7 @@ def test_motion_quiet_and_break(qtbot):
     qtbot.addWidget(window)
     window.show()
     pet = window._floating
-    assert pet.sprite.sheet.width() == 768 and pet.sprite.pixmap().width() == 256
+    assert pet.sprite.sheet.width() == 768 and pet.sprite.pixmap().width() in (192, 256)
     qtbot.waitUntil(lambda: not pet.sprite._timer.isActive(), timeout=2500)
     pet._sound(False)
     pet._sleep()
@@ -233,9 +234,10 @@ def test_emotion_gallery_has_all_nine_poses_and_stops(qtbot):
     gallery.show()
     assert len(gallery.tiles) == 9
     for i, tile in enumerate(gallery.tiles):
-        expected = tile.sheet.copy((i % 3) * 256, (i // 3) * 256, 256, 256)
+        cell = (0, 1, 2, 43, 4, 5, 6, 7, 30)[i]
+        expected = tile.sheet.copy((cell % 4) * 192, (cell // 4) * 192, 192, 192)
         assert not expected.isNull()
-        assert tile.pixmap().toImage() == expected.toImage()
+        assert tile.pixmap().toImage() == QPixmap.fromImage(expected).toImage()
     gallery.sound_button.setChecked(False)
     gallery.play.click()
     for index in range(9):
@@ -305,3 +307,63 @@ def test_bag_settles_bubbles_loop_and_snore_plays_once(qtbot, monkeypatch):
     assert tile._timer.isActive() and len(calls) == 2
     pet._quiet(True)
     assert not tile._timer.isActive()
+
+
+def test_pose_curves_and_rendered_contact(qtbot, monkeypatch):
+    from pathlib import Path
+
+    from rabu.desktop.floating import Mascot
+
+    monkeypatch.syspath_prepend(str(Path(__file__).parents[2] / "assets/rabu3d"))
+    from acting import pose_at
+
+    assert pose_at("stand", 0).stretch == pose_at("stand", 1).stretch
+    assert pose_at("stand", 1).backpack == pytest.approx(0, abs=1e-9)
+    assert pose_at("reach", 0.125).stretch < 1
+    assert pose_at("reach", 0.5).height == pytest.approx(0.133)
+    assert pose_at("reach", 0.8).stretch < 1
+    assert pose_at("point", 0.12).gaze > 0 and pose_at("point", 0.12).arm == 0
+    tile = Mascot()
+    qtbot.addWidget(tile)
+
+    def foot(index):
+        frame = tile.sheet.copy(index % 4 * 192, index // 4 * 192, 192, 192)
+        return next(
+            y
+            for y in range(191, 0, -1)
+            if any(frame.pixelColor(x, y).alpha() > 160 for x in range(30, 140, 4))
+        )
+
+    floor = foot(0)
+    assert all(abs(foot(n) - floor) <= 1 for n in [*range(18, 31), *range(56, 68)])
+    jump = [foot(n) for n in tile.sequences["reach"]]
+    assert jump[0] == jump[6] == jump[18] == jump[-1] == floor
+    assert jump[12] == min(jump) and floor - jump[12] > 20
+    tile.show()
+    tile.set_state("point")
+    qtbot.waitUntil(lambda: not tile._timer.isActive())
+    assert tile.state == "guiding"
+    held = tile.pixmap().toImage()
+    gold = [held.pixelColor(x, y) for x in range(135, 181) for y in range(20, 84)]
+    assert sum(c.red() > 225 and c.green() > 150 and c.blue() < 130 for c in gold) > 45
+
+
+def test_idle_motion_interruptions(qtbot):
+    from rabu.desktop.floating import Mascot
+
+    tile = Mascot()
+    qtbot.addWidget(tile)
+    tile.show()
+    qtbot.waitUntil(tile._breath.isActive)
+    assert not tile._timer.isActive()
+    tile._phase = 12
+    tile._rest_frame()
+    assert tile._lid == 1
+    tile.set_state("reach")
+    assert not tile._breath.isActive() and tile._timer.isActive()
+    tile.hide()
+    assert not tile._breath.isActive() and not tile._timer.isActive()
+    tile.quiet = True
+    tile.set_state("idle")
+    tile.show()
+    assert not tile._timer.isActive() and not tile._breath.isActive()

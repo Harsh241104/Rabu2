@@ -1028,8 +1028,8 @@ class RabuWindow:
                         ):
                             target = self._service.capture.extensions_target
                         self._overlay.show(target, item.explanation, view.position)
-                        if target and not view.complete and self._pet.state == "guiding":
-                            self._pet.set_state("point")
+                        if not view.complete and self._pet.state == "guiding":
+                            self._pet.set_state("point" if target else "reach")
                 self._guidance.ensurePolished()
                 self._guidance.setMinimumHeight(0)
                 required = max(74, self._guidance.heightForWidth(295) + 12)
