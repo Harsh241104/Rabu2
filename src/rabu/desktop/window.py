@@ -181,6 +181,7 @@ class RabuWindow:
         from rabu.desktop.panels import GateDialog, ToolsDialog, summary_text
 
         class _Worker(QObject):
+            preview = Signal(object)
             finished = Signal(object)
             failed = Signal(str)
 
@@ -190,6 +191,7 @@ class RabuWindow:
 
             def run(self) -> None:
                 try:
+                    self.service.stream_preview(self.preview.emit)
                     self.finished.emit(self.service.finish_analysis(plan_id="latest"))
                 except Exception as exc:  # noqa: BLE001 - UI boundary converts errors to status text.
                     self.failed.emit(str(exc))
@@ -538,6 +540,9 @@ class RabuWindow:
                     self._pet_action("Shortcuts")
                     return
                 if key == "Esc":
+                    if self._thread and self._service and self._service.cancel_stream():
+                        self._status.setText("Cancelling workflow...")
+                        return
                     if self._actions.isVisible():
                         self._toggle_actions()
                         self._analyze.setFocus()
@@ -759,6 +764,8 @@ class RabuWindow:
 
             def closeEvent(self, event: QCloseEvent) -> None:
                 if self._thread is not None and self._thread.isRunning():
+                    if self._service:
+                        self._service.cancel_stream()
                     event.ignore()
                     self.hide()
                     self._thread.finished.connect(self.close)
@@ -921,6 +928,7 @@ class RabuWindow:
                 self._worker = _Worker(service)
                 self._worker.moveToThread(self._thread)
                 self._thread.started.connect(self._worker.run)
+                self._worker.preview.connect(self._preview_step)
                 self._worker.finished.connect(self._analysis_finished)
                 self._worker.failed.connect(self._analysis_failed)
                 self._worker.finished.connect(self._thread.quit)
@@ -930,6 +938,12 @@ class RabuWindow:
                 self._thread.finished.connect(self._thread.deleteLater)
                 self._thread.finished.connect(self._clear_worker)
                 self._thread.start()
+
+            def _preview_step(self, step) -> None:
+                self._status.setText("Building roadmap... Esc cancels")
+                self._guidance.setText(f"Step 1 (preview): {step.title}\n{step.explanation}")
+                self._instruction_scroll.verticalScrollBar().setValue(0)
+                self._fit_content()
 
             def _clear_worker(self) -> None:
                 self._worker = None
@@ -978,7 +992,10 @@ class RabuWindow:
                 self._render_current()
 
             def _analysis_failed(self, message: str) -> None:
-                if "Invalid guidance: " in message:
+                if message == "Workflow cancelled":
+                    self._status.setText(message)
+                    self._guidance.setText("Choose Analyze to start again.")
+                elif "Invalid guidance: " in message:
                     reason = message.rsplit("Invalid guidance: ", 1)[1].split(" | ", 1)[0]
                     self._status.setText("The provider returned incomplete guidance.")
                     self._guidance.setText(
@@ -1005,6 +1022,8 @@ class RabuWindow:
                 self._end.setEnabled(False)
 
             def _end_session(self) -> None:
+                if self._thread and self._service and self._service.cancel_stream():
+                    return
                 if self._service is None or self._run is None:
                     return
                 try:

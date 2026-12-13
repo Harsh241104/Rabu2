@@ -21,6 +21,21 @@ class WorkflowGuidanceSession:
         if not 10 <= len(self.response.steps) <= 20:
             raise ValueError("workflow guidance requires 10 to 20 steps")
 
+    @staticmethod
+    def preview(step: RoadmapStep) -> RoadmapStep:
+        """Allow a bounded preview without creating an incomplete session."""
+        if (
+            step.number != 1
+            or not step.title.strip()
+            or not step.explanation.strip()
+            or len(step.title) > 256
+            or len(step.explanation) > 4000
+        ):
+            raise ValueError("Invalid workflow preview")
+        if step.highlight_target:
+            step.highlight_target.validate()
+        return step
+
     @property
     def current_step(self) -> RoadmapStep:
         return self.response.steps[self._index]

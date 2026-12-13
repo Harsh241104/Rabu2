@@ -184,6 +184,15 @@ class RabuApplication:
             raise PermissionError("A saved plan cannot capture the screen")
         self.analysis.prepare(self.capture, self.uia_snapshot, goal, roadmap)
 
+    def stream_preview(self, notify: Callable[[RoadmapStep], None]) -> None:
+        subscribe = getattr(self.analysis.provider, "subscribe_steps", None)
+        if subscribe:
+            subscribe(lambda step: notify(WorkflowGuidanceSession.preview(step)))
+
+    def cancel_stream(self) -> bool:
+        cancel = getattr(self.analysis.provider, "cancel_stream", None)
+        return bool(cancel and cancel())
+
     def finish_analysis(self, plan_id: str | None = None) -> AnalysisRun:
         response = self.analysis.finish(plan_id)
         return self._start(response, plan_id, 0, "analysis")

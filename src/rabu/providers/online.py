@@ -8,22 +8,27 @@ automatic retries on transient HTTP 429/503 responses and optional fallback endp
 from __future__ import annotations
 
 import base64
+import io
 import json
 import logging
 import re
+import socket
 import time
 from collections.abc import Callable
+from contextlib import suppress
 from copy import deepcopy
 from dataclasses import replace
+from http.client import HTTPConnection, HTTPException, HTTPResponse, HTTPSConnection
+from threading import Event
 from typing import Any, cast
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from rabu.config import ProviderConfig, is_local_endpoint
-from rabu.domain.models import AnalysisRequest, AnalysisResponse
+from rabu.domain.models import AnalysisRequest, AnalysisResponse, RoadmapStep
 from rabu.privacy.redaction import redact_text
-from rabu.providers.guidance import GuidanceError, parse_guidance
+from rabu.providers.guidance import GuidanceError, first_step, parse_guidance
 
 
 class ProviderError(RuntimeError):
@@ -57,6 +62,39 @@ def _default_transport(request: Request, timeout: float) -> bytes:
         return cast(bytes, response.read())
 
 
+class _RetryStream(ProviderError):
+    """Transient local HTTP response before any content was delivered."""
+
+
+class _StreamReader(io.RawIOBase):
+    """Poll cancellation between recv calls even on Windows with a blocking peer."""
+
+    def __init__(self, sock: socket.socket, cancelled: Event, deadline: float):
+        self.sock = sock
+        self.reference = sock.makefile("rb", buffering=0)
+        self.cancelled = cancelled
+        self.deadline = deadline
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, buffer: Any) -> int:
+        while not self.cancelled.is_set():
+            remaining = self.deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError
+            self.sock.settimeout(min(0.15, remaining))
+            try:
+                return self.sock.recv_into(buffer)
+            except TimeoutError:
+                continue
+        raise InterruptedError("Workflow cancelled")
+
+    def close(self) -> None:
+        self.reference.close()
+        super().close()
+
+
 class OnlineProvider:
     """Send redacted input to a configured endpoint and validate its response."""
 
@@ -80,6 +118,125 @@ class OnlineProvider:
         self.max_retries = max(0, max_retries)
         self.backoff_seconds = max(0.0, backoff_seconds)
         self.sleeper = sleeper
+        self._preview: Callable[[RoadmapStep], None] | None = None
+        self._socket: socket.socket | None = None
+        self._cancel = Event()
+        self._streaming = False
+
+    def subscribe_steps(self, notify: Callable[[RoadmapStep], None]) -> None:
+        self._preview = notify
+
+    def cancel_stream(self) -> bool:
+        if not self._streaming:
+            return False
+        self._cancel.set()
+        sock = self._socket
+        if sock is not None:
+            with suppress(OSError):
+                sock.shutdown(socket.SHUT_RDWR)
+        return True
+
+    def _check_cancel(self) -> None:
+        if self._cancel.is_set():
+            raise InterruptedError("Workflow cancelled")
+
+    def _stream(self, req: Request, timeout: float, requested: bool) -> object:
+        """Read loopback NDJSON or SSE without accepting HTTP redirects."""
+        if timeout <= 0:
+            raise ProviderError("Local stream deadline exceeded")
+        url = urlparse(req.full_url)
+        client = HTTPSConnection if url.scheme == "https" else HTTPConnection
+        conn = client(url.hostname or "", url.port, timeout=timeout)
+        payload = json.loads(req.data or b"{}")
+        payload["stream"] = True
+        deadline = time.monotonic() + timeout
+        text = ""
+        emitted = False
+        total = 0
+        complete = False
+        try:
+
+            class StreamResponse(HTTPResponse):
+                def __init__(inner, sock, **kwargs):
+                    super().__init__(sock, **kwargs)
+                    inner.fp.close()
+                    inner.fp = io.BufferedReader(_StreamReader(sock, self._cancel, deadline))
+
+            conn.response_class = StreamResponse
+            conn.connect()
+            self._socket = conn.sock
+            self._check_cancel()
+            conn.request(
+                "POST", req.selector, json.dumps(payload).encode(), dict(req.header_items())
+            )
+            with conn.getresponse() as response:
+                if response.status in _TRANSIENT_HTTP_CODES:
+                    raise _RetryStream(f"Local provider HTTP {response.status}")
+                if response.status != 200:
+                    raise ProviderError(f"Local provider HTTP {response.status}")
+                while True:
+                    self._check_cancel()
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise TimeoutError
+                    line = response.readline(262145)
+                    if not line:
+                        break
+                    total += len(line)
+                    if total > 2_000_000 or len(line) > 262144:
+                        raise ProviderError("Local stream too large")
+                    raw = line.strip()
+                    if not raw or raw.startswith(b":"):
+                        continue
+                    raw = raw.removeprefix(b"data:").strip()
+                    if raw == b"[DONE]":
+                        complete = True
+                        break
+                    part = json.loads(raw)
+                    if not isinstance(part, dict) or "error" in part:
+                        raise ValueError
+                    if "choices" in part:
+                        if not part["choices"]:
+                            continue
+                        choice = part["choices"][0]
+                        content = choice.get("delta", choice.get("message", {})).get("content")
+                        complete = choice.get("finish_reason") == "stop" or "message" in choice
+                    else:
+                        content = part.get("message", {}).get("content", part.get("response"))
+                        complete = part.get("done") is True and part.get("done_reason") != "length"
+                    if content is not None:
+                        if not isinstance(content, str) or len(text) + len(content) > 131072:
+                            raise ValueError
+                        text += content
+                        if not emitted and self._preview and len(text) <= 24000 and "}" in content:
+                            step = first_step(text, requested=requested)
+                            if step and len(step.title) <= 256 and len(step.explanation) <= 4000:
+                                self._check_cancel()
+                                self._preview(step)
+                                emitted = True
+                    if complete:
+                        break
+                self._check_cancel()
+                if not complete:
+                    raise ValueError
+                return json.loads(_strip_json_fence(text))
+        except (
+            OSError,
+            HTTPException,
+            ValueError,
+            TypeError,
+            AttributeError,
+            IndexError,
+            RecursionError,
+        ) as exc:
+            self._check_cancel()
+            if emitted and len(text) < 20000:
+                # Deliberately invalid document enters the single text-only repair path.
+                return {"mode": "workflow", "partial": text}
+            raise ProviderError("Incomplete local stream") from exc
+        finally:
+            self._socket = None
+            conn.close()
 
     @property
     def requires_cloud_mask(self) -> bool:
@@ -116,13 +273,25 @@ class OnlineProvider:
                 )
             )
 
+        self._cancel.clear()
+        try:
+            return self._run_targets(request, targets)
+        finally:
+            self._streaming = False
+            self._preview = None
+
+    def _run_targets(
+        self, request: AnalysisRequest, targets: list[tuple[str, str | None, str | None, float]]
+    ) -> AnalysisResponse:
         errors: list[str] = []
         self.used_fallback = False
         for index, (endpoint, api_key, model, timeout) in enumerate(targets):
             try:
+                self._check_cancel()
                 if self.prepare_endpoint is not None:
                     self.prepare_endpoint(endpoint)
                 response = self._analyze_target(request, endpoint, api_key, model, timeout)
+                self._check_cancel()
                 self.used_fallback = index > 0
                 return response
             except ProviderError as exc:
@@ -146,7 +315,27 @@ class OnlineProvider:
             len(request.screenshot),
         )
         deadline = time.monotonic() + timeout
-        document = self._read_document(http_request, endpoint, timeout)
+        if (
+            self._preview
+            and self.transport is _default_transport
+            and is_local_endpoint(endpoint)
+            and _detect_protocol(endpoint) in ("ollama", "openai")
+        ):
+            self._streaming = True
+            for attempt in range(self.max_retries + 1):
+                self._check_cancel()
+                try:
+                    document = self._stream(
+                        http_request, deadline - time.monotonic(), request.roadmap
+                    )
+                    break
+                except _RetryStream:
+                    delay = self.backoff_seconds * 2**attempt
+                    if attempt == self.max_retries or delay >= deadline - time.monotonic():
+                        raise
+                    self._cancel.wait(delay)
+        else:
+            document = self._read_document(http_request, endpoint, timeout)
         if (
             request.roadmap
             and isinstance(document, dict)
@@ -173,6 +362,7 @@ class OnlineProvider:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise ProviderError("Provider time budget exhausted before correction.") from exc
+            self._check_cancel()
             corrected = self._read_document(correction, endpoint, remaining)
             try:
                 if not isinstance(corrected, dict) or corrected.get("mode") != document["mode"]:
