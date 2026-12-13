@@ -60,7 +60,9 @@ class AnalysisRun:
         )
 
 
-def _read_capture(path: Path) -> bytes:
+def _read_capture(path: Path | bytes) -> bytes:
+    if isinstance(path, bytes):
+        return path
     try:
         return path.read_bytes()
     finally:

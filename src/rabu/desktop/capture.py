@@ -70,9 +70,8 @@ class FullScreenCapture:
     screen: QScreen | None = None
     extensions_target: HighlightTarget | None = None
 
-    def capture(self) -> Path:
-        from tempfile import NamedTemporaryFile
-
+    def capture(self) -> bytes:
+        from PySide6.QtCore import QBuffer, QIODevice
         from PySide6.QtGui import QGuiApplication
 
         screen = self.screen or QGuiApplication.primaryScreen()
@@ -82,9 +81,10 @@ class FullScreenCapture:
         if image.isNull():
             raise RuntimeError("Windows screen capture returned an empty image")
         self.extensions_target = extensions_icon(image)
-        with NamedTemporaryFile(prefix="rabu-screen-", suffix=".png", delete=False) as target:
-            path = Path(target.name)
-        if not image.save(str(path), "PNG"):
-            path.unlink(missing_ok=True)
-            raise RuntimeError("Windows screen capture could not be saved temporarily")
-        return path
+        buffer = QBuffer()
+        try:
+            if not buffer.open(QIODevice.OpenModeFlag.WriteOnly) or not image.save(buffer, "PNG"):
+                raise RuntimeError("Windows screen capture could not be encoded")
+            return bytes(buffer.data())
+        finally:
+            buffer.close()
