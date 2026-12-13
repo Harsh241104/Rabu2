@@ -112,3 +112,11 @@ class AnalysisResponse:
         for step in self.steps:
             if step.highlight_target:
                 step.highlight_target.validate()
+
+
+@dataclass(frozen=True, slots=True)
+class PatchPreview:
+    relative_path: str
+    diff: str
+    before: str
+    after: str

@@ -60,7 +60,7 @@ def imports(path):
             ),
         ),
         ("desktop/floating.py", ("reminders",)),
-        ("desktop/panels.py", ("bootstrap",)),
+        ("desktop/panels.py", ("bootstrap", "verification.patch_engine")),
         ("__main__.py", ("bootstrap", "domain", "desktop.window")),
     ],
 )
