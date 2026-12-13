@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rabu Animation"
+  short_description: "Polish Rabu poses, timing and lightweight motion"
+  default_prompt: "Use $rabu-animation to refine a Rabu gesture and check it at desktop size."

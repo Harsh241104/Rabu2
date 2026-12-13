@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rabu Security Auditor"
+  short_description: "Audit capture consent, masking and local data privacy"
+  default_prompt: "Use $rabu-security-auditor to audit the Analyze flow for sensitive data leaks."

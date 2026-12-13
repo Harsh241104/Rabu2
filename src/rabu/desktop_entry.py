@@ -10,7 +10,17 @@ if __name__ == "__main__":
     parser.add_argument("--demo-mode", action="store_true")
     parser.add_argument("--scenario", choices=("bug", "workflow"), default="bug")
     parser.add_argument("--verify-demo", action="store_true")
+    parser.add_argument("--preview-emotions", action="store_true")
     args = parser.parse_args()
+    if args.preview_emotions:
+        from PySide6.QtWidgets import QApplication
+
+        from rabu.desktop.floating import EmotionPreview
+
+        app = QApplication([])
+        preview = EmotionPreview()
+        preview.show()
+        raise SystemExit(app.exec())
     if args.verify_demo:
         from rabu.desktop.verify_demo import verify_demo
 

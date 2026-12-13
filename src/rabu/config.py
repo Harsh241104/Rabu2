@@ -46,7 +46,8 @@ class ProviderConfig:
     def from_environment(cls) -> ProviderConfig:
         endpoint = os.getenv("RABU_PROVIDER_ENDPOINT", "").strip()
         api_key = os.getenv("RABU_PROVIDER_API_KEY", "").strip() or None
-        timeout = float(os.getenv("RABU_PROVIDER_TIMEOUT", "30"))
+        default_timeout = "120" if is_local_endpoint(endpoint) else "30"
+        timeout = float(os.getenv("RABU_PROVIDER_TIMEOUT", default_timeout))
         model = os.getenv("RABU_PROVIDER_MODEL", "").strip() or None
         fallback_endpoint = os.getenv("RABU_PROVIDER_FALLBACK_ENDPOINT", "").strip() or None
         fallback_api_key = os.getenv("RABU_PROVIDER_FALLBACK_API_KEY", "").strip() or None
@@ -54,7 +55,9 @@ class ProviderConfig:
         fallback_timeout = float(
             os.getenv(
                 "RABU_PROVIDER_FALLBACK_TIMEOUT",
-                "120" if fallback_endpoint and is_local_endpoint(fallback_endpoint) else str(timeout),
+                "120"
+                if fallback_endpoint and is_local_endpoint(fallback_endpoint)
+                else os.getenv("RABU_PROVIDER_TIMEOUT", "30"),
             )
         )
         if timeout <= 0:
@@ -62,7 +65,9 @@ class ProviderConfig:
         if fallback_timeout <= 0:
             raise ValueError("RABU_PROVIDER_FALLBACK_TIMEOUT must be positive")
         if not endpoint:
-            raise ValueError("RABU_PROVIDER_ENDPOINT is required; copy .env.example to .env and configure it")
+            raise ValueError(
+                "RABU_PROVIDER_ENDPOINT is required; copy .env.example to .env and configure it"
+            )
         if "your-provider.example" in endpoint:
             raise ValueError(
                 "RABU_PROVIDER_ENDPOINT still uses the example placeholder; configure a real provider URL"

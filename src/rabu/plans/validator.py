@@ -22,8 +22,7 @@ def response_to_mapping(response: AnalysisResponse) -> dict[str, Any]:
         "title": response.title,
         "summary": response.summary,
         "hints": [
-            {"level": hint.level, "title": hint.title, "text": hint.text}
-            for hint in response.hints
+            {"level": hint.level, "title": hint.title, "text": hint.text} for hint in response.hints
         ],
         "steps": [
             {

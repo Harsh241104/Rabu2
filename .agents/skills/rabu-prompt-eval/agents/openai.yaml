@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rabu Prompt Evaluation"
+  short_description: "Evaluate local vision prompts and workflow recovery"
+  default_prompt: "Use $rabu-prompt-eval to compare local roadmap latency and mode accuracy."

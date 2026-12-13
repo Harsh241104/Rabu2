@@ -31,9 +31,9 @@ def create_pet_widget(parent: object | None = None) -> object:
             super().__init__(widget_parent)
             self._state = "idle"
             self._frame = 0
-            self.setFixedSize(148, 114)
+            self.setFixedSize(104, 80)
             self._timer = QTimer(self)
-            self._timer.setInterval(33)
+            self._timer.setInterval(66)
             self._timer.timeout.connect(self._tick)
 
         @property
@@ -42,13 +42,22 @@ def create_pet_widget(parent: object | None = None) -> object:
 
         def set_state(self, state: str) -> None:
             self._state = state if state in _VALID_STATES else "idle"
-            if self._state == "analyzing":
+            if self._state == "analyzing" and self.isVisible():
                 if not self._timer.isActive():
                     self._timer.start()
             else:
                 self._timer.stop()
                 self._frame = 0
             self.update()
+
+        def showEvent(self, event) -> None:
+            super().showEvent(event)
+            if self._state == "analyzing":
+                self._timer.start()
+
+        def hideEvent(self, event) -> None:
+            self._timer.stop()
+            super().hideEvent(event)
 
         def _tick(self) -> None:
             self._frame += 1
@@ -58,10 +67,17 @@ def create_pet_widget(parent: object | None = None) -> object:
             painter = QPainter(self)
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
-            bob = math.sin(self._frame / 4.0) * 4.0 if self._state == "analyzing" else 0.0
+            painter.scale(self.width() / 148, self.height() / 114)
+            bob = math.sin(self._frame / 2.0) * 4.0 if self._state == "analyzing" else 0.0
             offset_x = 6.0
             offset_y = 2.0 + bob
-            outline = QPen(outline_color, 2.8, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
+            outline = QPen(
+                outline_color,
+                2.8,
+                Qt.PenStyle.SolidLine,
+                Qt.PenCapStyle.RoundCap,
+                Qt.PenJoinStyle.RoundJoin,
+            )
 
             # Ground shadow (stays anchored while character bobs)
             painter.setPen(Qt.PenStyle.NoPen)
@@ -262,10 +278,14 @@ def create_pet_widget(parent: object | None = None) -> object:
 
             # Mouth
             if self._state == "waiting":
-                painter.setPen(QPen(outline_color, 2.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+                painter.setPen(
+                    QPen(outline_color, 2.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
+                )
                 painter.drawLine(QPointF(51.0, 58.0), QPointF(56.0, 58.0))
             elif self._state == "error":
-                painter.setPen(QPen(outline_color, 2.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+                painter.setPen(
+                    QPen(outline_color, 2.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
+                )
                 painter.setBrush(Qt.BrushStyle.NoBrush)
                 frown = QPainterPath()
                 frown.moveTo(49.0, 61.0)

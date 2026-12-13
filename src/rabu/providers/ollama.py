@@ -26,7 +26,9 @@ class OllamaRuntime:
         endpoints = [config.endpoint]
         if config.fallback_endpoint:
             endpoints.append(config.fallback_endpoint)
-        local_endpoint = next((endpoint for endpoint in endpoints if _is_ollama_endpoint(endpoint)), None)
+        local_endpoint = next(
+            (endpoint for endpoint in endpoints if _is_ollama_endpoint(endpoint)), None
+        )
         if local_endpoint is None:
             return
         parsed = urlparse(local_endpoint)

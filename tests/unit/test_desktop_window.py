@@ -119,6 +119,8 @@ def test_companion_window_uses_frameless_topmost_look_and_updates_pet_state(qtbo
     window._analysis_finished(run)  # type: ignore[attr-defined]
     assert window._pet.state == "guiding"  # type: ignore[attr-defined]
     assert window._state_badge.text() == "GUIDING"  # type: ignore[attr-defined]
+    assert not window._controls.isHidden()
+    assert window._reveal.isHidden()
     assert window._mode.text() == "Tutor Mode - Complex Workflow Mode - Screenshot approved"  # type: ignore[attr-defined]
     assert window._overlay is not None  # type: ignore[attr-defined]
     assert window._overlay._target == HighlightTarget(100, 100, 80, 80)  # type: ignore[attr-defined]
@@ -165,3 +167,78 @@ def test_companion_window_marks_completed_when_bug_resolution_revealed(qtbot: ob
 
     window._reveal_guidance()  # type: ignore[attr-defined]
     assert window._pet.state == "completed"  # type: ignore[attr-defined]
+    assert not window._reveal.isHidden()
+    window._end_session()
+    assert window._controls.isHidden()
+    assert not window._summary_scroll.isHidden()
+
+
+def test_demo_actions_collapse_and_follow_keyboard_order(qtbot) -> None:
+    window = RabuWindow(demo_mode=True)
+    qtbot.addWidget(window)
+    window.show()
+    idle_height = window.height()
+    assert not window._controls.isVisible()
+    window._analyze.click()
+    qtbot.waitUntil(lambda: window.height() > idle_height)
+    assert window._scenario.nextInFocusChain() == window._capture
+    assert window._thread is None
+    window._analyze.click()
+    qtbot.waitUntil(lambda: window.height() == idle_height)
+    window._analysis_failed("Unavailable")
+    assert window._analyze.isEnabled()
+    assert not window._controls.isVisible()
+
+
+def test_pet_animation_only_runs_during_visible_analysis(qtbot) -> None:
+    pet = create_pet_widget()
+    qtbot.addWidget(pet)
+    pet.set_state("analyzing")
+    assert not pet._timer.isActive()
+    pet.show()
+    assert pet._timer.isActive()
+    pet.hide()
+    assert not pet._timer.isActive()
+    pet.show()
+    assert pet._timer.isActive()
+    pet.set_state("guiding")
+    assert not pet._timer.isActive()
+
+
+def test_pet_launcher_click_and_shortcuts_require_explicit_analysis(qtbot):
+    window = RabuWindow(floating=True)
+    qtbot.addWidget(window)
+    window.show()
+    pet = window._floating
+    assert pet.isVisible() and pet.bubble.isVisible()
+    assert not pet.sprite.pixmap().isNull()
+    assert not window._card.isVisible()
+    qtbot.mouseClick(pet, Qt.MouseButton.LeftButton)
+    assert window._card.isVisible() and not window._actions.isVisible()
+    window._goal.setText("Keep my task")
+    window._collapse.click()
+    qtbot.keyClick(pet, Qt.Key.Key_Return)
+    assert window._goal.text() == "Keep my task"
+    window._collapse.click()
+    action = next(item for item in pet.menu.actions() if item.text() == "Analyze options")
+    action.trigger()
+    assert window._actions.isVisible()
+    assert window._capture.isVisible()
+    assert window._service is None and window._thread is None
+
+
+def test_floating_demo_preserves_guidance(qtbot):
+    window = RabuWindow(demo_mode=True, floating=True)
+    qtbot.addWidget(window)
+    window.show()
+    window._pet_action("Analyze options")
+    assert window._scenario.isVisible() and window._run is None
+    window._capture.click()
+    qtbot.waitUntil(lambda: window._run is not None and window._thread is None)
+    run = window._run
+    hint = window._guidance.text()
+    window._collapse.click()
+    assert window._floating.isVisible()
+    qtbot.keyClick(window._floating, Qt.Key.Key_Space)
+    assert window._run is run and window._guidance.text() == hint
+    assert window._controls.isVisible()

@@ -1,12 +1,11 @@
 # Example: create a pull request from VS Code
 
 This example shows how Rabu guides a user through creating a pull request. Rabu
-does not click VS Code controls or edit files automatically. It highlights the
-relevant area, explains the current action, and waits for the user to continue.
+does not click VS Code controls or edit files automatically. It explains one action at a time and waits for the user to continue. A live capture can show a marker when a valid target is available. Selected images and saved plans have no live marker.
 
 ## User experience
 
-This is an illustrative connected workflow. The bundled workflow demo uses a Blender fixture. Open **Analyze**, enter a goal such as “Walk me through creating a pull request from VS Code,” review the destination and choose **Capture Screen + Analyze**. For a selected image, choose **Choose Image + Analyze** instead. Actual steps and highlights depend on the provider and visible controls.
+This is an illustrative connected workflow. The bundled workflow demo uses a Blender fixture. Open **Analyze**, enter a goal such as “Walk me through creating a pull request from VS Code,” review the destination and choose **Capture Screen + Analyze**. For a selected image, choose **Choose Image + Analyze** instead. Review the destination and hide private repository details before approval. Use **Saved plans** (Ctrl+Shift+L) to resume offline. **Check step** records your assessment. Verify the pull request in VS Code or GitHub yourself.
 
 Rabu creates a basic roadmap such as:
 

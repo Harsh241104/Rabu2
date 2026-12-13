@@ -27,15 +27,24 @@ def snapshot_interactive_controls() -> tuple[dict[str, Any], ...]:
     for control in controls:
         try:
             rect = control.BoundingRectangle
-            if not control.IsOffscreen and control.IsEnabled and rect.width() > 0 and rect.height() > 0:
-                result.append({
-                    "name": redact_text(str(control.Name))[:120],
-                    "control_type": redact_text(str(control.ControlTypeName))[:80],
-                    "rect": {
-                        "left": int(rect.left), "top": int(rect.top),
-                        "width": int(rect.width()), "height": int(rect.height()),
-                    },
-                })
+            if (
+                not control.IsOffscreen
+                and control.IsEnabled
+                and rect.width() > 0
+                and rect.height() > 0
+            ):
+                result.append(
+                    {
+                        "name": redact_text(str(control.Name))[:120],
+                        "control_type": redact_text(str(control.ControlTypeName))[:80],
+                        "rect": {
+                            "left": int(rect.left),
+                            "top": int(rect.top),
+                            "width": int(rect.width()),
+                            "height": int(rect.height()),
+                        },
+                    }
+                )
         except Exception:  # noqa: BLE001, S112 - individual controls can disappear during a snapshot.
             continue
     return tuple(result[:200])

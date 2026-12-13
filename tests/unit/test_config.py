@@ -55,7 +55,9 @@ def test_provider_config_allows_localhost_without_api_key_and_reads_fallback(mon
     monkeypatch.setenv("RABU_PROVIDER_ENDPOINT", "http://localhost:11434/v1/chat/completions")
     monkeypatch.delenv("RABU_PROVIDER_API_KEY", raising=False)
     monkeypatch.setenv("RABU_PROVIDER_MODEL", "qwen2.5vl:3b")
-    monkeypatch.setenv("RABU_PROVIDER_FALLBACK_ENDPOINT", "https://fallback.test/v1/chat/completions")
+    monkeypatch.setenv(
+        "RABU_PROVIDER_FALLBACK_ENDPOINT", "https://fallback.test/v1/chat/completions"
+    )
     monkeypatch.setenv("RABU_PROVIDER_FALLBACK_MODEL", "fallback-vision")
 
     config = ProviderConfig.from_environment()
@@ -69,7 +71,21 @@ def test_provider_config_allows_localhost_without_api_key_and_reads_fallback(mon
 def test_local_fallback_gets_longer_default_timeout(monkeypatch) -> None:
     monkeypatch.setenv("RABU_PROVIDER_ENDPOINT", "https://provider.test/analyze")
     monkeypatch.setenv("RABU_PROVIDER_API_KEY", "test-key")
-    monkeypatch.setenv("RABU_PROVIDER_FALLBACK_ENDPOINT", "http://localhost:11434/v1/chat/completions")
+    monkeypatch.setenv(
+        "RABU_PROVIDER_FALLBACK_ENDPOINT", "http://localhost:11434/v1/chat/completions"
+    )
     monkeypatch.delenv("RABU_PROVIDER_FALLBACK_TIMEOUT", raising=False)
 
     assert ProviderConfig.from_environment().fallback_timeout_seconds == 120
+
+
+def test_local_primary_timeout_and_explicit_override(monkeypatch):
+    monkeypatch.setenv("RABU_PROVIDER_ENDPOINT", "http://localhost:11434/api/chat")
+    monkeypatch.setenv("RABU_PROVIDER_FALLBACK_ENDPOINT", "https://example.test/generateContent")
+    monkeypatch.delenv("RABU_PROVIDER_TIMEOUT", raising=False)
+    monkeypatch.delenv("RABU_PROVIDER_FALLBACK_TIMEOUT", raising=False)
+    config = ProviderConfig.from_environment()
+    assert config.timeout_seconds == 120
+    assert config.fallback_timeout_seconds == 30
+    monkeypatch.setenv("RABU_PROVIDER_TIMEOUT", "42")
+    assert ProviderConfig.from_environment().timeout_seconds == 42

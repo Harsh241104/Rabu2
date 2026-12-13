@@ -5,7 +5,9 @@ from rabu.providers.ollama import OllamaRuntime, OllamaStartupError
 
 
 def test_remote_provider_does_not_start_ollama(monkeypatch) -> None:
-    monkeypatch.setattr("rabu.providers.ollama.shutil.which", lambda _: (_ for _ in ()).throw(AssertionError()))
+    monkeypatch.setattr(
+        "rabu.providers.ollama.shutil.which", lambda _: (_ for _ in ()).throw(AssertionError())
+    )
 
     OllamaRuntime().ensure(ProviderConfig("https://provider.test/analyze", api_key="key"))
 

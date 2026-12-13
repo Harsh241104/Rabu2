@@ -11,7 +11,13 @@ Use this map to locate the implementation for each product feature.
 
 ## Frontend and desktop shell
 
-- QPainter desk pet: `src/rabu/desktop/pet.py`
+- Desktop launcher and tutor navigation in `src/rabu/desktop_entry.py` and `src/rabu/desktop/window.py`
+- Active Fird widget, gestures, focus timer, reminder dialogs, tray and gallery in `src/rabu/desktop/floating.py`
+- Runtime frames and sound in `src/rabu/desktop/companion.png` and `src/rabu/desktop/snore.wav`. Model and motion sources live under `assets/rabu3d/`.
+- Earlier standalone pet widget in `src/rabu/desktop/pet.py`
+- Greeting selection and reminder scheduling in `src/rabu/reminders.py`, checked by `tests/unit/test_reminders.py`
+- Review notebook and chapter plans in `src/rabu/plans/gate.py` and `src/rabu/plans/study.py`, checked by `tests/unit/test_gate.py` and `tests/unit/test_companion_study.py`
+- Demo UI images in [screenshots](screenshots/)
 - Desktop settings, saved plans, history and syntax panels: `src/rabu/desktop/panels.py`
 - Windows application window: `src/rabu/desktop/window.py`
 - User-approved screen capture: `src/rabu/desktop/capture.py`
@@ -38,7 +44,7 @@ Use this map to locate the implementation for each product feature.
 - Guidance validation and optional highlight handling: `src/rabu/providers/guidance.py`
 - Deterministic offline demo provider: `src/rabu/providers/demo.py`
 - User-configured online provider: `src/rabu/providers/online.py`
-- Gemini, OpenAI-compatible and Ollama request formats, retries and text-only correction: `src/rabu/providers/online.py`
+- Content generation, chat completions and local chat request formats, retries and text-only correction: `src/rabu/providers/online.py`
 - Local Ollama lifecycle: `src/rabu/providers/ollama.py`
 
 ## Guidance modes
@@ -86,3 +92,12 @@ bootstrap → concrete implementations of application ports
 ```
 
 The UI must not call providers directly, and providers must not know about UI files.
+
+## Capture, delivery and Co-Pilot changes
+
+| Flow | Code | Regression checks |
+| --- | --- | --- |
+| In-memory live input | `src/rabu/desktop/capture.py`, `src/rabu/application/ports.py`, `src/rabu/application/service.py` | `tests/unit/test_architecture.py` |
+| Reminder migration and acknowledgement | `src/rabu/reminders.py`, `src/rabu/desktop/floating.py` | `tests/unit/test_reminders.py` |
+| Local stream and preview | `src/rabu/providers/online.py`, `src/rabu/providers/guidance.py`, `src/rabu/guidance/workflow_mode.py`, `src/rabu/application/service.py`, `src/rabu/desktop/window.py` | `tests/unit/test_guidance_recovery.py` |
+| Patch preview and rollback | `src/rabu/domain/models.py`, `src/rabu/verification/patch_engine.py`, `src/rabu/verification/python_checks.py`, `src/rabu/desktop/panels.py` | `tests/unit/test_patch_engine.py` |

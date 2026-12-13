@@ -1,8 +1,9 @@
 """Normalize recoverable provider variation before strict domain validation."""
 
+import json
 from typing import Any
 
-from rabu.domain.models import AnalysisResponse, HighlightTarget
+from rabu.domain.models import AnalysisResponse, HighlightTarget, RoadmapStep
 
 
 class GuidanceError(ValueError):
@@ -81,3 +82,49 @@ def parse_guidance(document: object) -> AnalysisResponse:
                 }
             )
     return AnalysisResponse.from_mapping(data)
+
+
+def first_step(prefix: str, *, requested: bool) -> RoadmapStep | None:
+    """Read only the first top-level steps entry, never quoted/nested imitations."""
+    decoder = json.JSONDecoder()
+    pending = prefix.lstrip()
+    if pending.startswith("```json"):
+        pending = pending[7:].lstrip()
+    if not pending.startswith("{"):
+        return None
+    pending = pending[1:].lstrip()
+    mode = None
+    try:
+        while pending:
+            key, end = decoder.raw_decode(pending)
+            pending = pending[end:].lstrip()
+            if not isinstance(key, str) or not pending.startswith(":"):
+                return None
+            pending = pending[1:].lstrip()
+            if key == "steps" and pending.startswith("["):
+                if mode != "workflow" and not (mode is None and requested):
+                    return None
+                item, _ = decoder.raw_decode(pending[1:].lstrip())
+                if (
+                    not isinstance(item, dict)
+                    or type(item.get("number", 1)) is not int
+                    or item.get("number", 1) != 1
+                ):
+                    return None
+                target = _target(item.get("highlight_target"))
+                return RoadmapStep(
+                    1,
+                    _text(item, "title"),
+                    _text(item, "explanation"),
+                    HighlightTarget.from_mapping(target) if target else None,
+                )
+            value, end = decoder.raw_decode(pending)
+            if key == "mode":
+                mode = value
+            pending = pending[end:].lstrip()
+            if not pending.startswith(","):
+                return None
+            pending = pending[1:].lstrip()
+    except (ValueError, RecursionError):
+        return None
+    return None

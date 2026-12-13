@@ -78,7 +78,7 @@ Acceptance criteria:
 
 ### Phase 4 — Interface and pet
 
-Connect the PySide6 QPainter pet, guidance panel, controls, and highlight overlay to the engine.
+Verify transitions between Fird, the tutor, tray and highlight overlay. Follow the [companion checks](TESTING.md#companion-regression-checks) for changes to reminders, focus timers or planner. Keep demo fixtures independent of private local data.
 
 Acceptance criteria:
 
@@ -88,7 +88,7 @@ Acceptance criteria:
 
 ### Phase 5 — Demo, summary, and packaging
 
-Make both deterministic judge scenarios reliable, then add summaries and packaging.
+Make both deterministic demo scenarios reliable, then add summaries and packaging.
 
 Acceptance criteria:
 

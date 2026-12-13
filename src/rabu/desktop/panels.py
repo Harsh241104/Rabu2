@@ -1,22 +1,32 @@
 """Small, local-only tools for the desktop companion."""
 
+from datetime import date
 from html import unescape
+from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QThread
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
+    QDateEdit,
     QDialog,
+    QFileDialog,
+    QHBoxLayout,
+    QFormLayout,
     QLabel,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
+    QMessageBox,
     QPlainTextEdit,
     QPushButton,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
 
 from rabu.bootstrap import ApplicationFactory
+from rabu.verification.patch_engine import PatchEngine
 
 _STYLE = """
 QDialog { background: #081228; }
@@ -44,6 +54,21 @@ def summary_text(summary: str, *, include_flow: bool = True) -> str:
     return unescape(text) + "\nAnalyze   \u2192   Guidance   \u2192   Practice   \u2192   Summary"
 
 
+class _ChapterJob(QThread):
+    def __init__(self, factory: ApplicationFactory, chapter: str):
+        super().__init__()
+        self.factory = factory
+        self.chapter = chapter
+        self.key = None
+
+    def run(self) -> None:
+        try:
+            self.key = self.factory.study(self.chapter)
+        except (OSError, ValueError, RuntimeError, KeyError):
+            # Show a static error and never echo a network response.
+            self.key = None
+
+
 class ToolsDialog(QDialog):
     def __init__(self, parent: QWidget, factory: ApplicationFactory, page: str) -> None:
         super().__init__(parent)
@@ -56,12 +81,54 @@ class ToolsDialog(QDialog):
         self.box.setContentsMargins(20, 20, 20, 20)
         self.box.setSpacing(12)
         self.label(page).setObjectName("heading")
-        if page == "Settings":
+        self.job = None
+        if page == "Study":
+            self.chapters = factory.chapters()
+            self.label(
+                "Choose an official documentation outline. Only the listed page is requested. No screenshot, account or AI provider is used."
+            )
+            self.topics = QComboBox()
+            self.topics.addItems(list(self.chapters))
+            self.box.addWidget(self.topics)
+            self.source = self.label(
+                self.chapters.get(self.topics.currentText(), "Study is unavailable in demo mode.")
+            )
+            self.topics.currentTextChanged.connect(
+                lambda name: self.source.setText(self.chapters[name])
+            )
+            self.fetch = self.action("Fetch outline and save practice plan")
+            self.fetch.setEnabled(bool(self.chapters))
+            self.fetch.clicked.connect(self.start_study)
+            self.feedback = self.label("")
+        elif page == "Settings":
             self.settings()
         elif page == "Verify Python":
             self.verify()
         else:
             self.library(page == "Saved plans")
+
+    def start_study(self) -> None:
+        self.fetch.setEnabled(False)
+        self.topics.setEnabled(False)
+        self.feedback.setText("Reading the selected chapter...")
+        self.job = _ChapterJob(self.factory, self.topics.currentText())
+        self.job.finished.connect(self.study_ready)
+        self.job.start()
+
+    def reject(self) -> None:
+        if self.job and self.job.isRunning():
+            self.feedback.setText("Waiting for the current request to finish.")
+            return
+        super().reject()
+
+    def study_ready(self) -> None:
+        if self.job.key:
+            self.plan_id = self.job.key
+            self.accept()
+        else:
+            self.fetch.setEnabled(True)
+            self.topics.setEnabled(True)
+            self.feedback.setText("Could not read this chapter. Try again or open a saved plan.")
 
     def label(self, text: str) -> QLabel:
         label = QLabel(text)
@@ -143,6 +210,8 @@ class ToolsDialog(QDialog):
         self.box.addWidget(self.editor)
         self.result = self.label("")
         self.action("Check syntax").clicked.connect(self.check_code)
+        if not self.factory.demo_mode:
+            self.action("Review a local diff...").clicked.connect(lambda: PatchDialog(self).exec())
 
     def check_code(self) -> None:
         self.result.setText(self.factory.check_python(self.editor.toPlainText()))
@@ -160,22 +229,68 @@ class ToolsDialog(QDialog):
             if plans
             else "Recent sessions on this device, newest first."
         )
+        if not plans:
+            row=QHBoxLayout()
+            self.search=QLineEdit()
+            self.search.setPlaceholderText("Search session titles")
+            self.search.setAccessibleName("Search session titles")
+            self.search.setMaxLength(200)
+            self.filter_mode=QComboBox()
+            self.filter_mode.setAccessibleName("Filter guidance mode")
+            for title,mode in (("All modes",""),("Bug","bug"),("Workflow","workflow")):
+                self.filter_mode.addItem(title,mode)
+            row.addWidget(self.search)
+            row.addWidget(self.filter_mode)
+            self.box.addLayout(row)
+            self.total=self.label("")
         self.items = QListWidget()
         self.items.setWordWrap(True)
         self.box.addWidget(self.items)
-        for key, title in entries:
-            item = QListWidgetItem(title)
-            item.setData(Qt.ItemDataRole.UserRole, key)
-            self.items.addItem(item)
         if plans:
+            for key, title in entries:
+                item = QListWidgetItem(title)
+                item.setData(Qt.ItemDataRole.UserRole, key)
+                self.items.addItem(item)
             self.action("Resume offline").clicked.connect(self.choose_plan)
             self.items.itemDoubleClicked.connect(self.choose_plan)
         else:
             self.details = QPlainTextEdit()
             self.details.setReadOnly(True)
             self.box.addWidget(self.details)
+            self.remove=self.action("Delete selected session...")
+            self.remove.setVisible(not self.factory.demo_mode)
+            self.remove.clicked.connect(self.remove_session)
             self.items.currentRowChanged.connect(self.show_summary)
+            self.search.textChanged.connect(self.refresh_history)
+            self.filter_mode.currentIndexChanged.connect(self.refresh_history)
+            self.refresh_history()
         self.items.setCurrentRow(0)
+
+    def refresh_history(self) -> None:
+        self.items.clear()
+        self.details.clear()
+        rows=self.factory.history_matches(self.search.text(), self.filter_mode.currentData())
+        for row in rows:
+            stamp=row.started_at[:16].replace("T"," ")
+            item=QListWidgetItem(f"{stamp} UTC  /  {row.mode.value}  /  {row.title[:80]}")
+            item.setData(Qt.ItemDataRole.UserRole,row.session_id)
+            item.setData(Qt.ItemDataRole.UserRole+1,bool(row.ended_at))
+            self.items.addItem(item)
+        completed=sum(bool(row.ended_at) for row in rows)
+        self.total.setText(f"{len(rows)} shown (latest 100 matches)  /  {completed} ended  /  {sum(row.source=='offline' for row in rows)} offline")
+        self.items.setCurrentRow(0)
+        self.remove.setEnabled(bool(rows and rows[0].ended_at))
+
+    def remove_session(self) -> None:
+        item=self.items.currentItem()
+        if not item or self.factory.demo_mode or not item.data(Qt.ItemDataRole.UserRole+1):
+            return
+        key=item.data(Qt.ItemDataRole.UserRole)
+        if QMessageBox.question(self,"Delete session?","Remove the selected local session and all its events? Saved plans will remain. This cannot be undone.", QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)!=QMessageBox.StandardButton.Yes:
+            return
+        if not self.factory.delete_history(key,confirmed=True):
+            QMessageBox.warning(self,"History","This session could not be removed.")
+        self.refresh_history()
 
     def choose_plan(self) -> None:
         self.plan_id = self.items.currentItem().data(Qt.ItemDataRole.UserRole)
@@ -185,8 +300,446 @@ class ToolsDialog(QDialog):
         item = self.items.currentItem()
         if item is None:
             return
+        self.remove.setEnabled(bool(item.data(Qt.ItemDataRole.UserRole+1)))
         key = item.data(Qt.ItemDataRole.UserRole)
         try:
             self.details.setPlainText(summary_text(self.factory.summary(key)))
         except (KeyError, OSError, ValueError):
             self.details.setPlainText("This session is unavailable.")
+
+
+class _QuestionDialog(QDialog):
+    """Author a local card for one selected topic."""
+
+    def __init__(self,parent:QWidget,topic:str):
+        super().__init__(parent)
+        self.setWindowTitle("Add practice question")
+        self.resize(430,360)
+        form=QFormLayout(self)
+        name=QLabel()
+        name.setTextFormat(Qt.TextFormat.PlainText)
+        name.setWordWrap(True)
+        name.setText(topic)
+        form.addRow("Topic",name)
+        self.prompt=QLineEdit()
+        self.prompt.setMaxLength(220)
+        form.addRow("Question", self.prompt)
+        self.answers=[]
+        for i in range(3):
+            line=QLineEdit()
+            line.setMaxLength(64)
+            self.answers.append(line)
+            form.addRow(f"Choice {i+1}",line)
+        self.correct=QComboBox()
+        self.correct.addItems(["Choice 1","Choice 2","Choice 3"])
+        self.correct.setCurrentIndex(-1)
+        form.addRow("Correct answer",self.correct)
+        self.reason=QLineEdit()
+        self.reason.setMaxLength(180)
+        form.addRow("Explanation",self.reason)
+        self.status=QLabel("Enter three distinct answers. Keep sensitive details out of practice questions.")
+        self.status.setWordWrap(True)
+        form.addRow(self.status)
+        self.save=QPushButton("Save local question")
+        form.addRow(self.save)
+
+
+class GateDialog(QDialog):
+    """Local planner and retrieval practice share the same topic memory."""
+
+    def __init__(self, parent, factory, pet):
+        super().__init__(parent)
+        self.setWindowTitle("Fird | Review planner")
+        self.setStyleSheet(
+            _STYLE
+            + """
+        QTabWidget::pane {border:0}
+        QTabBar::tab {background:#103244;color:#c0deee;padding:10px 18px}
+        QTabBar::tab:selected {background:#19d9a5;color:#081228}
+        QDateEdit {background:#e7f7ff;color:#102738;padding:6px;border-radius:6px}
+        """
+        )
+        self.resize(488,570)
+        self.setMinimumWidth(416)
+        self.pet = pet
+        self.book = factory.notebook
+        self.today = date.today
+        self.card = None
+        root = QVBoxLayout(self)
+        root.setContentsMargins(18, 18, 18, 18)
+        head = QLabel("Review planner   /   Study with Fird")
+        head.setObjectName("heading")
+        root.addWidget(head)
+        root.addWidget(
+            QLabel(
+                "Demo progress lasts until exit."
+                if factory.demo_mode
+                else "Saved on this device. No screen or network access."
+            )
+        )
+        self.tabs = tabs = QTabWidget()
+        root.addWidget(tabs)
+        plan, quiz = QWidget(), QWidget()
+        tabs.addTab(plan, "Revision plan")
+        tabs.addTab(quiz, "Practice")
+        progress=QWidget()
+        tabs.addTab(progress,"Progress")
+        progress_box=QVBoxLayout(progress)
+        self.insights=QPlainTextEdit()
+        self.insights.setAccessibleName("Local progress and practice recommendations")
+        self.insights.setReadOnly(True)
+        progress_box.addWidget(self.insights)
+        self.suggest=QPushButton("Open recommended topic")
+        self.suggest.clicked.connect(self.recommend)
+        progress_box.addWidget(self.suggest)
+        box = QVBoxLayout(plan)
+        box.setSpacing(10)
+        box.addWidget(QLabel("Choose a topic or type your own"))
+        self.topic = QComboBox()
+        self.topic.setEditable(True)
+        self.topic.lineEdit().setMaxLength(64)
+        self.topic.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+        self.topic.addItems(self.book.topics)
+        name, minutes = self.book.settings()
+        self.topic.setCurrentText(name)
+        box.addWidget(self.topic)
+        row = QHBoxLayout()
+        row.addWidget(QLabel("Review on"))
+        self.due = QDateEdit()
+        self.due.setDisplayFormat("dd MMM yyyy")
+        self.due.setCalendarPopup(True)
+        self.due.setDate(self.today())
+        row.addWidget(self.due)
+        self.duration = QComboBox()
+        for n in (15, 25, 45, 60):
+            self.duration.addItem(f"{n} min", n)
+        self.duration.setCurrentIndex(self.duration.findData(minutes))
+        row.addWidget(self.duration)
+        box.addLayout(row)
+        buttons = QHBoxLayout()
+        box.addLayout(buttons)
+        self.save = QPushButton("Save plan")
+        self.save.clicked.connect(self.schedule)
+        buttons.addWidget(self.save)
+        self.focus = QPushButton("Cancel active focus" if pet.has_focus() else "Start focus")
+        self.focus.clicked.connect(self.start_focus)
+        buttons.addWidget(self.focus)
+        self.listing = QListWidget()
+        self.listing.itemClicked.connect(self.select_topic)
+        self.listing.itemActivated.connect(self.select_topic)
+        self.listing.setWordWrap(True)
+        box.addWidget(self.listing)
+        self.add_question=QPushButton("Add question to current topic...")
+        self.add_question.clicked.connect(self.write_question)
+        box.addWidget(self.add_question)
+        self.review = QPushButton("I revised the selected topic")
+        self.review.clicked.connect(self.revise)
+        box.addWidget(self.review)
+        self.note = QLabel("Start small. Try one problem before reading the solution.")
+        self.note.setWordWrap(True)
+        self.note.setTextFormat(Qt.TextFormat.PlainText)
+        box.addWidget(self.note)
+        practice = QVBoxLayout(quiz)
+        practice.setSpacing(10)
+        practice.addWidget(QLabel("Practice by topic"))
+        self.subject = QComboBox()
+        self.subject.addItems([t for t in self.book.topics if self.book.next_card(t)])
+        self.subject.setCurrentText(name)
+        practice.addWidget(self.subject)
+        self.question = QLabel()
+        self.question.setTextFormat(Qt.TextFormat.PlainText)
+        self.question.setWordWrap(True)
+        self.question.setMinimumHeight(50)
+        practice.addWidget(self.question)
+        self.options = []
+        for i in range(3):
+            button = QPushButton()
+            button.clicked.connect(lambda checked=False, n=i: self.answer(n))
+            self.options.append(button)
+            practice.addWidget(button)
+        self.result = QLabel()
+        self.result.setTextFormat(Qt.TextFormat.PlainText)
+        self.result.setWordWrap(True)
+        self.result.setMinimumHeight(48)
+        practice.addWidget(self.result)
+        self.advance = QPushButton("Next question")
+        self.advance.clicked.connect(self.ask)
+        practice.addWidget(self.advance)
+        self.stats = QLabel()
+        self.stats.setWordWrap(True)
+        self.stats.setTextFormat(Qt.TextFormat.PlainText)
+        progress_box.addWidget(self.stats)
+        self.subject.currentIndexChanged.connect(self.ask)
+        self.refresh()
+        if self.listing.currentItem():
+            self.select_topic(self.listing.currentItem())
+        self.ask()
+
+    def write_question(self):
+        topic=self.topic.currentText().strip()
+        if not topic:
+            self.note.setText("Enter a topic first.")
+            return
+        dialog=_QuestionDialog(self,topic)
+        def save_card():
+            try:
+                self.book.add_card(topic,dialog.prompt.text(),tuple(field.text() for field in dialog.answers),dialog.correct.currentIndex(),dialog.reason.text())
+            except ValueError:
+                dialog.status.setText("Use a unique question, three distinct answers, a correct choice and an explanation.")
+                return
+            dialog.accept()
+        dialog.save.clicked.connect(save_card)
+        if not dialog.exec():
+            return
+        for combo in (self.topic,self.subject):
+            if combo.findText(topic)<0:
+                combo.addItem(topic)
+            combo.setCurrentText(topic)
+        self.refresh()
+        self.note.setText("Question added. Select Practice to try it.")
+
+    def recommend(self):
+        name=self.book.recommended_topic(self.today())
+        if not name:
+            return
+        self.topic.setCurrentText(name)
+        self.refresh()
+        if self.listing.currentItem():
+            self.select_topic(self.listing.currentItem())
+        if self.subject.findText(name)>=0:
+            self.subject.setCurrentText(name)
+            self.tabs.setCurrentIndex(1)
+        else:
+            self.tabs.setCurrentIndex(0)
+            self.note.setText("Review this topic from memory, or add a practice question.")
+
+    def select_topic(self, item):
+        name, due = item.data(Qt.ItemDataRole.UserRole)
+        self.topic.setCurrentText(name)
+        self.due.setDate(date.fromisoformat(due))
+        self.subject.setCurrentText(name)
+
+    def refresh(self):
+        self.listing.clear()
+        for name, due, count, minutes in self.book.plan():
+            when = "Due now" if due <= self.today().isoformat() else due
+            item = QListWidgetItem(f"{name}   /   {when}\n{count} reviews    {minutes} focus min")
+            item.setData(Qt.ItemDataRole.UserRole, (name, due))
+            self.listing.addItem(item)
+            if name == self.topic.currentText().strip():
+                self.listing.setCurrentItem(item)
+        self.insights.setPlainText("\n\n".join(self.book.insights(self.today())))
+        self.suggest.setEnabled(bool(self.book.recommended_topic(self.today())))
+        scores = self.book.scores()
+        self.stats.setText(
+            "\n".join(
+                f"{topic}    {total - errors}/{total} correct    {pending} to retry"
+                for topic, total, errors, pending in scores[:3]
+            )
+            or "Missed questions return for practice."
+        )
+        if scores and scores[0][3]:
+            self.stats.setText("Revisit first - " + scores[0][0] + "\n" + self.stats.text())
+
+    def schedule(self):
+        name = self.topic.currentText().strip()
+        if not name:
+            self.note.setText("Enter a topic first.")
+            return False
+        self.book.schedule(name, self.duration.currentData(), self.due.date().toPython())
+        if self.topic.findText(name) < 0:
+            self.topic.addItem(name)
+        self.refresh()
+        self.note.setText("Saved. Try recalling the key idea from memory.")
+        return True
+
+    def start_focus(self):
+        if self.pet.has_focus():
+            if not self.pet.toggle_study():
+                self.note.setText("Could not stop this timer. Try again from the pet menu.")
+                return
+            self.pet.focus_topic = None
+            self.focus.setText("Start focus")
+            self.note.setText("Focus stopped. No minutes recorded.")
+        elif self.schedule():
+            self.pet.focus_topic = self.topic.currentText().strip()
+            self.pet.focus_minutes = self.duration.currentData()
+            if self.pet.toggle_study():
+                self.accept()
+            else:
+                self.note.setText("Another focus session is active. Check the pet menu.")
+
+    def revise(self):
+        item = self.listing.currentItem()
+        if not item:
+            self.note.setText("Select a saved topic first.")
+            return
+        name, _ = item.data(Qt.ItemDataRole.UserRole)
+        self.book.review(name, self.today())
+        self.topic.setCurrentText(name)
+        self.refresh()
+        self.select_topic(self.listing.currentItem())
+        self.note.setText("Good work. Your next review is scheduled.")
+
+    def ask(self):
+        self.card = self.book.next_card(self.subject.currentText(), self.card)
+        self.question.setText(self.card.prompt)
+        for button, text in zip(self.options, self.card.choices, strict=True):
+            button.setText(text.replace("&","&&"))
+            button.setAccessibleName(text)
+
+            button.setStyleSheet("")
+            button.setEnabled(True)
+        self.result.setText("Predict the result, then choose an answer.")
+        self.advance.setEnabled(False)
+
+    def answer(self, index):
+        if self.advance.isEnabled():
+            return
+        good = self.book.answer(self.card, index, self.today())
+        for button in self.options:
+            button.setEnabled(False)
+        self.options[index].setStyleSheet(
+            "color:#081228;background:#78f5d1" if good else "color:#081228;background:#ffbd97"
+        )
+        self.advance.setEnabled(True)
+        self.result.setText(
+            ("Well done! " if good else "Try this again later. ") + self.card.reason
+        )
+        self.refresh()
+
+
+class PatchDialog(QDialog):
+    """Opt-in scoped to this modal only. Never populated by model responses."""
+
+    def __init__(self, parent: QWidget):
+        super().__init__(parent)
+        self.setWindowTitle("Rabu | Local patch review")
+        self.resize(780, 580)
+        self.engine: PatchEngine | None = None
+        self.proposal = None
+        layout = QVBoxLayout(self)
+        self.toggle = QCheckBox("Enable Co-Pilot for this dialog only")
+        self.badge = QLabel("Tutor mode (read only)")
+        self.badge.setTextFormat(Qt.TextFormat.PlainText)
+        self.choose = QPushButton("Approve one file under the current working folder")
+        self.diff = QPlainTextEdit()
+        self.diff.setPlaceholderText(
+            "Paste a unified diff starting with --- a/file.py and +++ b/file.py"
+        )
+        self.review = QPushButton("Validate and preview")
+        for widget in (self.toggle, self.badge, self.choose, self.diff, self.review):
+            layout.addWidget(widget)
+        row = QHBoxLayout()
+        layout.addLayout(row)
+        self.before, self.after = QPlainTextEdit(), QPlainTextEdit()
+        for view, title in ((self.before, "Before"), (self.after, "After")):
+            column = QVBoxLayout()
+            column.addWidget(QLabel(title))
+            view.setReadOnly(True)
+            column.addWidget(view)
+            row.addLayout(column)
+        self.write = QPushButton("Confirm and apply...")
+        self.undo = QPushButton("Roll back last patch")
+        layout.addWidget(self.write)
+        layout.addWidget(self.undo)
+        self.toggle.toggled.connect(self.reset_mode)
+        self.choose.clicked.connect(self.select_file)
+        self.diff.textChanged.connect(self.invalidate)
+        self.review.clicked.connect(self.preview)
+        self.write.clicked.connect(self.apply_patch)
+        self.undo.clicked.connect(self.rollback)
+        self.reset_mode(False)
+
+    def invalidate(self) -> None:
+        self.proposal = None
+        self.write.setEnabled(False)
+        self.before.clear()
+        self.after.clear()
+
+    def reset_mode(self, enabled: bool) -> None:
+        self.engine = None
+        self.diff.clear()
+        self.invalidate()
+        self.badge.setText(
+            f"Co-Pilot active | {Path.cwd()}" if enabled else "Tutor mode (read only)"
+        )
+        self.choose.setEnabled(enabled)
+        self.diff.setEnabled(False)
+        self.review.setEnabled(False)
+        self.undo.setEnabled(False)
+
+    def select_file(self) -> None:
+        if not self.toggle.isChecked():
+            return
+        file, _ = QFileDialog.getOpenFileName(
+            self,
+            "Approve one file",
+            str(Path.cwd()),
+            options=QFileDialog.Option.DontResolveSymlinks,
+        )
+        if not file:
+            return
+        self.reset_mode(True)
+        try:
+            self.engine = PatchEngine(Path.cwd(), Path(file), enabled=True)
+        except (OSError, ValueError, RuntimeError):
+            QMessageBox.warning(self, "Co-Pilot", "Choose a regular file inside this workspace.")
+            return
+        self.badge.setText(f"Co-Pilot active | {file}")
+        self.diff.setEnabled(True)
+        self.review.setEnabled(True)
+
+    def preview(self) -> None:
+        self.invalidate()
+        if self.engine is None:
+            return
+        try:
+            self.proposal = self.engine.preview(self.diff.toPlainText())
+        except (OSError, ValueError, RuntimeError, OverflowError):
+            QMessageBox.warning(
+                self, "Co-Pilot", "Check the path, hunk context, size and Python syntax."
+            )
+            return
+        self.before.setPlainText(self.proposal.before)
+        self.after.setPlainText(self.proposal.after)
+        self.write.setEnabled(True)
+
+    def apply_patch(self) -> None:
+        if self.engine is None or self.proposal is None:
+            return
+        if (
+            QMessageBox.question(
+                self,
+                "Confirm patch",
+                "Replace the approved file with the displayed result? A private copy stays in .data/backups/.",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            != QMessageBox.StandardButton.Yes
+        ):
+            return
+        try:
+            self.engine.apply(self.proposal, confirmed=True)
+            self.undo.setEnabled(True)
+            self.choose.setEnabled(False)
+            self.diff.setEnabled(False)
+            self.review.setEnabled(False)
+        except (OSError, ValueError, RuntimeError):
+            QMessageBox.warning(
+                self, "Co-Pilot", "Apply failed. Verify the file and preview again."
+            )
+        self.invalidate()
+
+    def rollback(self) -> None:
+        if self.engine is None:
+            return
+        try:
+            self.engine.rollback()
+        except (OSError, ValueError, RuntimeError):
+            QMessageBox.warning(
+                self, "Co-Pilot", "Cannot restore safely. Check the file and backup."
+            )
+            return
+        self.reset_mode(False)
+        self.toggle.setChecked(False)

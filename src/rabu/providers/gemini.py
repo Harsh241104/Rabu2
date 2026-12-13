@@ -1,6 +1,1 @@
-"""Optional Gemini adapter.
-
-This file is not required by the product. It may implement the generic online
-provider contract if a user explicitly configures Gemini; Rabu is not coupled
-to it.
-"""
+"""Reserved adapter module. Configured endpoints use the shared online provider."""

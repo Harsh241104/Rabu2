@@ -16,7 +16,7 @@ Use a trusted provider. The automatic route can send approved input to a fallbac
 
 ## Data minimization
 
-- Read and remove the disposable capture before contacting a provider. The original user-selected image remains intact. Reject prepared input waiting 15 seconds or longer before worker processing. Deletion does not guarantee physical erasure on SSDs.
+- Keep live captures in memory through encoding and OCR. Read and remove disposable selected-image copies before contacting a provider. The original user-selected image remains intact. Reject prepared input waiting 15 seconds or longer before worker processing. Deletion does not guarantee physical erasure on SSDs.
 - Keep raw screenshots out of logs, SQLite and saved plans. Validated guidance may still describe sensitive context. Treat the local `.data` directory as private.
 - Do not log model prompts containing screenshot contents.
 - Store only the session information needed for summaries and progress.
@@ -31,4 +31,12 @@ Use a trusted provider. The automatic route can send approved input to a fallbac
 
 ## File modification safety
 
-Tutor Mode cannot modify project files. The application writes its own local plan cache and session database. Verify Python parses snippets without running them. Any future Co-Pilot patch must show a diff and require explicit confirmation before writing.
+Tutor Mode cannot modify project files. The application writes its own local plan cache and session database. Verify Python parses snippets without running them. The separate Co-Pilot dialog defaults off and is absent from demo. Use a trusted local working folder. Review one existing UTF-8 file (up to 256 KiB) and an exact unified diff (up to 64 KiB and 1,000 lines). Links, junctions, hard-linked targets, traversal, .git and .data paths are refused. Syntax checks cannot prove a patch safe.
+
+Review the full before/after text before confirming. Keep `.data/backups/` private. It holds original file contents after rollback too. Closing the dialog ends one-click rollback. Stale content or a changed backup blocks restoration. This is a path-restricted editor, not OS-level isolation against concurrent malicious filesystem changes. Avoid sensitive files or workspaces controlled by other processes.
+
+## Local companion data
+
+Treat the working directory’s `.data` folder as private. Reminder text and local due times are readable in `reminders.sqlite3`. Review topics, review dates and practice results live in `gate.sqlite`. Pet preferences and screen position live in `companion.ini`. Keep these files out of commits, screenshots and support bundles.
+
+Reminder text appears as plain text in a popup even in quiet mode. Avoid sensitive content on shared displays. Dismissal removes the database row without guaranteeing physical erasure. These features need no capture, voice or network service. Demo mode skips the reminder store and persistent pet preferences. Its in-memory planner notebook does not prevent separate demo history writes.

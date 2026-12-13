@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rabu Startup Strategist"
+  short_description: "Build evidence-based product pitches and pilot plans"
+  default_prompt: "Use $rabu-startup-strategist to prepare a two-minute Rabu demo for [Target Audience / Partner]."

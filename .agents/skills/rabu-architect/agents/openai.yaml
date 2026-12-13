@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rabu Architect"
+  short_description: "Review Rabu architecture, privacy and Windows builds"
+  default_prompt: "Use $rabu-architect to review the capture handoff and propose a safe provider change."

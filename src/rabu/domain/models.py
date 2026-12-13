@@ -52,6 +52,7 @@ class AnalysisRequest:
     source: str = "screen"
     uia_metadata: tuple[Mapping[str, Any], ...] = ()
     goal: str = ""
+    roadmap: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,3 +112,11 @@ class AnalysisResponse:
         for step in self.steps:
             if step.highlight_target:
                 step.highlight_target.validate()
+
+
+@dataclass(frozen=True, slots=True)
+class PatchPreview:
+    relative_path: str
+    diff: str
+    before: str
+    after: str

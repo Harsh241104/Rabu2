@@ -92,3 +92,91 @@ File editing is excluded from Tutor Mode. Co-Pilot Mode is optional and must not
 - Drop malformed optional highlight boxes and number roadmap steps by list position. Validate the active mode before caching or display. Never invent missing hints or promote the resolution to an earlier hint.
 - When a bounded draft has a recognized mode but invalid guidance, allow one text-only correction at the same endpoint before fallback. Exclude the original image and request context, redact the draft, and rebuild transport headers for the smaller request.
 - Report safe field and count errors without exposing raw model content.
+
+## Decision 015 - Keep desktop design guidance local to Rabu
+
+- Adapt the frontend design guidance for PySide6 and synthetic demo reviews. Preserve the Apache license and attribution alongside the [design reference](../.agents/reference/frontend-design/GUIDE.md). It supplies contributor guidance only.
+- Review upstream changes as a diff before updating. Preserve the local consent and offline rules and exclude automatic screenshots, downloads and executable helpers.
+
+## Decision 016 - Keep guidance beside a compact desk pet
+
+- Group the QPainter pet with status and source information. Show session controls below the current guidance only during a session. Keep Reveal specific to bug hints.
+- Animate the pet only during visible analysis at about 15 updates per second. Use one-shot layout adjustments when panels change. Keep capture and provider logic outside the presentation changes.
+
+## Decision 017 - Verify the VS Code Extensions icon locally
+
+- For explicit full-screen analysis, check the existing image for a unique three-square pattern in the standard left activity bar. Keep only normalized bounds in the capture adapter. For matching English Extensions icon steps, omit the marker when detection is uncertain.
+- Place step badges beside small targets. Positions describe the approved frame and cannot follow later window moves.
+
+## Decision 018 - Keep the animated pet asset separate from desktop rendering
+
+- The standalone GLB contains a four-second Idle clip with a grounded breathing cycle and paired blink pivots. Its default pose works in static viewers.
+- Rebuild with `python assets/rabu3d/build_model.py` using NumPy on the authoring machine. The desktop continues to use QPainter with no new dependencies or timers.
+
+## Decision 019 - Launch the 3D branch as a floating pet
+
+- Use a transparent local sprite baked from the idle GLB with `python assets/rabu3d/render_sprite.py` (NumPy and Pillow for authoring). The launcher has a one-shot message timer and no WebEngine, network, or idle rendering loop.
+- Switch views in the same window to preserve the tutor session. Shortcuts open the existing panels. Screen analysis still requires a dedicated capture action.
+
+## Decision 020 - Study and companion behavior
+
+- Bake nine poses from the local GLB into one PNG. Rebuild with the authoring script from Decision 019. Use brief gesture sequences, a single rest timeout and animation during visible analysis. Quiet mode disables movement. No camera, microphone, continuous monitoring or runtime renderer is required.
+- Use a user-started, session-only focus timer. Store only pet preferences in the local INI. Save a workflow confirmation as a user report with step number in session history. It is independent of code checks.
+- Accept only three built-in HTTPS Python tutorial URLs after the explicit fetch action. Disallow redirects, limit input to 1 MB, use heading text only, and generate validated local study plans. The demo cannot invoke the network path.
+- Pass the roadmap option as structured input alongside the redacted task. Constrain the response schema per request and cap the text-only correction timeout to the remaining time. Provider retries and fallback may still add latency.
+
+## Decision 021 - Brief backpack and sleep gestures
+
+- Bake 18 frames and a 1.65-second synthetic WAV from the authoring script. Use the Windows sound API asynchronously, without microphone access. Sleep sound can be muted separately. Quiet mode disables both motion and sound.
+- Adjust the backpack once nine seconds after greeting. Enter sleep after 90 seconds in the idle pet view, then settle after a short bubble animation. Only visible analysis cycles continuously.
+
+## Decision 022 - Continuous visible sleep bubbles
+
+Supersedes the short sleep animation in Decision 021. Stagger bubbles across the loop boundary for the entire visible sleep state. Keep the 90-second trigger and one snore on entry. Hiding, waking or enabling quiet mode stops the effect.
+
+## Decision 023 - Bake grounded motion on the authoring machine
+
+Use Blender to generate the reach, teaching pointer and standing motion from the original GLB. Render the remaining poses under the same camera and lighting. The packaged app shares one decoded atlas across widgets. The short action clock stops between gestures. A separate single-shot timer samples breathing about three times per second and briefly speeds up for blinks. Hidden and quiet pets stop both timers. All sleep behavior from Decision 022 remains in place.
+
+## Fird review build
+
+- Keep Rabu as the product and Fird as the character. Bake 12 walking frames in Blender and share an 80-frame, 160-pixel atlas across Qt widgets. Idle uses low-rate breathing and occasional gestures. The 59 ms walking timer runs only during movement.
+- Bind approved live capture and highlighting to the tutor display. Skip primary-display control metadata on other monitors. Suppress live targets for file input and offline replay. A step check repeats the current task and records learner confirmation only.
+- Expand the approved official Python chapter list from three to six with the same direct HTTPS fetch and validation limits.
+- Native Ollama roadmap generation omits optional target rectangles to reduce response work. Keep contextual controls and the goal, strict validation and the configured time budget. Other protocols keep their original schemas.
+
+## Review planner and Fird animation
+
+- Use local Qt mouse events inside the pet widget. No global pointer poll, screenshot or monitoring is needed. Keep the 90-second sleep deadline and quiet mode. Bake weight transfer, backpack settling and asymmetric expressions offline.
+- Store the shared 88-frame animation as indexed PNG with reserved alpha gradients and gold. Reuse the last converted tile and lower idle and sleep timer frequency.
+- Open the planner store lazily. Keep demo state in memory and real practice in local SQLite. Count completed focus sessions only. Review intervals are product defaults. Prioritize unresolved mistakes and show the learner the results behind the recommendation.
+- Use an original offline question bank. No generated claims about exam coverage or predictions of exam scores.
+
+## Windows acceptance and local workflow reliability
+
+- Treat a direct walkthrough or roadmap request at the start of the learner's goal as an explicit workflow. Keep the checkbox for other wording. Only learner input can trigger this shortcut.
+- Extend the compact native Ollama roadmap schema to the loopback OpenAI-compatible route on port 11434. Omit optional rectangles for these requests and validate the same ten steps. Other OpenAI-compatible servers retain their usual schema.
+- Allow 120 seconds by default for either local route. Deduct elapsed request and backoff time before retrying. These socket timeouts do not guarantee a hard wall-clock cutoff for streaming responses.
+- Select the destination Qt screen before applying logical coordinates. This avoids temporarily scaling a new display's rectangle according to the previous display.
+
+## 2026-12-13 - Consolidate the Windows companion on feature/rabu2-3d-model
+
+Use the existing Fird poses and Qt event loop for local greetings and one-shot reminders. Only the normal pet polls SQLite, every five seconds. The floating UI may import the dedicated reminders module. Demo mode never opens this store. No legacy browser runtime, speech stack, new network path or system-wide activity tracking is required.
+
+Keep the active focus countdown in memory and save completed focus minutes separately from one-shot reminders. The reminder store removes due rows before displaying a plain-text popup, so delivery has no acknowledgement or retry guarantee. See [local data handling](SECURITY.md#local-companion-data) and [architecture](ARCHITECTURE.md#fird-and-local-study-tools).
+
+## Decision 024 - Keep approved live capture in memory
+
+Consume one receipt on the GUI thread before grabbing the chosen display. Encode the pixmap into a QBuffer and pass bytes through the existing single-use handoff. Reject queued input after 15 seconds. Windows OCR reads stdin and masks before remote submission. The disposable path contract remains for selected-image copies and demo fixtures only. A failed encode stops analysis.
+
+## Decision 025 - Acknowledge reminders after display
+
+Migrate legacy rows transactionally with a pending default. Polling is read-only. Mark a batch delivered after its popup becomes visible and acknowledge it on dismissal. Retry a failed acknowledgement on the next tick. Requeue unacknowledged deliveries on store startup. This favors a repeated reminder after a crash over a lost reminder and assumes one running companion.
+
+## Decision 026 - Separate the first workflow preview from committed guidance
+
+Use bounded loopback NDJSON and chat-compatible SSE reads in the desktop worker. Send a validated first step over a Qt signal as a provisional plain-text view. Keep navigation and persistence gated on the complete schema. Recover eligible partial drafts with one redacted text-only correction within the remaining budget or use configured fallback. Cancel active reads on Esc or close. A corrected plan can replace the preview.
+
+## Decision 027 - Restrict Co-Pilot to a confirmed single-file transaction
+
+The normal Verify Python panel opens a separate opt-in dialog. Tutor, demo and provider output cannot enable it. Accept pasted unified diffs for one explicitly chosen local file under the working folder. Use strict context and hunk counts, AST-check Python, invalidate edited previews, and require confirmation. Atomically publish a private backup before replacing the target. Roll back only while the latest result and backup still match. Never execute the proposed code. See [security limits](SECURITY.md#file-modification-safety).

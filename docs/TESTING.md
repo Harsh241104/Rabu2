@@ -69,3 +69,44 @@ The packaged checks exercise Qt controls with local fixtures. They do not verify
 - Measure idle memory.
 - Measure screenshot-analysis latency.
 - Check animation throttling while idle.
+
+## Windows desktop acceptance
+
+Run the following from the repository root in a fresh PowerShell session. The native test opens demo windows, renders the overlay into memory and uses keyboard events. Check that a tray icon appears and manually click it to confirm shell event delivery. The automated test emits the click signal and exercises the restore action. It checks the minimized-window fallback when the tray is unavailable.
+
+```powershell
+$env:QT_QPA_PLATFORM = 'windows'
+.venv/Scripts/python.exe -m pytest -q tests/unit/test_desktop_acceptance.py
+$env:QT_QPA_PLATFORM = 'offscreen:configfile=tests/fixtures/two-displays.json'
+.venv/Scripts/python.exe -m pytest -q tests/unit/test_desktop_acceptance.py
+```
+
+The fixture uses two virtual displays at 125% and 150% with a negative horizontal origin. On physical hardware repeat the native test with both displays attached. Move the tutor between screens with only synthetic content visible. Use Analyze explicitly for each capture and check that the target is on the selected display.
+
+For clean Windows acceptance, extract the ZIP on a separate Windows machine without Python, network access or provider credentials. From the extracted directory, run both checks and confirm each exits with code 0.
+
+```powershell
+foreach ($mode in 'bug','workflow') {
+    $run = Start-Process -FilePath .\Rabu\Rabu.exe -ArgumentList '--verify-demo','--scenario',$mode -Wait -PassThru
+    Write-Output "$mode exit $($run.ExitCode)"
+}
+```
+
+Launch the interactive demo with `Rabu\Rabu.exe --demo-mode` and check focus order, tray restoration, text fit and the summary. For a timed study check, save a demo topic, start the 15-minute preset and wait for the break prompt. Verify exactly 15 minutes were credited once.
+
+## Companion regression checks
+
+Run these tests with the desktop and development dependencies installed.
+
+```powershell
+python -m pytest -q tests/unit/test_reminders.py tests/unit/test_gate.py tests/unit/test_companion_study.py tests/unit/test_architecture.py
+```
+
+The reminder tests exercise date rollover, the 15-minute threshold, persistence, single delivery, greeting variants, the popup and demo isolation. For manual checks, start the installed package from a fresh working folder with `python -m rabu.desktop_entry`. Use synthetic text only.
+
+1. Add a reminder for two minutes ahead. Restart before it is due. Check for a popup and, with Fird idle and visible, a wave and bubble. Wait another polling interval to check for duplicates.
+2. Enable quiet mode and repeat with Rabu closed until after the due time. Reopen and expect a popup without a gesture or bubble.
+3. Restore from the Windows tray, cancel a focus timer and check that no minutes were credited. Complete a focus session, reopen the app and check the saved total.
+4. Launch with `--demo-mode` in the same folder. Verify the reminder menu entry is absent and the planner notebook starts empty. Check the saved topic again after returning to normal mode.
+
+Record physical tray, display and timing results separately from offscreen checks in [release evidence](RELEASE_EVIDENCE.md).

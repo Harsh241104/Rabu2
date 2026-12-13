@@ -29,6 +29,63 @@ def workflow(count=10):
 
 
 @pytest.mark.parametrize(
+    ("goal", "roadmap"),
+    [
+        ("Learn loops", True),
+        ("Please walk me through loops", False),
+        ("Could you give me a 10-step roadmap for loops?", False),
+    ],
+)
+def test_ollama_compatible_fallback_preserves_explicit_workflow(goal, roadmap):
+    calls = []
+
+    def transport(req, timeout):
+        calls.append(req.full_url)
+        if len(calls) == 1:
+            raise TimeoutError()
+        assert req.get_header("X-goog-api-key") is None
+        assert req.get_header("Authorization") is None
+        data = json.loads(req.data)
+        props = data["response_format"]["json_schema"]["schema"]["properties"]
+        assert props["mode"]["enum"] == ["workflow"]
+        assert props["steps"]["minItems"] == props["steps"]["maxItems"] == 10
+        assert "highlight_target" not in props
+        assert "highlight_target" not in props["steps"]["items"]["properties"]
+        assert data["temperature"] == 0
+        assert goal in data["messages"][0]["content"][0]["text"]
+        return json.dumps({"choices": [{"message": {"content": json.dumps(workflow())}}]}).encode()
+
+    provider = OnlineProvider(
+        ProviderConfig(
+            "https://example.test/generateContent",
+            "test",
+            fallback_endpoint="http://localhost:11434/v1/chat/completions",
+            fallback_model="test",
+        ),
+        transport,
+    )
+    response = provider.analyze(AnalysisRequest(IMAGE, goal=goal, roadmap=roadmap))
+    assert provider.used_fallback and len(response.steps) == 10
+    assert "highlight_target" in RESPONSE_SCHEMA["properties"]
+
+
+def test_incidental_roadmap_mentions_do_not_force_workflow():
+    def transport(req, timeout):
+        schema = json.loads(req.data)["format"]
+        assert schema["properties"]["mode"]["enum"] == ["bug", "workflow"]
+        return json.dumps({"message": {"content": json.dumps(workflow())}}).encode()
+
+    provider = OnlineProvider(ProviderConfig("http://localhost/api/chat", model="test"), transport)
+    provider.analyze(
+        AnalysisRequest(
+            IMAGE,
+            goal="Why does my roadmap app crash?",
+            uia_metadata=({"name": "Walk me through loops"},),
+        )
+    )
+
+
+@pytest.mark.parametrize(
     "invalid",
     [
         dict(BOX, x=950),
@@ -121,3 +178,104 @@ def test_guidance_error_in_window_is_actionable(qtbot):
     assert "3 steps" in window._guidance.text()
     assert "settings" not in window._guidance.text()
     assert window._analyze.isEnabled()
+
+
+@pytest.mark.parametrize("outcome", ["complete", "broken", "cancel", "close", "sse"])
+def test_live_step_preview_waits_for_valid_plan(qtbot, monkeypatch, tmp_path, outcome):
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from threading import Event, Thread
+
+    from rabu.application.service import RabuApplication
+    from rabu.desktop.capture import DemoCapture
+
+    monkeypatch.chdir(tmp_path)
+    release = Event()
+    calls = []
+    saved = []
+    doc = json.dumps(workflow())
+    split = doc.index(', {"number": 2')
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            calls.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            self.send_response(200)
+            self.end_headers()
+
+            def chunk(text, done):
+                if outcome == "sse":
+                    return (
+                        b"data: "
+                        + json.dumps(
+                            {
+                                "choices": [
+                                    {
+                                        "delta": {"content": text},
+                                        "finish_reason": "stop" if done else None,
+                                    }
+                                ]
+                            }
+                        ).encode()
+                        + b"\n\n"
+                    )
+                return json.dumps({"message": {"content": text}, "done": done}).encode() + b"\n"
+
+            if len(calls) > 1:
+                self.wfile.write(chunk(doc, True))
+                return
+            self.wfile.write(chunk(doc[: split - 2], False) + chunk(doc[split - 2 : split], False))
+            release.wait(8)
+            if outcome not in ("cancel", "close"):
+                self.wfile.write(chunk("broken" if outcome == "broken" else doc[split:], True))
+
+    class Cache:
+        def save(self, plan_id, response, progress=0):
+            saved.append(response)
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = Thread(target=server.serve_forever, args=(0.05,), daemon=True)
+    thread.start()
+    endpoint = f"http://127.0.0.1:{server.server_port}" + (
+        "/v1/chat/completions" if outcome == "sse" else "/api/chat"
+    )
+    provider = OnlineProvider(ProviderConfig(endpoint, model="test"))
+    service = RabuApplication(DemoCapture(IMAGE), provider, cache=Cache())
+    w = RabuWindow(demo_mode=True)
+    qtbot.addWidget(w)
+    monkeypatch.setattr(w._factory, "create", lambda **kw: service)
+    w.show()
+    try:
+        w._start_analysis()
+        qtbot.waitUntil(lambda: "Step 1 (preview)" in w._guidance.text(), timeout=3000)
+        assert "Do it" in w._guidance.text() and not saved and w._run is None
+        assert calls[0]["stream"] is True
+        if outcome in ("cancel", "close"):
+            if outcome == "close":
+                w.close()
+            else:
+                w._shortcut("Esc")
+            qtbot.waitUntil(lambda: w._thread is None, timeout=2000)
+            assert not saved and len(calls) == 1
+        else:
+            release.set()
+            qtbot.waitUntil(lambda: w._thread is None, timeout=3000)
+            assert len(saved) == 1 and len(saved[0].steps) == 10
+            if outcome == "broken":
+                assert len(calls) == 2 and "images" not in calls[1]["messages"][0]
+    finally:
+        release.set()
+        server.shutdown()
+        server.server_close()
+        qtbot.waitUntil(lambda: w._thread is None, timeout=5000)
+
+
+def test_preview_rejects_bad_or_nested_step():
+    from rabu.providers.guidance import first_step
+
+    doc = workflow()
+    doc["steps"][0]["explanation"] = ""
+    assert first_step(json.dumps(doc), requested=True) is None
+    assert first_step(json.dumps({"nested": workflow()}), requested=True) is None
+    assert first_step(json.dumps(dict(workflow(), mode="bug")), requested=True) is None

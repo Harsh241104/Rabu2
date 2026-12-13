@@ -16,6 +16,9 @@ def render_summary(record: SessionRecord, events: tuple[SessionEvent, ...]) -> s
         f"Mode: {record.mode.value} | Source: {record.source}",
         f"Guidance items used: {len(used)}",
     ]
+    confirmed = {event.progress for event in events if event.event_type == "confirmed"}
+    if confirmed:
+        lines.append(f"Steps you confirmed: {len(confirmed)}")
     if progress:
         lines.append(f"Last guidance position: {progress[-1]}")
     if used:

@@ -3,15 +3,24 @@
 import sys
 from dataclasses import replace
 from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib.parse import urlparse
+
+if TYPE_CHECKING:
+    from PySide6.QtGui import QScreen
+from functools import cached_property
+from uuid import uuid4
 
 from rabu.application.service import AnalysisRun, RabuApplication
 from rabu.config import ProviderConfig, is_local_endpoint, load_environment
 from rabu.desktop.capture import ApprovedFileCapture, DemoCapture, FullScreenCapture
 from rabu.desktop.uia import snapshot_interactive_controls
 from rabu.domain.enums import GuidanceMode
+from rabu.domain.sessions import SessionRecord
 from rabu.guidance.engine import GuidanceEngine
 from rabu.plans.cache import DesktopPlanCache, PlanCache
+from rabu.plans.gate import Notebook
+from rabu.plans.study import CHAPTERS, fetch_chapter
 from rabu.privacy.windows_ocr import mask_cloud_image
 from rabu.providers.demo import DemoProvider
 from rabu.providers.ollama import OllamaRuntime, OllamaStartupError
@@ -38,6 +47,17 @@ class ApplicationFactory:
         self._active: OnlineProvider | None = None
         if not demo_mode:
             load_environment()
+
+    def chapters(self) -> dict[str, str]:
+        return {} if self.demo_mode else CHAPTERS.copy()
+
+    def study(self, chapter: str) -> str:
+        if chapter not in self.chapters():
+            raise ValueError("Choose an available chapter")
+        plan = fetch_chapter(chapter)
+        key = "study-" + uuid4().hex
+        PlanCache(Path(".data/plans")).save(key, plan)
+        return key
 
     def use_custom(self, endpoint: str, model: str, key: str) -> None:
         """Use a fresh credential only for the exact endpoint supplied by the user."""
@@ -102,10 +122,7 @@ class ApplicationFactory:
             raise ValueError("Invalid provider address")
         if is_local_endpoint(endpoint):
             return "Local / Ollama" if parsed.port == 11434 else "Local / " + parsed.hostname
-        host = (
-            "Gemini" if parsed.hostname == "generativelanguage.googleapis.com" else parsed.hostname
-        )
-        return "Cloud / " + host
+        return "Cloud / " + parsed.hostname
 
     def choices(self) -> list[tuple[str, str]]:
         if self.demo_mode:
@@ -162,6 +179,15 @@ class ApplicationFactory:
         ]
 
     @staticmethod
+    def history_matches(query: str, mode: str) -> tuple[SessionRecord,...]:
+        return SessionRepository(Path(".data/sessions.sqlite3")).recent(query, mode)
+
+    def delete_history(self, key: str, *, confirmed: bool = False) -> bool:
+        if self.demo_mode or confirmed is not True:
+            return False
+        return SessionRepository(Path(".data/sessions.sqlite3")).delete_finished(key)
+
+    @staticmethod
     def summary(key: str) -> str:
         return render_summary(*SessionRepository(Path(".data/sessions.sqlite3")).get(key))
 
@@ -186,6 +212,19 @@ class ApplicationFactory:
         except (ValueError, RecursionError):
             return "Cannot parse this snippet."
         return f"Line {result.line}: {result.message}" if result.line else result.message
+
+    @staticmethod
+    def select_display(service: RabuApplication, screen: "QScreen", *, primary: bool) -> bool:
+        if not isinstance(service.capture, FullScreenCapture):
+            return False
+        service.capture.screen = screen
+        if not primary:
+            service.uia_snapshot = None
+        return True
+
+    @cached_property
+    def notebook(self) -> Notebook:
+        return Notebook(self.demo_mode)
 
     def create(
         self, *, source: Path | None = None, scenario: GuidanceMode = GuidanceMode.BUG

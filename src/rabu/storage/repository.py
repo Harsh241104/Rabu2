@@ -60,14 +60,25 @@ class SessionRepository:
             ).fetchall()
         return _record(row), tuple(SessionEvent(item[0], item[1], item[2]) for item in events)
 
-    def recent(self) -> tuple[SessionRecord, ...]:
+    def recent(self, query: str = "", mode: str = "") -> tuple[SessionRecord, ...]:
         if not self.path.is_file():
             return ()
         with connect(self.path) as database:
             rows = database.execute(
-                "SELECT * FROM sessions ORDER BY started_at DESC, rowid DESC LIMIT 100"
+                """SELECT * FROM sessions
+                   WHERE instr(lower(title),lower(?)) > 0 AND (? = '' OR mode = ?)
+                   ORDER BY started_at DESC, rowid DESC LIMIT 100""",
+                   (query.strip()[:200],mode,mode)
             ).fetchall()
         return tuple(_record(row) for row in rows)
+
+    def delete_finished(self, session_id: str) -> bool:
+        """Delete a single closed session and cascade through its events."""
+        if not self.path.is_file():
+            return False
+        with connect(self.path) as database:
+            result=database.execute("DELETE FROM sessions WHERE session_id=? AND ended_at IS NOT NULL",(session_id,))
+            return result.rowcount==1
 
     def get(self, session_id: str) -> tuple[SessionRecord, tuple[SessionEvent, ...]]:
         with connect(self.path) as database:

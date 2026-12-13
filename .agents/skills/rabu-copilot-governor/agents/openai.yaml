@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rabu Co-Pilot Governor"
+  short_description: "Review opt-in patch safety, confirmation and rollback"
+  default_prompt: "Use $rabu-copilot-governor to verify that Tutor cannot apply a Co-Pilot proposal."

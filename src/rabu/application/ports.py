@@ -9,8 +9,8 @@ from rabu.domain.sessions import SessionEvent, SessionRecord
 
 
 class ScreenCapture(Protocol):
-    def capture(self) -> Path:
-        """Return a disposable file owned by the caller."""
+    def capture(self) -> bytes | Path:
+        """Return in-memory live bytes or an owned disposable file."""
         ...
 
 

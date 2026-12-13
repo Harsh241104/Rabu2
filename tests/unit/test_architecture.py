@@ -54,11 +54,14 @@ def imports(path):
                 "domain",
                 "bootstrap",
                 "desktop.pet",
+                "desktop.floating",
                 "desktop.overlay",
+                "desktop.selection",
                 "desktop.panels",
             ),
         ),
-        ("desktop/panels.py", ("bootstrap",)),
+        ("desktop/floating.py", ("reminders",)),
+        ("desktop/panels.py", ("bootstrap", "verification.patch_engine")),
         ("__main__.py", ("bootstrap", "domain", "desktop.window")),
     ],
 )
@@ -165,3 +168,71 @@ def test_connected_factory_masks_before_provider_and_replays_without_capture(mon
         assert source.read_bytes() == b"synthetic input"
     finally:
         factory.close()
+
+
+@pytest.mark.parametrize("failure", ["", "encode", "ocr", "expired"])
+def test_live_capture_stays_in_memory(qapp, monkeypatch, tmp_path, failure):
+    from types import SimpleNamespace
+
+    from PySide6.QtCore import QBuffer
+    from PySide6.QtGui import QImage
+
+    from rabu.application import service
+    from rabu.desktop import capture
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(capture, "NamedTemporaryFile", lambda **kw: pytest.fail("disk"))
+    monkeypatch.setattr(capture, "extensions_icon", lambda image: None)
+    clock = [0]
+    monkeypatch.setattr(service, "monotonic", lambda: clock[0])
+    events = []
+
+    class Consent(ConsentManager):
+        def consume(self, receipt):
+            super().consume(receipt)
+            events.append("consent")
+
+    def save(device, fmt):
+        assert isinstance(device, QBuffer)
+        events.append("capture")
+        image = QImage(2, 2, QImage.Format.Format_RGB32)
+        image.fill(0)
+        return failure != "encode" and image.save(device, fmt)
+
+    def mask(data):
+        assert data.startswith(b"\x89PNG")
+        events.append("ocr")
+        if failure == "ocr":
+            raise ValueError("OCR failed")
+        return b"masked"
+
+    class Remote:
+        requires_cloud_mask = True
+
+        def analyze(self, request):
+            assert request.screenshot == b"masked"
+            events.append("submit")
+            return DemoProvider(ROOT / "demo/fixtures").analyze(request)
+
+    live = capture.FullScreenCapture()
+    live.screen = SimpleNamespace(
+        grabWindow=lambda _: SimpleNamespace(isNull=lambda: False, save=save)
+    )
+    app = service.AnalysisService(Remote(), Consent(), None, None, mask)
+    if failure == "encode":
+        with pytest.raises(RuntimeError, match="encoded"):
+            app.prepare(live, None)
+    else:
+        app.prepare(live, None)
+        if failure:
+            clock[0] = 15 if failure == "expired" else 1
+            with pytest.raises(PermissionError if failure == "expired" else ValueError):
+                app.finish(None)
+        else:
+            app.finish(None)
+    with pytest.raises(PermissionError):
+        app.finish(None)
+    assert events == ["consent", "capture"] + (
+        ["ocr"] if failure == "ocr" else [] if failure else ["ocr", "submit"]
+    )
+    assert not list(tmp_path.iterdir())

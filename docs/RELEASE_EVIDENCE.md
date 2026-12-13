@@ -1,10 +1,58 @@
 # Windows release evidence
 
-Updated 2026-12-12
+Updated 2026-12-13
 
-## Current build
+## Four-slice Windows build, 2026-12-13
 
-The most recent executable is `dist/updated/Rabu/Rabu.exe`. The refreshed `dist/Rabu-Windows.zip` contains that executable, its dependencies, two demo launchers and a getting-started note. The older `dist/Rabu` build was left in place while it was running. The standard build script still targets `dist/Rabu`.
+Source commit `5c82f52aaed96f7239225267db1a88b4951370c6` on `feature/rabu2-3d-model`. The gates passed in order.
+
+| Commit | Gate | Result |
+| --- | --- | --- |
+| `35814fb` | Capture foundation and architecture | 24 passed |
+| `0026559` | Reminder delivery | 4 passed |
+| `e72802c` | Guidance recovery and bug ladder | 27 passed |
+| `5c82f52` | Full offscreen suite | 166 passed in 16.34 s |
+
+Ruff lint and format checks passed across 79 Python files. Loopback tests split synthetic steps across frames, blocked the tail, exercised correction, and verified Esc and close cancellation. These tests do not establish a live Ollama latency improvement.
+
+Built with Python 3.13.5 and PyInstaller 6.22.3 using the Windows build flags and isolated output paths. Both packaged `--verify-demo` scenarios (bug and workflow) exited 0 in fresh folders with Python paths cleared and Qt offscreen. Only `sessions.sqlite3` appeared in their data directories. ZIP integrity and file-name exclusions passed for `dist/release-5c82f52/Rabu-Windows.zip` (180 files, 50,818,594 bytes). SHA-256 is `bf5e3091ce95f828ad121b5c51c97f195cd9e2f5c6dcd5801efba2f9c41d09b8`.
+
+The resource script reported 4.1 MiB for its Python process. Discard this value for app budgeting because it may reflect the launcher. Independent measurements verified Qt6Core.dll in the packaged Rabu process. After a five-second warm-up, ten one-second hidden offscreen idle samples averaged 67.78 MiB working set (66.28 to 68.30 MiB), with 42.55 MiB final private memory and 0.03125 CPU seconds over the sample. No model inference or foreground rendering was measured.
+
+Outstanding checks include a clean machine, physical mixed-DPI displays, notification area interactions, real provider timings and forced process interruption during writes. Earlier measurements below belong to separate builds.
+
+## Source verification on the 3D branch
+
+On 2026-12-13 the source tree at `21d1269` included the companion changes from `f8bf1b6`. Ruff lint passed and all 77 files under `src` and `tests` passed the format check. The offscreen suite passed all 136 tests in 17.76 seconds using a fresh pytest temporary directory and a 50 ms Python thread switch interval for that test process.
+
+Two earlier runs stalled during desktop tests. A diagnostic trace placed one stall in Qt style refresh inside `_session_controls`. The cause remains open. The successful retry used `sys.setswitchinterval(0.05)` without changing application code.
+
+The [reminder checks](TESTING.md#companion-regression-checks) cover scheduling, persistence and demo isolation. The [README screenshots](../README.md) show demo widgets rendered offscreen. This round did not rebuild the Windows package, test time-based notification delivery on a physical desktop or repeat live provider checks.
+
+## Earlier acceptance build
+
+The executable is `dist/acceptance/Rabu/Rabu.exe`. The ZIP at `dist/acceptance/Rabu-Windows.zip` contains 180 files and is 50,795,853 bytes. SHA-256 is `9775f83afc54318a2f622714d5657e30d9a4577421d3a389c3e8265f489f554c`. ZIP integrity passed. Both extracted demo checks exited 0 in separate fresh folders with Python environment paths removed on the development PC.
+
+### Provider and desktop checks
+
+All inputs were generated in memory. No personal screenshot, cloud request or API key was used. A loopback primary used the Gemini request format. Fallback used the installed qwen2.5vl:3b model. Each result passed workflow validation with ten steps.
+
+| Primary condition | Goal selection | Ollama native | Ollama compatible |
+| --- | --- | --- | --- |
+| Connection refused | Explicit roadmap, blank 320 × 180 image | 55.8 s | 42.2 s |
+| Three HTTP 503 responses | “Walk me through…” without checkbox, blank 800 × 450 image | 41.1 s | 49.5 s |
+| Connection refused | “Please walk me through…” without checkbox, synthetic 1280 × 720 Python syntax error | Untested | 29.3 s |
+
+These are single end-to-end measurements. No genuine Gemini incident was observed. The original private workflow and sustained load remain unverified.
+
+- All 134 tests passed. Ruff formatting and lint passed.
+- The offscreen demo study session ran for 900.14 seconds on the real Qt timer. The in-memory notebook credited exactly 15 minutes and the timer stopped. No timeout signal was injected or clock accelerated. This run did not test live notification delivery.
+- Windows reported one screen at 125%. Native Qt tests checked the four painted edges and transparent center at effective 100%, 125%, 150% and 200% with process-local scaling. A virtual 125% and 150% pair reproduced a screen-switch positioning failure and passed after explicit display binding.
+- Native keyboard checks covered Shift+F10, menu arrows, Enter, Space, Tab, Backtab and workflow progression. Windows returned a valid tray icon rectangle. Minimize, a Qt trigger signal and the restore menu action passed. A physical shell click, physical second monitor and independent clean Windows machine remain open.
+
+## Historical build evidence
+
+The earlier executable was `dist/updated/Rabu/Rabu.exe`. The earlier `dist/Rabu-Windows.zip` contains that executable, its dependencies, two demo launchers and a getting-started note. The standard build script still targets `dist/Rabu`.
 
 ## Verified on this Windows machine
 
@@ -38,3 +86,36 @@ The most recent executable is `dist/updated/Rabu/Rabu.exe`. The refreshed `dist/
 - Investigate the Ollama workflow timeout and mode selection. Local workflow reliability remains unconfirmed.
 - Visual review on a clean Windows machine remains open. The Qt checks exercised the executable on the development machine. Desktop automation was unavailable for independent visual inspection.
 - OCR can miss sensitive text. Use synthetic inputs for acceptance testing.
+
+## Companion branch study build — 2026-12-13
+
+- Built `dist/study/Rabu/Rabu.exe` with PyInstaller and ran both packaged demo checks in an isolated folder. Both returned zero. The suite passed 112 tests and Ruff formatting and lint checks passed.
+- The unpacked folder totals 125,314,695 bytes (119.51 MiB), compared with 125,092,319 bytes in the earlier recovery folder. The packed sprite sheet is 187,833 bytes. No runtime NumPy, Pillow, WebEngine or local model was added for the pet.
+- On this Windows host, after five seconds of warm-up the hidden demo process measured 84.88 MiB working set and 43.18 MiB private memory at the end of ten idle seconds. Process CPU time did not measurably increase in that sample. An earlier build sample used 0.25 CPU seconds. These are short samples, excluding analysis and provider processes.
+- Inspected synthetic workflow widgets at effective 100%, 125% and 150% scales. The keyboard checks exercised hint gating and workflow navigation. Each of the three official Python pages produced a 14-step outline in a live text-only fetch. The offline replay test used synthetic headings.
+- The new explicit workflow path was tested with simulated provider responses. Live Gemini to Ollama fallback and the previous local timeout remain unverified. A separate clean machine, physical multiple monitors and Windows notification-area behavior still need acceptance testing.
+
+## Emotion build
+
+The updated package is in `dist/emotions/Rabu`. Both packaged offline demo checks exited 0, the gallery opened, and 114 tests passed. Snore timing and cancellation used mocked playback. Speaker output was not evaluated.
+
+## Motion build
+
+- The companion branch uses 68 pre-rendered frames in a 1,199,227-byte atlas. The unpacked dist/motion/Rabu build totals 126,418,764 bytes. Blender stays outside the package.
+- Both packaged demo scenarios returned zero. All 116 tests passed. The gallery opened. The contact sheet and Blender checks covered the jump, hand grip and planted soles. The skill validator passed.
+- A demo process launched with the hidden window option measured 95.31 MiB working set and 55.12 MiB private memory after a 12-second warm-up and ten-second sample. Process CPU time rose by 0.203125 seconds during sampling. This is a single-machine sample without inference.
+
+## Fird branch review
+
+- Ruff formatting and lint passed. All 121 tests passed. Reviewed the Qt contact sheet, Blender walk cycle and rendered tutor card.
+- One authorized Gemini request with a generated practice image yielded ten validated workflow steps in 3 seconds. Simulating primary timeout with the same image exercised real localhost Ollama fallback in 62 seconds. These are single observations. All six allowlisted chapters produced 14 steps.
+- Windows 11 packaged bug and workflow verification both returned 0 from a fresh working folder with Python environment paths cleared. Verified all 180 ZIP entries and checked for environment files, local data, databases and authoring models. No personal screenshot was used.
+- Package size was 126,287,129 bytes expanded and 51,369,763 bytes compressed. Hidden demo working set was 95.98 MiB after warmup with 0.016 CPU seconds in a ten-second sample. This does not measure foreground rendering or inference.
+- Physical multi-display capture, independent clean Windows installation and sustained real-world inference remain unverified.
+
+## Review planner build
+
+- 126 tests passed. Ruff formatting and lint passed. The desktop tests include Review planner menu entry, timer completion and cancellation, memory across reopen, weak topics, revision spacing, demo isolation, cursor reactions and the 12-pose gallery.
+- Qt decodes the indexed animation atlas to 2,252,800 bytes, down from 8,192,000 bytes before this change. The gallery and tutor share the image. Reviewed the contact sheet and both planner tabs.
+- Both Windows packaged demo scenarios exited with code 0. 180 files, 125,705,787 bytes extracted, ZIP integrity verified. SHA-256 6CB8F0850F5AC2BE288D3FFF31AF46E8DCBE849F64C2723699DC874334FF99E5.
+- Side-by-side hidden demos measured 97.95 vs 90.52 MiB working set and 1.594 vs 0.266 CPU seconds over 82 seconds after four seconds of warmup. A shorter 20-second trial measured 93.33 vs 91.90 MiB and 0.125 vs 0.141 CPU seconds. CPU results vary with timing and window visibility. No general speedup is inferred. Focus completion was simulated without waiting for a real study session.
