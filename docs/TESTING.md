@@ -110,3 +110,16 @@ The reminder tests exercise date rollover, the 15-minute threshold, persistence,
 4. Launch with `--demo-mode` in the same folder. Verify the reminder menu entry is absent and the planner notebook starts empty. Check the saved topic again after returning to normal mode.
 
 Record physical tray, display and timing results separately from offscreen checks in [release evidence](RELEASE_EVIDENCE.md).
+
+## Simulated reliability pass
+
+Use the project environment from the repository root. Choose a new temporary directory for each run.
+
+```powershell
+$env:QT_QPA_PLATFORM = 'offscreen'
+python -m pytest -q tests/ --basetemp=".tmp/qt-$([guid]::NewGuid())"
+python tests/unit/test_capture_memory.py
+python scripts/evaluate_guidance.py
+```
+
+Repeat the local reliability module with the two-display configuration above. The pixel benchmark uses generated images, simulated mask bands and serialized requests. The stream comparison measures parser behavior without sockets.

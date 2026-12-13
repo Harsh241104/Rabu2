@@ -31,18 +31,26 @@ class _Sections(HTMLParser):
         super().__init__()
         self.sections: list[str] = []
         self.title: str | None = None
+        self.skip = 0
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag in ("h2", "h3"):
+        if tag in ("script", "style", "nav", "footer", "aside", "template", "noscript"):
+            self.skip += 1
+        if not self.skip and len(self.sections) < 8 and tag in ("h2", "h3"):
             self.title = ""
 
     def handle_data(self, data: str) -> None:
-        if self.title is not None:
-            self.title += data
+        if not self.skip and self.title is not None:
+            self.title += data[: max(0, 256 - len(self.title))]
 
     def handle_endtag(self, tag: str) -> None:
-        if tag in ("h2", "h3") and self.title is not None:
-            title = re.sub(r"^[0-9. ]+", "", " ".join(self.title.replace(chr(182), "").split())).strip()
+        if tag in ("script", "style", "nav", "footer", "aside", "template", "noscript"):
+            self.skip = max(0, self.skip - 1)
+            return
+        if not self.skip and tag in ("h2", "h3") and self.title is not None:
+            title = re.sub(
+                r"^[0-9. ]+", "", " ".join(self.title.replace(chr(182), "").split())
+            ).strip()
             if title and len(title) <= 100 and title not in self.sections:
                 self.sections.append(redact_text(title))
             self.title = None
@@ -77,9 +85,14 @@ def chapter_plan(chapter: str, html: str) -> AnalysisResponse:
                 f"Read the section on {topic}. {exercise}",
             )
         )
-    sql=chapter=="SQLite SELECT"
+    sql = chapter == "SQLite SELECT"
     for title, question in [
-        ("Trace by hand", "List the rows after each clause. Which clause changes the result?" if sql else "Make a table of variable values. Which line changes each one?"),
+        (
+            "Trace by hand",
+            "List the rows after each clause. Which clause changes the result?"
+            if sql
+            else "Make a table of variable values. Which line changes each one?",
+        ),
         (
             "Test a boundary",
             "Change the input to an empty or single-item case. What should change?",
@@ -100,7 +113,8 @@ def chapter_plan(chapter: str, html: str) -> AnalysisResponse:
         steps.append(RoadmapStep(len(steps) + 1, title, question))
     plan = AnalysisResponse(
         GuidanceMode.WORKFLOW,
-        ("Python practice - " if url.startswith("https://docs.python.org/") else "Practice - ") + chapter,
+        ("Python practice - " if url.startswith("https://docs.python.org/") else "Practice - ")
+        + chapter,
         "Official section outline and local exercises. Source: " + url,
         steps=tuple(steps),
         ignored_features=("Advanced sections beyond the first eight", "External libraries"),

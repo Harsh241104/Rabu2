@@ -132,3 +132,98 @@ def test_review_planner_menu_and_demo_isolation(qtbot, monkeypatch, tmp_path):
     window._floating._break_due()
     assert window._factory.notebook.plan()[0][-1] == 45
     assert not (tmp_path / ".data/gate.sqlite").exists()
+
+
+def test_custom_cards_and_practice_insights(tmp_path, monkeypatch):
+    import pytest
+
+    from rabu.plans.gate import CARDS
+
+    monkeypatch.chdir(tmp_path)
+    today = date(2026, 12, 13)
+    book = Notebook()
+    assert len(CARDS) == 24 and len({q.prompt for q in CARDS}) == 24
+    book.schedule("Review soon", 25, today)
+    assert book.recommended_topic(today) == "Review soon"
+    c = book.add_card(
+        "Custom", "Which is even?", ("Two", "Three", "Five"), 0, "Two is divisible by two."
+    )
+    assert "Custom" in book.topics
+    assert book.next_card("Custom") == c
+    with pytest.raises(ValueError):
+        book.add_card("Other", c.prompt.upper(), c.choices, 0, "Reason")
+    for choices, index in [
+        (("abc", "ABC", "def"), 0),
+        (("a", "b", "c"), -1),
+        (("a", "b", "c"), True),
+    ]:
+        with pytest.raises(ValueError):
+            book.add_card("Topic", "Test", choices, index, "Reason")
+    assert not book.answer(c, 1, today)
+    assert book.recommended_topic(today) == "Custom"
+    assert "1 to retry" in book.insights(today)[1]
+    book.db.close()
+    book = Notebook()
+    assert book.next_card("Custom") == c
+    assert book.answer(c, 0, today)
+    assert "1/2 correct" in book.insights(today)[1]
+    assert Notebook(True).next_card("Custom") is None
+    book.db.close()
+
+
+def test_focus_pause_resume_and_recovery(tmp_path, monkeypatch, qtbot):
+    from rabu.desktop.floating import FloatingPet
+
+    monkeypatch.chdir(tmp_path)
+    book = Notebook()
+    book.schedule("Topic", 15, date.today())
+    first = FloatingPet()
+    qtbot.addWidget(first)
+    first.bind_focus(lambda: book)
+    first.focus_topic = "Topic"
+    first.focus_minutes = 15
+    assert first.toggle_study()
+    assert first.study.isActive()
+    first.study.start(43210)
+    first.pause_focus()
+    assert first.has_focus() and not first.study.isActive()
+    remaining = book.timer()[-1]
+    assert 0 < remaining <= 43210
+    assert book.plan()[0][-1] == 0
+    second = FloatingPet()
+    qtbot.addWidget(second)
+    second.bind_focus(lambda: book)
+    assert not second.toggle_study()
+    first.suspend_focus()
+    second.bind_focus(lambda: book)
+    assert second.has_focus() and not second.study.isActive()
+    assert second.focus_topic == "Topic"
+    second.pause_focus()
+    assert second.study.interval() == remaining
+    token = book.timer()[0]
+    second._break_due()
+    assert not book.finish_timer(token, completed=True)
+    assert book.plan()[0][-1] == 15
+    assert book.timer() is None
+    second.suspend_focus()
+    book.db.close()
+
+
+def test_quiet_gesture_recovery(qtbot):
+    from rabu.desktop.floating import FloatingPet
+
+    pet = FloatingPet(True)
+    qtbot.addWidget(pet)
+    pet.show()
+    pet.sprite.set_state("idle")
+    pet.toggle_study()
+    pet.pause_focus()
+    assert pet.sprite.pose == "stretch"
+    pet.pause_focus()
+    assert pet.sprite.pose == "glance"
+    pet._quiet(True)
+    assert not pet.sprite._timer.isActive() and not pet.rest.isActive()
+    pet._break_due()
+    assert not pet.sprite._timer.isActive()
+    pet._quiet(False)
+    assert pet.rest.isActive() and pet.adjust_bag.isActive()

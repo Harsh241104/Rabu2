@@ -26,8 +26,7 @@ class Reminders:
 
             if "state" not in {row[1] for row in db.execute("PRAGMA table_info(alerts)")}:
                 db.execute("ALTER TABLE alerts ADD COLUMN state TEXT NOT NULL DEFAULT 'pending'")
-            # A previous process may have stopped while an alert was visible.
-            db.execute("UPDATE alerts SET state='pending' WHERE state='delivered'")
+        self._recover = True
 
     def connect(self) -> sqlite3.Connection:
         return sqlite3.connect(self.path, timeout=0.1)
@@ -45,6 +44,12 @@ class Reminders:
         return due
 
     def poll(self, now: datetime) -> tuple[list[tuple[int, str]], bool]:
+        # Only the elected presenter polls. Opening a writer in a second instance
+        # must never requeue the first instance's visible alerts.
+        if self._recover:
+            with closing(self.connect()) as db, db:
+                db.execute("UPDATE alerts SET state='pending' WHERE state='delivered'")
+            self._recover = False
         with closing(self.connect()) as db:
             rows = db.execute(
                 "SELECT rowid,due,message FROM alerts WHERE state='pending' AND due<=? ORDER BY due,rowid",

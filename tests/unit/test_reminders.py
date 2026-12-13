@@ -80,3 +80,61 @@ def test_failed_popup_retries_in_quiet_mode(qtbot, tmp_path, monkeypatch):
     boxes = [b for b in pet.findChildren(QMessageBox) if b.isVisible()]
     assert len(boxes) == 1
     boxes[0].accept()
+
+
+def test_single_presenter_and_writer_isolation(qtbot, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    first, second = FloatingPet(), FloatingPet()
+    qtbot.addWidget(first)
+    qtbot.addWidget(second)
+    now = datetime.now()
+    first._store().add("once", now.strftime("%H:%M"), now - timedelta(hours=1))
+    first._check_alerts()
+    assert first.findChild(QMessageBox).isVisible()
+    second._store()
+    first._check_alerts()
+    second._check_alerts()
+    assert len(first.findChildren(QMessageBox)) == 1
+    assert not second.findChildren(QMessageBox)
+    first.findChild(QMessageBox).accept()
+    first.suspend_focus()
+    second._check_alerts()
+    assert not second.findChildren(QMessageBox)
+    second.suspend_focus()
+
+
+def test_process_interruption_recovers_delivery(qtbot, tmp_path, monkeypatch):
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    source = Path(__file__).resolve().parents[2] / "src"
+    monkeypatch.chdir(tmp_path)
+    script = """
+import os
+from datetime import datetime,timedelta
+from PySide6.QtWidgets import QApplication,QMessageBox
+from rabu.desktop.floating import FloatingPet
+app=QApplication([])
+pet=FloatingPet()
+now=datetime.now()
+pet._store().add("After crash",now.strftime("%H:%M"),now-timedelta(hours=1))
+pet._check_alerts()
+assert pet.findChild(QMessageBox).isVisible()
+os._exit(17)
+"""
+    proc = subprocess.run(
+        [sys.executable, "-c", script],
+        env={**os.environ, "PYTHONPATH": str(source), "QT_QPA_PLATFORM": "offscreen"},
+        timeout=20,
+        check=False,
+    )
+    assert proc.returncode == 17
+    pet = FloatingPet()
+    qtbot.addWidget(pet)
+    pet._check_alerts()
+    box = pet.findChild(QMessageBox)
+    assert box.text() == "After crash"
+    box.accept()
+    pet.suspend_focus()

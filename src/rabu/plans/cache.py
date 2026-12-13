@@ -7,42 +7,44 @@ from __future__ import annotations
 
 import json
 import os
-from tempfile import NamedTemporaryFile
 import re
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from uuid import uuid4
 
 from rabu.domain.models import AnalysisResponse
 from rabu.plans.validator import response_to_mapping, validate_plan
 
 
-def _publish(path:Path, data:bytes)->None:
-    temp=None
+def _publish(path: Path, data: bytes) -> None:
+    temp = None
     try:
-        with NamedTemporaryFile(dir=path.parent, suffix=".partial",delete=False) as stream:
-            temp=Path(stream.name)
+        with NamedTemporaryFile(dir=path.parent, suffix=".partial", delete=False) as stream:
+            temp = Path(stream.name)
             stream.write(data)
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temp,path)
+        os.replace(temp, path)
     finally:
         if temp is not None:
             temp.unlink(missing_ok=True)
 
 
-def _decode(path:Path)->tuple[AnalysisResponse,int]:
-    if path.stat().st_size>4*1024*1024:
+def _decode(path: Path) -> tuple[AnalysisResponse, int]:
+    if path.stat().st_size > 4 * 1024 * 1024:
         raise ValueError("Oversized saved plan")
     try:
-        payload=json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(payload,dict):
-            raise ValueError("Invalid plan document")
-        progress=payload.pop("progress",0)
-        response=validate_plan(AnalysisResponse.from_mapping(payload))
-        if type(progress) is not int or not 0<=progress<(len(response.steps) or len(response.hints)):
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            raise TypeError("Invalid plan document")
+        progress = payload.pop("progress", 0)
+        response = validate_plan(AnalysisResponse.from_mapping(payload))
+        if type(progress) is not int or not 0 <= progress < (
+            len(response.steps) or len(response.hints)
+        ):
             raise ValueError("Invalid saved position")
-        return response,progress
-    except (TypeError,KeyError,AttributeError,RecursionError,OverflowError) as exc:
+        return response, progress
+    except (TypeError, KeyError, AttributeError, RecursionError, OverflowError) as exc:
         raise ValueError("Invalid saved plan") from exc
 
 
@@ -59,32 +61,38 @@ class PlanCache:
         item_count = len(response.steps) if response.steps else len(response.hints)
         payload["progress"] = max(0, min(progress, item_count - 1))
         path = self.directory / f"{plan_id}.json"
-        data=json.dumps(payload,indent=2).encode()
-        if len(data)>4*1024*1024:
+        data = json.dumps(payload, indent=2).encode()
+        if len(data) > 4 * 1024 * 1024:
             raise ValueError("Oversized saved plan")
         if path.exists():
             try:
-                previous,_=_decode(path)
-            except (ValueError,OSError):
+                previous, _ = _decode(path)
+            except (ValueError, OSError):
                 pass
             else:
-                if previous==response:
-                    _publish(path.with_suffix(".previous"),path.read_bytes())
+                if previous == response:
+                    _publish(path.with_suffix(".previous"), path.read_bytes())
                 else:
                     path.with_suffix(".previous").unlink(missing_ok=True)
-        _publish(path,data)
+        _publish(path, data)
         return path
 
     def list_saved(self) -> list[tuple[str, str]]:
         entries = []
-        paths={p.with_suffix(".json") for pattern in ("*.json","*.previous") for p in self.directory.glob(pattern)}
+        paths = {
+            p.with_suffix(".json")
+            for pattern in ("*.json", "*.previous")
+            for p in self.directory.glob(pattern)
+        }
         for path in paths:
             try:
                 response, progress = self.load(path.stem)
                 total = len(response.steps) or len(response.hints)
                 label = f"{progress + 1}/{total}   {response.title[:100]}"
-                stamp=(path if path.exists() else path.with_suffix(".previous")).stat().st_mtime_ns
-                entries.append((stamp,path.stem,label))
+                stamp = (
+                    (path if path.exists() else path.with_suffix(".previous")).stat().st_mtime_ns
+                )
+                entries.append((stamp, path.stem, label))
             except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError):
                 continue
         return [(key, label) for _, key, label in sorted(entries, reverse=True)]
@@ -92,11 +100,11 @@ class PlanCache:
     def load(self, plan_id: str) -> tuple[AnalysisResponse, int]:
         if not re.fullmatch(r"[A-Za-z0-9_-]+", plan_id):
             raise ValueError("plan_id must contain only letters, numbers, '_' or '-'")
-        path=self.directory/f"{plan_id}.json"
+        path = self.directory / f"{plan_id}.json"
         try:
             return _decode(path)
-        except (ValueError,FileNotFoundError):
-            backup=path.with_suffix(".previous")
+        except (ValueError, FileNotFoundError):
+            backup = path.with_suffix(".previous")
             if not backup.is_file():
                 raise
             return _decode(backup)
@@ -114,11 +122,11 @@ class DesktopPlanCache(PlanCache):
         if self._new and plan_id == "latest" and latest.exists():
             validate_plan(response)
             try:
-                previous,position=self.load("latest")
-            except (ValueError,OSError):
+                previous, position = self.load("latest")
+            except (ValueError, OSError):
                 pass
             else:
-                super().save(f"saved-{uuid4().hex}",previous,position)
+                super().save(f"saved-{uuid4().hex}", previous, position)
             latest.with_suffix(".previous").unlink(missing_ok=True)
         path = super().save(plan_id, response, progress)
         self._new = False

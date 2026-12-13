@@ -57,6 +57,7 @@ def imports(path):
                 "desktop.floating",
                 "desktop.overlay",
                 "desktop.selection",
+                "desktop.uia",
                 "desktop.panels",
             ),
         ),

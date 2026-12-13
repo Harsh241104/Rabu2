@@ -179,7 +179,7 @@ class ApplicationFactory:
         ]
 
     @staticmethod
-    def history_matches(query: str, mode: str) -> tuple[SessionRecord,...]:
+    def history_matches(query: str, mode: str) -> tuple[SessionRecord, ...]:
         return SessionRepository(Path(".data/sessions.sqlite3")).recent(query, mode)
 
     def delete_history(self, key: str, *, confirmed: bool = False) -> bool:

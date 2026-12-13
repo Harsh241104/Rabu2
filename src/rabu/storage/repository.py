@@ -68,7 +68,7 @@ class SessionRepository:
                 """SELECT * FROM sessions
                    WHERE instr(lower(title),lower(?)) > 0 AND (? = '' OR mode = ?)
                    ORDER BY started_at DESC, rowid DESC LIMIT 100""",
-                   (query.strip()[:200],mode,mode)
+                (query.strip()[:200], mode, mode),
             ).fetchall()
         return tuple(_record(row) for row in rows)
 
@@ -77,8 +77,10 @@ class SessionRepository:
         if not self.path.is_file():
             return False
         with connect(self.path) as database:
-            result=database.execute("DELETE FROM sessions WHERE session_id=? AND ended_at IS NOT NULL",(session_id,))
-            return result.rowcount==1
+            result = database.execute(
+                "DELETE FROM sessions WHERE session_id=? AND ended_at IS NOT NULL", (session_id,)
+            )
+            return result.rowcount == 1
 
     def get(self, session_id: str) -> tuple[SessionRecord, tuple[SessionEvent, ...]]:
         with connect(self.path) as database:

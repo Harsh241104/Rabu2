@@ -10,7 +10,7 @@ Analyze opens the action menu. Capture Screen + Analyze, approval of a selected 
 
 Before cloud analysis, detect and mask common API keys, bearer tokens, passwords, private keys, and connection strings. Redaction must be treated as best-effort, not a guarantee.
 
-If either configured destination can be remote, run Windows OCR locally before submission. Mask likely sensitive rows and stop when the check fails. Redact the optional task text and UI Automation metadata locally. OCR and text patterns can miss secrets. Crop or obscure private information before approval.
+If either configured destination can be remote, run Windows OCR locally before submission. Mask likely sensitive rows and stop when the check fails. Redact optional task text locally. Keep desktop control labels local and omit them entirely for region requests. A separately approved local control check never captures an image or advances a step. OCR and text patterns can miss secrets. Crop or obscure private information before approval.
 
 Use a trusted provider. The automatic route can send approved input to a fallback if the primary fails. A bounded correction may send a redacted text draft to the same provider without attaching the image again. Analysis requests block HTTP redirects.
 
@@ -33,7 +33,7 @@ Use a trusted provider. The automatic route can send approved input to a fallbac
 
 Tutor Mode cannot modify project files. The application writes its own local plan cache and session database. Verify Python parses snippets without running them. The separate Co-Pilot dialog defaults off and is absent from demo. Use a trusted local working folder. Review one existing UTF-8 file (up to 256 KiB) and an exact unified diff (up to 64 KiB and 1,000 lines). Links, junctions, hard-linked targets, traversal, .git and .data paths are refused. Syntax checks cannot prove a patch safe.
 
-Review the full before/after text before confirming. Keep `.data/backups/` private. It holds original file contents after rollback too. Closing the dialog ends one-click rollback. Stale content or a changed backup blocks restoration. This is a path-restricted editor, not OS-level isolation against concurrent malicious filesystem changes. Avoid sensitive files or workspaces controlled by other processes.
+Review the full before/after text before confirming. Keep `.data/backups/` private. It holds original file contents after rollback too. Closing the dialog ends one-click rollback. File-bound backups support a fresh preview and confirmation after reopening. Deletion requires separate confirmation. Older anonymous backups remain private and unlisted. Stale content or a changed backup blocks restoration. This is a path-restricted editor, not OS-level isolation against concurrent malicious filesystem changes. Avoid sensitive files or workspaces controlled by other processes.
 
 ## Local companion data
 

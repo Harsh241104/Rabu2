@@ -19,7 +19,7 @@ Start with **Demo** to try a lesson. For your own work, launch normally. You can
 | --- | --- | --- | --- |
 | Bug hints and workflow roadmaps | Two built-in scenarios | New analysis requires a running local vision model | Configured provider |
 | Saved plans | Fixtures leave saved plans unchanged | Resume from the saved step | Create and resume plans |
-| Python chapters | Unavailable | Replay saved practice plans | Fetch one of six official outlines |
+| Study outlines | Unavailable | Replay saved practice plans | Choose from eight trusted outlines |
 | Fird, gestures, quiet mode and focus timer | Fixed greeting and temporary preferences | Local | Local |
 | Reminders | Disabled | Local, including overdue alerts | Local |
 | Spaced review and quizzes | Resets on exit | Saved locally | Saved locally |
@@ -49,17 +49,19 @@ Fird gives a curious look when a reminder is within 15 minutes, then waves and s
 
 Fird is the character in Rabu. Drag him while idle to see his walk cycle. Pause to watch him breathe, blink and occasionally adjust his backpack. Run `Rabu.exe --preview-emotions` from the packaged folder to review gestures, including the teaching pointer and jump.
 
-Open **Show study tools** for saved plans, history and Python syntax checks. In connected mode, **Study** offers six official Python chapters. The capture button shares the display containing the tutor. Saved plans and selected images do not place live highlights on your desktop.
+Open **Show study tools** for saved plans, history and Python syntax checks. In connected mode, **Study** offers six official Python chapters, MDN JavaScript functions and SQLite SELECT. **History** searches session titles and filters by mode. Deleting a finished session leaves its saved plan available. **Progress** shows practice results and suggested topics. Try the 24 built-in questions or add your own.
+
+For a smaller capture, choose **Select region...**, drag a rectangle and approve it. Cancel to share nothing. Region analysis skips desktop control metadata. For eligible full-display workflows on the primary monitor, **Analyze controls locally...** checks a label once after approval. A match cannot prove completion. You decide when to advance. Saved plans and selected images do not place live highlights on your desktop.
 
 Launch from source with `python -m rabu.desktop_entry --demo-mode` after installing the desktop dependencies. Click the floating pet or press Enter to open the tutor. Drag to move, right-click or press Shift+F10 for shortcuts, and select **Pet** to collapse the tutor without ending the session. **Analyze options** opens the choices without capturing anything.
 
-Right-click the pet to start or cancel a focus timer. The default is 25 minutes. It runs only while Rabu is open. Quiet mode suppresses greetings and motion. Size, quiet mode and the last dragged pet position are local preferences. Demo runs ignore these preferences.
+Right-click the pet to start, pause, resume or cancel a focus timer. The default is 25 minutes. It runs only while Rabu is open. Quiet mode suppresses greetings and motion. Size, quiet mode and the last dragged pet position are local preferences. Demo runs ignore these preferences.
 
 ### Review planner and practice
 
 Right-click Fird and choose **Review planner**, or open **Show study tools** in the tutor. Choose a topic or type your own, pick a revision date and save. **Start focus** starts a 15, 25, 45 or 60 minute timer for that topic. Only completed sessions count. You can cancel from the pet menu. A break reminder appears at the end.
 
-Select a saved topic and mark it revised to schedule the next review in 1, 3, 7 and then 14 days. **Practice** offers 12 original warm-up questions covering algorithms, operating systems, databases and general aptitude. The planner accepts additional topics without generating questions. Missed questions return after another question and flag their topic for review. The score summary prioritizes outstanding misses and then the historical error rate.
+Select a saved topic and mark it revised to schedule the next review in 1, 3, 7 and then 14 days. **Practice** offers 24 built-in questions across eight topics. Add your own questions for custom topics. Missed questions return after another question and flag their topic for review. The score summary prioritizes outstanding misses and then the historical error rate.
 
 Normal runs remember topics, dates, review counts, completed minutes, practice outcomes and the last saved topic and duration in the local working folder at .data/gate.sqlite. Keep this folder private. Demo sessions use an in-memory notebook that resets on exit. No cloud connection is needed for review and practice.
 
@@ -67,7 +69,7 @@ Normal runs remember topics, dates, review counts, completed minutes, practice o
 
 Choose **Pet** to collapse the tutor while keeping your place. To hide both windows, right-click Fird and choose **Minimize to tray**, or click the tutor’s **−** button. Click the Rabu icon in the Windows notification area to restore it, or right-click the icon and choose **Restore Rabu**. If the tray is unavailable, Rabu minimizes to the taskbar.
 
-**Exit** closes Rabu. Focus timers stop when it closes. Pending reminders remain saved until the next normal launch.
+**Exit** closes Rabu. Resume saved focus time manually after reopening. Closed time earns no credit. Pending reminders remain saved until the next normal launch.
 
 ## Keyboard shortcuts
 
@@ -242,7 +244,7 @@ Run the full suite from a normal Windows terminal if that occurs.
 - Tutor Mode cannot edit project files.
 - Model output is validated and treated as untrusted data.
 - Windows is the MVP platform.
-- In normal mode, open **Verify Python** > **Review a local diff**. Enable Co-Pilot, select one existing file inside the working directory, paste a unified diff and review both versions before confirming. Use **Roll back last patch** before closing the dialog. Backups remain private in `.data/backups/`. Read [the limits](docs/SECURITY.md#file-modification-safety) first.
+- In normal mode, open **Verify Python** > **Review a local diff**. Enable Co-Pilot, select one existing file inside the working directory, paste a unified diff and review both versions before confirming. Use **Roll back last patch** in the same dialog. After reopening, select the same file to preview and confirm a restore from a compatible backup or separately confirm backup deletion. Backups remain private in `.data/backups/`. Read [the limits](docs/SECURITY.md#file-modification-safety) first.
 - Live screenshots stay in memory. Local desktop workflows can show a provisional first step. Esc cancels an active stream. Only a validated full plan is saved.
 
 Start with [Project context](docs/PROJECT_CONTEXT.md) and

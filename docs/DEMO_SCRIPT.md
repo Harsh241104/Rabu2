@@ -38,3 +38,7 @@ Use the regular desktop app and a synthetic test image. Choose **Settings** to s
 3. Show **Quiet mode** and the focus timer. Cancel the timer before ending the walkthrough.
 
 **Add reminder** and connected chapter fetching are absent in the demo. For a separate reminder check, launch normally in a clean working directory and follow [Testing](TESTING.md#companion-regression-checks).
+
+## Offline launch rehearsal
+
+Start in an isolated working folder. Run both packaged self-checks first. Walk through the bug hints using Tab and request Reveal explicitly. Switch to the workflow scenario and demonstrate one step at a time, then open the summary. Use synthetic data throughout. Reserve physical display, tray and connected-provider acceptance for a separate approved run.

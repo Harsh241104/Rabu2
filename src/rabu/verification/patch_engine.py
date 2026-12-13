@@ -1,10 +1,10 @@
 """Session-local, explicitly confirmed single-file text edits."""
 
 import os
-from hashlib import sha256
-from difflib import unified_diff
 import re
 import stat
+from difflib import unified_diff
+from hashlib import sha256
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from uuid import uuid4
@@ -40,7 +40,7 @@ def _read(path: Path) -> bytes:
         raise ValueError("Select one ordinary file")
     with path.open("rb") as f:
         opened = os.fstat(f.fileno())
-        if _identity(opened)!=_identity(info) or opened.st_nlink!=1:
+        if _identity(opened) != _identity(info) or opened.st_nlink != 1:
             raise ValueError("File changed while opening")
         raw = f.read(_LIMIT + 1)
     if len(raw) > _LIMIT or b"\x00" in raw:
@@ -127,9 +127,10 @@ class PatchEngine:
             raise ValueError("Choose a local workspace file")
         for part in (*self.root.parts[1:], *self.relative.parts):
             if (
-                part.casefold() in (".data", ".git", "..",".ssh",".aws",".venv","id_rsa","id_ed25519")
+                part.casefold()
+                in (".data", ".git", "..", ".ssh", ".aws", ".venv", "id_rsa", "id_ed25519")
                 or part.casefold().startswith(".env")
-                or part.casefold().endswith((".pem",".pfx",".key",".p12"))
+                or part.casefold().endswith((".pem", ".pfx", ".key", ".p12"))
                 or part.endswith((" ", "."))
                 or ":" in part
                 or getattr(os.path, "isreserved", lambda name: Path(name).is_reserved())(part)
@@ -137,8 +138,8 @@ class PatchEngine:
                 raise ValueError("Protected path")
         self._preview: PatchPreview | None = None
         self._undo: tuple[Path, bytes, bytes] | None = None
-        self._approved_id=_identity(self._target().lstat())
-        self._key=_digest(self.relative.as_posix().casefold().encode())
+        self._approved_id = _identity(self._target().lstat())
+        self._key = _digest(self.relative.as_posix().casefold().encode())
 
     def _target(self) -> Path:
         path = self.root / self.relative
@@ -152,7 +153,7 @@ class PatchEngine:
         return path
 
     def _approved(self) -> Path:
-        path=self._target()
+        path = self._target()
         if _identity(path.lstat()) != self._approved_id:
             raise ValueError("Reapprove the replaced file")
         return path
@@ -183,42 +184,51 @@ class PatchEngine:
         """List backups for this exact workspace-relative path only."""
         self._approved()
         try:
-            folder=self._backups(create=False)
+            folder = self._backups(create=False)
         except FileNotFoundError:
             return []
-        allowed=re.compile(re.escape(self._key)+r"\.[0-9a-f]{32}\.[0-9a-f]{32}\.[0-9a-f]{8}\.bak")
-        files=[p for p in folder.glob(self._key+".*.bak") if allowed.fullmatch(p.name)]
+        allowed = re.compile(
+            re.escape(self._key) + r"\.[0-9a-f]{32}\.[0-9a-f]{32}\.[0-9a-f]{8}\.bak"
+        )
+        files = [p for p in folder.glob(self._key + ".*.bak") if allowed.fullmatch(p.name)]
         for path in files:
             _check_node(path)
-        return sorted(files,key=lambda p:p.lstat().st_mtime_ns,reverse=True)
+        return sorted(files, key=lambda p: p.lstat().st_mtime_ns, reverse=True)
 
-    def _snapshot_bytes(self, backup:Path) -> bytes:
+    def _snapshot_bytes(self, backup: Path) -> bytes:
         if backup not in self.snapshots():
             raise ValueError("Unrecognized snapshot")
-        before=_read(backup)
+        before = _read(backup)
         if _digest(before) != backup.name.split(".")[2]:
             raise ValueError("Changed backup")
         return before
 
-    def restore_diff(self,backup:Path)->str:
+    def restore_diff(self, backup: Path) -> str:
         """Generate a bounded reverse proposal. Normal preview and apply are still required."""
-        self._preview=None
-        before=self._snapshot_bytes(backup)
-        current=_read(self._approved())
+        self._preview = None
+        before = self._snapshot_bytes(backup)
+        current = _read(self._approved())
         if _digest(current) != backup.name.split(".")[1]:
             raise ValueError("Target no longer matches the patched version")
-        name=self.relative.as_posix()
-        source=current.decode("utf-8")
-        original=before.decode("utf-8")
-        def lines(text: str)->list[str]:
-            return text.replace("\r\n","\n").removesuffix("\n").split("\n") if text else []
-        patch="\n".join(unified_diff(lines(source),lines(original),"a/"+name,"b/"+name,lineterm=""))+"\n"
-        if _apply_hunks(source,patch,name)!=original:
+        name = self.relative.as_posix()
+        source = current.decode("utf-8")
+        original = before.decode("utf-8")
+
+        def lines(text: str) -> list[str]:
+            return text.replace("\r\n", "\n").removesuffix("\n").split("\n") if text else []
+
+        patch = (
+            "\n".join(
+                unified_diff(lines(source), lines(original), "a/" + name, "b/" + name, lineterm="")
+            )
+            + "\n"
+        )
+        if _apply_hunks(source, patch, name) != original:
             raise ValueError("This snapshot requires manual comparison")
         return patch
 
-    def remove_snapshot(self,backup:Path,*,confirmed:bool=False)->None:
-        if confirmed is not True or (self._undo and backup==self._undo[0]):
+    def remove_snapshot(self, backup: Path, *, confirmed: bool = False) -> None:
+        if confirmed is not True or (self._undo and backup == self._undo[0]):
             raise PermissionError("Keep the active rollback snapshot")
         self._snapshot_bytes(backup)
         backup.unlink()
@@ -231,14 +241,17 @@ class PatchEngine:
         path = self._approved()
         if _read(path) != before:
             raise ValueError("File changed since preview")
-        backup = self._backups(create=True) / f"{self._key}.{_digest(after)}.{_digest(before)}.{uuid4().hex[:8]}.bak"
+        backup = (
+            self._backups(create=True)
+            / f"{self._key}.{_digest(after)}.{_digest(before)}.{uuid4().hex[:8]}.bak"
+        )
         if backup.exists() or backup.is_symlink():
             raise ValueError("Snapshot already exists")
         _atomic(backup, before)
         if _read(self._approved()) != before or _read(backup) != before:
             raise ValueError("File changed during backup")
         _atomic(path, after)
-        self._approved_id=_identity(path.lstat())
+        self._approved_id = _identity(path.lstat())
         self._undo = (backup, before, after)
         return backup
 
@@ -254,6 +267,6 @@ class PatchEngine:
         ):
             raise ValueError("Backup or current file changed")
         _atomic(path, before)
-        self._approved_id=_identity(path.lstat())
+        self._approved_id = _identity(path.lstat())
         self._undo = None
         self._preview = None

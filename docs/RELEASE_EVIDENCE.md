@@ -2,6 +2,24 @@
 
 Updated 2026-12-13
 
+## Local simulation and release candidate, 2026-12-13
+
+Windows 11, Python 3.13.5, PyInstaller 6.22.3. Two consecutive offscreen runs passed all 207 tests. All 16 local reliability tests passed at 100%, 125%, 150%, 200% and on the virtual mixed-display pair. Ruff checked source, tests and the offline parser benchmark. Offscreen Qt intermittently invalidated the virtual display during region submission. The submission test isolates modal setup from the separate real Qt rectangle test. A disconnected-screen regression covers lost target geometry. Physical display behavior remains unverified.
+
+The isolated build uses the two bundled demo fixtures from release-5c82f52. Both packaged self-checks (bug and workflow) exited 0 in separate working folders with Python path overrides cleared. The packaged offscreen bug demo loaded Qt6Core.dll. After five seconds of warm-up, ten one-second working-set samples averaged 69.09 MiB and peaked at 69.58 MiB. CPU time increased 0.03125 seconds. Direct process sampling avoided measuring a Python launcher.
+
+| Generated pixels | Baseline MiB | Encode peak MiB | Process peak MiB | Total ms |
+| --- | ---: | ---: | ---: | ---: |
+| 1920 x 1080 | 41.84 | 52.18 | 69.77 | 335.6 |
+| 2560 x 1440 | 41.70 | 58.26 | 88.20 | 435.0 |
+| 3840 x 2160 | 41.60 | 75.83 | 140.90 | 1039.8 |
+
+These isolated processes used synthetic stripes, in-memory PNG encoding, simulated OCR bands and serialized transport. They exclude the full desktop, live OCR and model inference. For a synthetic 1,240-byte reply in eight-byte chunks over 100 trials, ordering steps early reduced the first preview threshold from 240 to 128 bytes. Live response time remains unmeasured in this pass.
+
+Archive `dist/rabu-verified-1213/Rabu-Windows.zip` passed CRC validation for 180 files, 50,890,512 bytes. SHA-256 `9895B2F14F7F5A31A6D0ECAEBF91E11F8B30AA9F2A8D0204FC1452397569E4F8`.
+
+This pass used no real desktop capture, camera, provider or external API. Clean-machine installation, physical mixed-DPI capture, native control accuracy, tray behavior, real OCR and live provider reliability remain separate acceptance checks.
+
 ## Four-slice Windows build, 2026-12-13
 
 Source commit `5c82f52aaed96f7239225267db1a88b4951370c6` on `feature/rabu2-3d-model`. The gates passed in order.

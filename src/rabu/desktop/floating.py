@@ -54,6 +54,7 @@ class Mascot(QLabel):
     """Shared pre-rendered poses with a slow breathing cadence between gestures."""
 
     poses: ClassVar[dict[str, int]] = {
+        "glance": 82,
         "stretch": 85,
         "yawn": 87,
         "curious": 80,
@@ -74,6 +75,7 @@ class Mascot(QLabel):
     sequences: ClassVar[dict[str, tuple[int, ...]]] = {
         "idle": (0, 0, 9, 9, 10, 11, 11, 10, 9, 10, 11, 10, 9, 0, 12, 1, 12, 0),
         "blink": (0, 0, 12, 1, 12, 0, 0, 0, 0, 0, 0, 17, 12, 1, 12, 0),
+        "glance": (0, 82, 82, 82, 82, 17, 12, 1, 12, 83, 83, 83, 17, 0),
         "stretch": (0, 12, 16, 84, 84, 85, 85, 85, 85, 85, 85, 84, 84, 16, 12, 0),
         "yawn": (0, 12, 86, 86, 87, 87, 87, 87, 87, 87, 87, 87, 86, 86, 12, 1, 12, 0),
         "curious": (0, 80, 80, 80, 17, 82, 82, 82, 81, 81, 81, 12, 1, 12, 0),
@@ -290,7 +292,9 @@ class Mascot(QLabel):
         if state != "sleep" or self.quiet:
             self._snore(False)
         self._transition = (
-            (12, 1, 12)
+            (12, 1, 12, 17)
+            if self.pose == "sleep" and state in ("wave", "glance", "stretch", "play")
+            else (12, 1, 12)
             if (
                 self.pose != state
                 and state in ("waiting", "analyzing", "completed")
@@ -328,7 +332,7 @@ class Mascot(QLabel):
             if self.state not in ("analyzing", "sleep", "walk"):
                 self._timer.stop()
                 self._snore(False)
-                if self.state in ("wave", "stretch", "curious", "play", "yawn"):
+                if self.state in ("wave", "stretch", "curious", "play", "yawn", "glance"):
                     self.pose = "idle"
                 self._draw(0 if self.pose in ("blink", "reach") else self.poses[self.pose])
                 if self.pose == "idle":
@@ -500,6 +504,17 @@ class FloatingPet(QWidget):
     def _check_alerts(self) -> None:
         if self.demo:
             return
+        # Exactly one presenter per local data directory. Qt can reclaim a
+        # dead process's lock, but a slow or sleeping live process retains it.
+        if self._alerts_lock is None:
+            try:
+                Path(".data").mkdir(exist_ok=True)
+            except OSError:
+                return
+            self._alerts_lock = QLockFile(str(Path(".data/reminders.lock").absolute()))
+            self._alerts_lock.setStaleLockTime(0)
+        if not self._alerts_lock.isLocked() and not self._alerts_lock.tryLock(0):
+            return
         if self._unacked:
             keys = tuple(self._unacked)
             self._unacked.clear()
@@ -511,7 +526,7 @@ class FloatingPet(QWidget):
         animate = (
             self.isVisible()
             and not self.sprite.quiet
-            and self.sprite.pose in ("idle", "sleep", "curious", "stretch", "yawn")
+            and self.sprite.pose in ("idle", "sleep", "curious", "stretch", "yawn", "glance")
         )
         if animate and soon and not self._soon and not messages:
             self.sprite.set_state("curious")
@@ -544,8 +559,13 @@ class FloatingPet(QWidget):
 
     def _adjust_bag(self) -> None:
         if self.isVisible() and not self.sprite.quiet and self.sprite.pose == "idle":
-            poses = ("idle", "curious", "stretch", "yawn")
-            self.sprite.set_state(poses[self._gesture % 4])
+            # Keep a deterministic sequence for demos. During focus use a
+            # brief gaze shift between the backpack adjustment and stretch.
+            second = "curious"
+            if self.study.isActive() or (not self.demo and self.sprite.rng.random() < 0.5):
+                second = "glance"
+            poses = ("idle", second, "stretch", "yawn")
+            self.sprite.set_state(poses[self._gesture % len(poses)])
             self._gesture += 1
             self.adjust_bag.start(23000 if self.demo else 21000)
 
@@ -561,11 +581,19 @@ class FloatingPet(QWidget):
         if self.prefs:
             self.prefs.setValue("quiet", "yes" if quiet else "no")
         self.sprite.set_state(
-            "idle" if self.sprite.state in ("sleep", "wave") else self.sprite.pose
+            "idle"
+            if self.sprite.state
+            in ("sleep", "wave", "glance", "curious", "stretch", "play", "yawn")
+            else self.sprite.pose
         )
         self.requested.emit("Quiet mode")
         if quiet:
+            self.adjust_bag.stop()
+            self.rest.stop()
             self.bubble.hide()
+        elif self.isVisible() and self.sprite.pose == "idle":
+            self.adjust_bag.start(9000)
+            self.rest.start(90000)
 
     def bind_focus(self, notebook) -> None:
         self._book = notebook
@@ -633,9 +661,12 @@ class FloatingPet(QWidget):
                 self.say("Could not save time")
 
     def suspend_focus(self) -> None:
+        self.alert_timer.stop()
         self._checkpoint()
         self.study.stop()
         self._save_timer.stop()
+        self._focus_token = None
+        self.focus_topic = None
         self._release_focus()
         if self._alerts_lock and self._alerts_lock.isLocked():
             self._alerts_lock.unlock()
@@ -647,10 +678,12 @@ class FloatingPet(QWidget):
             self._checkpoint()
             self.study.stop()
             self._save_timer.stop()
+            self._focus_reaction("stretch")
             self.say("Focus paused")
         else:
             self.study.start(self._remaining)
             self._save_timer.start()
+            self._focus_reaction("glance")
             self.say("Focus resumed")
         self._focus_labels()
 
@@ -667,6 +700,7 @@ class FloatingPet(QWidget):
                 self.say("Focus timer stopped")
             else:
                 if not self._own_focus():
+                    self.focus_topic = None
                     self.say("Focus open elsewhere")
                     return False
                 token = uuid4().hex
@@ -681,6 +715,7 @@ class FloatingPet(QWidget):
             return True
         except (sqlite3.Error, OSError, ValueError):
             if not self.has_focus():
+                self.focus_topic = None
                 self._release_focus()
                 self._restore_focus()
             self.say("Check saved focus")
@@ -700,14 +735,25 @@ class FloatingPet(QWidget):
         self._focus_token = None
         self._release_focus()
         self._focus_labels()
+        self._focus_reaction("play")
         self.requested.emit("Break due")
         self.focus_topic = None
+
+    def _focus_reaction(self, pose: str) -> None:
+        if (
+            self.isVisible()
+            and not self.sprite.quiet
+            and self.sprite.pose in ("idle", "sleep", "stretch", "glance", "yawn", "curious")
+        ):
+            self.sprite.set_state(pose)
+            self.adjust_bag.start(9000)
+            self.rest.start(90000)
 
     def _sleep(self) -> None:
         if (
             self.isVisible()
             and not self.sprite.quiet
-            and self.sprite.state in ("idle", "curious", "stretch", "yawn")
+            and self.sprite.state in ("idle", "curious", "stretch", "yawn", "glance")
         ):
             self.sprite.set_state("sleep")
 
