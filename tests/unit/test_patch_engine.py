@@ -156,3 +156,61 @@ def test_multiple_hunks_preserve_context(target):
     engine = PatchEngine(target.parent, target, enabled=True)
     preview = engine.preview(DIFF + "@@ -3 +3 @@\n-z=3\n+z=4\n")
     assert preview.after == "x=2\ny=2\nz=4\n"
+
+
+def test_reopen_restore_and_manage_snapshots(target):
+    engine = PatchEngine(target.parent, target, enabled=True)
+    backup = engine.apply(engine.preview(DIFF), confirmed=True)
+    with pytest.raises(PermissionError):
+        engine.remove_snapshot(backup, confirmed=True)
+    fresh = PatchEngine(target.parent, target, enabled=True)
+    assert fresh.snapshots() == [backup]
+    patch = fresh.restore_diff(backup)
+    preview = fresh.preview(patch)
+    assert preview.after == "x=1\r\n"
+    assert target.read_bytes() == b"x=2\r\n"
+    with pytest.raises(PermissionError):
+        fresh.apply(preview)
+    fresh.apply(preview, confirmed=True)
+    assert target.read_bytes() == b"x=1\r\n"
+    with pytest.raises(ValueError):
+        fresh.restore_diff(backup)
+    with pytest.raises(PermissionError):
+        fresh.remove_snapshot(backup)
+    fresh.remove_snapshot(backup, confirmed=True)
+    assert not backup.exists() and len(fresh.snapshots()) == 1
+
+
+def test_refuse_protected_and_stale_file(target):
+    with pytest.raises(ValueError):
+        PatchEngine(target.parent, Path(".env.local"), enabled=True)
+    engine = PatchEngine(target.parent, target, enabled=True)
+    preview = engine.preview(DIFF)
+    new = target.with_name("other.py")
+    new.write_bytes(target.read_bytes())
+    os.replace(new, target)
+    with pytest.raises(ValueError):
+        engine.apply(preview, confirmed=True)
+    assert not (target.parent / ".data").exists()
+
+
+def test_reopen_backup_ui_and_revoke_on_close(target, qtbot, monkeypatch):
+    monkeypatch.chdir(target.parent)
+    engine = PatchEngine(target.parent, target, enabled=True)
+    engine.apply(engine.preview(DIFF), confirmed=True)
+    parent = QWidget()
+    qtbot.addWidget(parent)
+    dialog = PatchDialog(parent)
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a, **kw: (str(target), ""))
+    monkeypatch.setattr(QMessageBox, "warning", lambda *a: pytest.fail("Unexpected warning"))
+    dialog.toggle.click()
+    dialog.choose.click()
+    assert dialog.snapshots.count() == 1
+    dialog.restore.click()
+    assert dialog.write.isEnabled() and dialog.after.toPlainText() == "x=1\n"
+    monkeypatch.setattr(QMessageBox, "question", lambda *a: QMessageBox.StandardButton.Yes)
+    dialog.write.click()
+    assert target.read_bytes() == b"x=1\r\n"
+    dialog.reject()
+    assert dialog.engine is None and not dialog.toggle.isChecked()
+    assert not dialog.diff.toPlainText()

@@ -180,3 +180,27 @@ Use bounded loopback NDJSON and chat-compatible SSE reads in the desktop worker.
 ## Decision 027 - Restrict Co-Pilot to a confirmed single-file transaction
 
 The normal Verify Python panel opens a separate opt-in dialog. Tutor, demo and provider output cannot enable it. Accept pasted unified diffs for one explicitly chosen local file under the working folder. Use strict context and hunk counts, AST-check Python, invalidate edited previews, and require confirmation. Atomically publish a private backup before replacing the target. Roll back only while the latest result and backup still match. Never execute the proposed code. See [security limits](SECURITY.md#file-modification-safety).
+
+## Decision 028 - Bound desktop inspection to the approved surface
+
+Select a rectangle before capture. Exclude native control metadata from region requests. For full primary-display workflows prefer a unique local control match. A separately approved label check provides evidence only. The learner advances manually.
+
+## Decision 029 - Recover interrupted local work
+
+Keep a previous plan generation during atomic updates. Give reminders and focus timers independent process locks. Checkpoint focus time every 30 seconds, resume manually and credit completed sessions once. A crash can lose the latest interval.
+
+## Decision 030 - Require a fresh review for persistent restores
+
+Bind new snapshots to the approved file. Reopening a compatible snapshot produces a bounded reverse diff for preview and explicit approval. Keep immediate rollback within the active dialog and leave unbound historical backups alone.
+
+## Decision 031 - Prioritize early workflow feedback
+
+Ask local workflow models for steps before summary text. Keep previews provisional and cache only validated complete plans. Measure parser input separately from model latency.
+
+## Decision 032 - Share avatar state and ship offline frames
+
+Keep Classic Fird as the default and use one pose controller for both avatars.
+Golden Fird loads only local 176 px WebP sheets with a two-sheet decode cache.
+The app ships no Blender runtime. Demo avatar selection lives in memory.
+The native Classic walk strip plays in reverse frame order to match the planted
+foot to travel. Golden gait changes are baked from the rig before packaging.

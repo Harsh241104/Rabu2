@@ -180,7 +180,9 @@ def test_guidance_error_in_window_is_actionable(qtbot):
     assert window._analyze.isEnabled()
 
 
-@pytest.mark.parametrize("outcome", ["complete", "broken", "cancel", "close", "sse"])
+@pytest.mark.parametrize(
+    "outcome", ["complete", "broken", "cancel", "close", "sse", "cancel_repair", "truncated_sse"]
+)
 def test_live_step_preview_waits_for_valid_plan(qtbot, monkeypatch, tmp_path, outcome):
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     from threading import Event, Thread
@@ -190,6 +192,8 @@ def test_live_step_preview_waits_for_valid_plan(qtbot, monkeypatch, tmp_path, ou
 
     monkeypatch.chdir(tmp_path)
     release = Event()
+    repair_started = Event()
+    repair_release = Event()
     calls = []
     saved = []
     doc = json.dumps(workflow())
@@ -205,15 +209,21 @@ def test_live_step_preview_waits_for_valid_plan(qtbot, monkeypatch, tmp_path, ou
             self.end_headers()
 
             def chunk(text, done):
-                if outcome == "sse":
+                if outcome in ("sse", "truncated_sse"):
                     return (
-                        b"data: "
+                        b"event: message\nid: 1\ndata: "
                         + json.dumps(
                             {
                                 "choices": [
                                     {
                                         "delta": {"content": text},
-                                        "finish_reason": "stop" if done else None,
+                                        "finish_reason": (
+                                            "length"
+                                            if outcome == "truncated_sse" and len(calls) == 1
+                                            else "stop"
+                                        )
+                                        if done
+                                        else None,
                                     }
                                 ]
                             }
@@ -223,12 +233,18 @@ def test_live_step_preview_waits_for_valid_plan(qtbot, monkeypatch, tmp_path, ou
                 return json.dumps({"message": {"content": text}, "done": done}).encode() + b"\n"
 
             if len(calls) > 1:
+                if outcome == "cancel_repair":
+                    repair_started.set()
+                    repair_release.wait(8)
+                    return
                 self.wfile.write(chunk(doc, True))
                 return
             self.wfile.write(chunk(doc[: split - 2], False) + chunk(doc[split - 2 : split], False))
             release.wait(8)
             if outcome not in ("cancel", "close"):
-                self.wfile.write(chunk("broken" if outcome == "broken" else doc[split:], True))
+                self.wfile.write(
+                    chunk("broken" if outcome in ("broken", "cancel_repair") else doc[split:], True)
+                )
 
     class Cache:
         def save(self, plan_id, response, progress=0):
@@ -238,7 +254,7 @@ def test_live_step_preview_waits_for_valid_plan(qtbot, monkeypatch, tmp_path, ou
     thread = Thread(target=server.serve_forever, args=(0.05,), daemon=True)
     thread.start()
     endpoint = f"http://127.0.0.1:{server.server_port}" + (
-        "/v1/chat/completions" if outcome == "sse" else "/api/chat"
+        "/v1/chat/completions" if outcome in ("sse", "truncated_sse") else "/api/chat"
     )
     provider = OnlineProvider(ProviderConfig(endpoint, model="test"))
     service = RabuApplication(DemoCapture(IMAGE), provider, cache=Cache())
@@ -251,21 +267,26 @@ def test_live_step_preview_waits_for_valid_plan(qtbot, monkeypatch, tmp_path, ou
         qtbot.waitUntil(lambda: "Step 1 (preview)" in w._guidance.text(), timeout=3000)
         assert "Do it" in w._guidance.text() and not saved and w._run is None
         assert calls[0]["stream"] is True
-        if outcome in ("cancel", "close"):
+        if outcome in ("cancel", "close", "cancel_repair"):
+            if outcome == "cancel_repair":
+                release.set()
+                qtbot.waitUntil(repair_started.is_set, timeout=3000)
             if outcome == "close":
                 w.close()
             else:
                 w._shortcut("Esc")
             qtbot.waitUntil(lambda: w._thread is None, timeout=2000)
-            assert not saved and len(calls) == 1
+            assert not saved and len(calls) == (2 if outcome == "cancel_repair" else 1)
         else:
             release.set()
             qtbot.waitUntil(lambda: w._thread is None, timeout=3000)
             assert len(saved) == 1 and len(saved[0].steps) == 10
-            if outcome == "broken":
+            if outcome in ("broken", "truncated_sse"):
                 assert len(calls) == 2 and "images" not in calls[1]["messages"][0]
+                assert base64.b64encode(IMAGE).decode() not in json.dumps(calls[1])
     finally:
         release.set()
+        repair_release.set()
         server.shutdown()
         server.server_close()
         qtbot.waitUntil(lambda: w._thread is None, timeout=5000)
@@ -279,3 +300,74 @@ def test_preview_rejects_bad_or_nested_step():
     assert first_step(json.dumps(doc), requested=True) is None
     assert first_step(json.dumps({"nested": workflow()}), requested=True) is None
     assert first_step(json.dumps(dict(workflow(), mode="bug")), requested=True) is None
+
+
+@pytest.mark.parametrize(
+    "goal,explicit,strict",
+    [
+        ("Walk me through setting up an editor", False, True),
+        ("I am learning loops", True, True),
+        ("Why does my roadmap app crash?", False, False),
+        ("", False, False),
+    ],
+)
+@pytest.mark.parametrize("route", ["/api/chat", "/v1/chat/completions"])
+def test_compact_plan_orders_first_step_before_summary(goal, explicit, strict, route):
+    def transport(req, timeout):
+        body = json.loads(req.data)
+        schema = body.get("format") or body["response_format"]["json_schema"]["schema"]
+        properties = schema["properties"]
+        if strict:
+            assert list(properties)[:2] == ["mode", "steps"]
+            assert "highlight_target" not in properties["steps"]["items"]["properties"]
+        else:
+            assert properties["mode"]["enum"] == ["bug", "workflow"]
+            assert "highlight_target" in properties["steps"]["items"]["properties"]
+        message = {"content": json.dumps(workflow())}
+        return json.dumps({"message": message, "choices": [{"message": message}]}).encode()
+
+    provider = OnlineProvider(
+        ProviderConfig("http://127.0.0.1:11434" + route, model="synthetic"), transport
+    )
+    provider.analyze(
+        AnalysisRequest(
+            IMAGE,
+            goal=goal,
+            roadmap=explicit,
+            uia_metadata=({"name": "Walk me through a different task"},),
+        )
+    )
+
+
+def test_correction_budget_and_primary_failure_do_not_leak_data(monkeypatch):
+    now = [0.0]
+    monkeypatch.setattr("rabu.providers.online.time.monotonic", lambda: now[0])
+    calls = []
+
+    def transport(req, timeout):
+        calls.append((req.full_url, timeout))
+        if len(calls) == 1:
+            now[0] += 29
+            return json.dumps({"message": {"content": json.dumps(workflow(2))}}).encode()
+        if len(calls) == 2:
+            assert base64.b64encode(IMAGE) not in req.data
+            assert b"private goal" not in req.data
+            raise TimeoutError()
+        return json.dumps({"message": {"content": json.dumps(workflow())}}).encode()
+
+    primary = "https://primary.test/api/chat"
+    fallback = "http://localhost:11434/api/chat"
+    provider = OnlineProvider(
+        ProviderConfig(
+            primary,
+            "synthetic",
+            30,
+            "local",
+            fallback_endpoint=fallback,
+            fallback_timeout_seconds=120,
+        ),
+        transport,
+    )
+    response = provider.analyze(AnalysisRequest(IMAGE, goal="private goal", roadmap=True))
+    assert provider.used_fallback and len(response.steps) == 10
+    assert calls == [(primary, 30), (primary, 1), (fallback, 120)]

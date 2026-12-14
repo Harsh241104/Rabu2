@@ -58,3 +58,7 @@
 4. Run formatting, linting, and tests.
 5. Check privacy and scope boundaries.
 6. Update evidence or documentation when appropriate.
+
+## Decision communication
+
+For every substantive Rabu reply or decision, state the concrete downside for Rabu and its severity. Be direct about cost, complexity, privacy, visual regressions and unverified assumptions when relevant. Challenge weak choices and give a safer or simpler alternative where useful. Never invent risks to fill a checklist.

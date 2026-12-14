@@ -30,18 +30,17 @@ alias for `RabuApplication`. Dependency checks live in
 | `FloatingPet` | Size, position, quiet mode and sleep sound in `.data/companion.ini` | Normal runs only |
 | `reminders.Reminders` | Due time and plain text in `.data/reminders.sqlite3` | Pending until visible, deleted on dismissal |
 | `plans.gate.Notebook` via `bootstrap.py` | Topics, review intervals, results and completed minutes in `.data/gate.sqlite` | In memory for demo, persistent otherwise |
-| Qt focus timer | Active countdown | Ends on cancellation, completion or exit |
+| Qt focus timer | Countdown checkpoint in gate.sqlite | Resume manually after exit, credit once on completion |
 
 The floating UI imports `rabu.reminders` directly for local scheduling. Every five seconds it checks for due messages, including missed times after restart. A visible popup moves pending rows to delivered. Dismissal acknowledges them. Reopening the store recovers any unacknowledged rows. Quiet mode preserves the popup. This path uses neither capture nor a provider.
 
-**Study** fetches an explicitly selected Python chapter. Its practice plan uses the existing validated plan cache. The review planner uses built-in questions independently of that fetch.
+**Study** fetches an explicitly selected Python, JavaScript or SQL outline. Its practice plan uses the existing validated plan cache. The review planner uses built-in questions independently of that fetch.
 
 ## Desktop handoff
 
 1. The user selects a route, optionally enters a task and explicitly approves a screen capture or image. The application consumes one
    approval before the capture adapter runs on the GUI thread.
-2. Live capture encodes directly to bytes through QBuffer. Read and immediately unlink disposable copies for selected images and fixtures. A selected source file stays intact. Only live screen
-   capture requests an optional UI Automation snapshot.
+2. Live capture encodes directly to bytes through QBuffer. Read and immediately unlink disposable copies for selected images and fixtures. A selected source file stays intact. Only a full primary-display capture can request optional control labels. Desktop matching keeps labels local. The region picker selects geometry before acquisition and maps normalized results back into the display.
 3. The worker takes the prepared bytes once. It rejects inputs that have
    waited 15 seconds or longer since preparation began. If a primary or
    fallback endpoint can be remote, local masking is mandatory. Missing
@@ -96,7 +95,7 @@ flowchart TD
 
 Rabu highlights a target area; it does not click VS Code, submit a pull
 request, modify files, or continuously monitor the screen. See
-`docs/EXAMPLE_VSCODE_PR_WORKFLOW.md` for the complete example roadmap.
+`docs/reference/EXAMPLE_VSCODE_PR_WORKFLOW.md` for the complete example roadmap.
 
 ## Boundary rules
 
@@ -146,4 +145,6 @@ The worker subscribes through the application service. The local HTTP provider r
 
 ## Optional Co-Pilot boundary
 
-The normal Verify Python tool can open a modal patch review. Only that dialog calls the local verification engine, with one explicitly selected path. The domain preview contains before and after text and the unified diff. No provider or Tutor service has an apply operation. Backups persist under the working folder's `.data/backups/`. One-click rollback is available for the last edit only while that dialog remains active.
+The normal Verify Python tool can open a modal patch review. Only that dialog calls the local verification engine, with one explicitly selected path. The domain preview contains before and after text and the unified diff. No provider or Tutor service has an apply operation. Backups persist under the working folder's `.data/backups/`. One-click rollback is available for the last edit only while that dialog remains active. Reopening a file permits a separate validated restore preview for file-bound backups.
+
+Focus and reminder owners use separate local locks. Checkpoints limit lost focus time after a crash. Cached roadmaps use atomic replacement with a previous validated generation for recovery.

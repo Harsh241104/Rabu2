@@ -34,4 +34,4 @@ python_version = "3.11"
 strict = true
 
 [tool.setuptools.package-data]
-"rabu.desktop" = ["companion.png", "snore.wav"]
+"rabu.desktop" = ["companion.png", "golden/*.webp", "snore.wav"]

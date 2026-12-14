@@ -11,6 +11,7 @@ from uuid import uuid4
 
 from PySide6.QtCore import QLockFile, QPoint, QPointF, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import (
+    QActionGroup,
     QColor,
     QContextMenuEvent,
     QFocusEvent,
@@ -28,6 +29,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QApplication,
+    QComboBox,
     QDialog,
     QGridLayout,
     QHBoxLayout,
@@ -41,6 +43,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from rabu.desktop.avatars import AVATARS, CLIPS, DIRECTIONS, golden_frame
 from rabu.reminders import Reminders, greeting
 
 
@@ -54,11 +57,14 @@ class Mascot(QLabel):
     """Shared pre-rendered poses with a slow breathing cadence between gestures."""
 
     poses: ClassVar[dict[str, int]] = {
+        "glance": 82,
         "stretch": 85,
         "yawn": 87,
         "curious": 80,
         "play": 6,
         "walk": 68,
+        "run": 68,
+        "sad": 83,
         "idle": 0,
         "blink": 1,
         "wave": 2,
@@ -74,11 +80,15 @@ class Mascot(QLabel):
     sequences: ClassVar[dict[str, tuple[int, ...]]] = {
         "idle": (0, 0, 9, 9, 10, 11, 11, 10, 9, 10, 11, 10, 9, 0, 12, 1, 12, 0),
         "blink": (0, 0, 12, 1, 12, 0, 0, 0, 0, 0, 0, 17, 12, 1, 12, 0),
+        "glance": (0, 82, 82, 82, 82, 17, 12, 1, 12, 83, 83, 83, 17, 0),
         "stretch": (0, 12, 16, 84, 84, 85, 85, 85, 85, 85, 85, 84, 84, 16, 12, 0),
         "yawn": (0, 12, 86, 86, 87, 87, 87, 87, 87, 87, 87, 87, 86, 86, 12, 1, 12, 0),
         "curious": (0, 80, 80, 80, 17, 82, 82, 82, 81, 81, 81, 12, 1, 12, 0),
         "play": (17, 12, 16, 84, 6, 6, 84, 16, 17, 0),
-        "walk": tuple(range(68, 80)),
+        # The native sheet faces left. Play the planted phase toward the right.
+        "walk": (68, *range(79, 68, -1)),
+        "run": (68, *range(79, 68, -1)),
+        "sad": (0, 12, 83, 83, 83, 5, 5, 83, 83, 83, 83, 83),
         "reach": tuple(range(31, 56)),
         "wave": (16, 8, 3, 14, 2, 15, 2, 14, 2, 15, 2, 14, 3, 8, 16, 0, 12, 1, 12, 0),
         "guiding": (12, 1, 12, 0),
@@ -120,6 +130,8 @@ class Mascot(QLabel):
         self.setFixedSize(88, 88)
         self.setScaledContents(True)
         self._last_index = -1
+        self.avatar = "classic"
+        self.direction = "UpRight"
         self.leftward = False
         self.look = None
         self.rng = Random(0)
@@ -128,6 +140,7 @@ class Mascot(QLabel):
         self._breath.setSingleShot(True)
         self._breath.timeout.connect(self._rest_frame)
         self._phase = self._lid = 0
+        self._blink = False
         self.pose = "idle"
         self.quiet = False
         self._was_quiet = False
@@ -160,16 +173,68 @@ class Mascot(QLabel):
         except (ImportError, RuntimeError):
             self._playing = False
 
+    def set_avatar(self, avatar: str) -> None:
+        if avatar not in AVATARS or avatar == self.avatar:
+            return
+        # Preserve the pose, playback position, sleep sound and active timers.
+        progress = self._frame / len(self._frames()) if self._timer.isActive() else None
+        self.avatar = avatar
+        self._transition = ()
+        if progress is not None:
+            frames = self._frames()
+            self._frame = min(len(frames) - 1, int(progress * len(frames)))
+            self._timer.setInterval(self._interval())
+            self._draw(frames[self._frame], progress)
+        else:
+            self._draw(self.poses.get(self.pose, 0))
+
+    def _frames(self):
+        if self.avatar == "golden" and self.pose not in ("blink", "guiding", "glance"):
+            return range(CLIPS[self.pose][1])
+        return self.sequences[self.pose]
+
+    def _interval(self) -> int:
+        if self.avatar == "golden":
+            return 166 if self.pose in ("sleep", "point") else 83
+        return {"sleep": 102, "walk": 76, "run": 46, "reach": 42, "point": 55, "blink": 55}.get(
+            self.pose, 75
+        )
+
     def _draw(self, index: int, progress: float | None = None) -> None:
+        if self.avatar == "golden":
+            rendered = golden_frame(self.pose, progress, self.leftward, self.direction, self.look)
+            if rendered is not None:
+                self.setPixmap(rendered)
+                return
         if index != self._last_index:
             self._base = QPixmap.fromImage(
                 self.sheet.copy((index % 4) * 160, (index // 4) * 160, 160, 160)
             )
             self._last_index = index
         tile = self._base
-        if self.pose == "walk" and not self.leftward:
+        if self.pose in ("walk", "run") and not self.leftward:
             tile = tile.transformed(QTransform().scale(-1, 1))
-        if self.pose in ("point", "walk") and progress is not None:
+        if self.pose == "sad":
+            tile = tile.copy()
+            painter = QPainter(tile)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setBrush(QColor("#57c4fa"))
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.drawEllipse(QPointF(43, 83 + 6 * (progress or 0)), 3, 5)
+            painter.end()
+        if self.pose == "point":
+            if self.direction.startswith("Down"):
+                tile = QPixmap.fromImage(self.sheet.copy(2 * 160, 4 * 160, 160, 160))
+                painter = QPainter(tile)
+                painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+                painter.setPen(QPen(QColor("#f6b331"), 4))
+                painter.drawLine(117, 90, 144, 132)
+                painter.setBrush(QColor("#ff804b"))
+                painter.drawEllipse(QPointF(144, 132), 4, 4)
+                painter.end()
+            if self.direction.endswith("Left"):
+                tile = tile.transformed(QTransform().scale(-1, 1))
+        if self.pose in ("point", "walk", "run") and progress is not None:
             self.setPixmap(tile)
             return
         if progress is None:
@@ -264,6 +329,11 @@ class Mascot(QLabel):
         # Twelve samples per breath. Use short intervals only for eyelid closure.
         if self.pose != "idle" or self.quiet or not self.isVisible():
             return
+        if self.avatar == "golden":
+            self._draw(0, self._phase / 48)
+            self._phase = (self._phase + 1) % 48
+            self._breath.start(100)
+            return
         phase = self._phase % 12
         cycle = self._phase // 12
         if phase == 0 and not self._lid:
@@ -290,7 +360,9 @@ class Mascot(QLabel):
         if state != "sleep" or self.quiet:
             self._snore(False)
         self._transition = (
-            (12, 1, 12)
+            (12, 1, 12, 17)
+            if self.pose == "sleep" and state in ("wave", "glance", "stretch", "play")
+            else (12, 1, 12)
             if (
                 self.pose != state
                 and state in ("waiting", "analyzing", "completed")
@@ -305,9 +377,7 @@ class Mascot(QLabel):
         if self.isVisible() and not self.quiet and state in self.sequences:
             if entering_sleep and self.sound:
                 self._snore(True)
-            self._timer.setInterval(
-                {"sleep": 102, "walk": 59, "reach": 42, "point": 55, "blink": 55}.get(state, 75)
-            )
+            self._timer.setInterval(self._interval())
             self._timer.start()
             self._tick()
         else:
@@ -315,22 +385,35 @@ class Mascot(QLabel):
 
     def _tick(self) -> None:
         if self._transition:
-            self._draw(self._transition[0])
+            if self.avatar == "golden":
+                blink = golden_frame(
+                    "blink", (4 - len(self._transition)) / 5, False, self.direction, None
+                )
+                if blink is not None:
+                    self.setPixmap(blink)
+            else:
+                self._draw(self._transition[0])
             self._transition = self._transition[1:]
             return
-        frames = self.sequences[self.pose]
-        if self.pose in ("stretch", "yawn", "curious") and self._frame:
+        frames = self._frames()
+        if self.avatar == "classic" and self.pose in ("stretch", "yawn", "curious") and self._frame:
             self._timer.setInterval(110)
+        self._frame %= len(frames)
         self._draw(frames[self._frame], self._frame / len(frames))
         self._frame += 1
         if self._frame == len(frames):
             self._frame = 0
-            if self.state not in ("analyzing", "sleep", "walk"):
+            if self.avatar == "golden" and self.pose == "sleep":
+                self._frame = 12
+            if self.state not in ("analyzing", "sleep", "walk", "run"):
                 self._timer.stop()
                 self._snore(False)
-                if self.state in ("wave", "stretch", "curious", "play", "yawn"):
+                if self.state in ("wave", "stretch", "curious", "play", "yawn", "glance"):
                     self.pose = "idle"
-                self._draw(0 if self.pose in ("blink", "reach") else self.poses[self.pose])
+                if self.pose in ("blink", "reach"):
+                    self._draw(0, 0.0)
+                else:
+                    self._draw(self.poses[self.pose])
                 if self.pose == "idle":
                     self._rest_frame()
 
@@ -346,6 +429,7 @@ class Mascot(QLabel):
 
 
 class FloatingPet(QWidget):
+    avatar_changed = Signal(str)
     requested = Signal(str)
 
     def __init__(self, demo: bool = False) -> None:
@@ -436,6 +520,18 @@ class FloatingPet(QWidget):
                 self.menu.addSeparator()
             if name == "Exit":
                 self.menu.addAction("Minimize to tray").triggered.connect(self.minimize)
+                avatars = self.menu.addMenu("Avatar")
+                group = QActionGroup(avatars)
+                self.avatar_actions = {}
+                for key, label in AVATARS.items():
+                    option = avatars.addAction(label)
+                    option.setCheckable(True)
+                    group.addAction(option)
+                    option.triggered.connect(lambda checked=False, k=key: self.choose_avatar(k))
+                    self.avatar_actions[key] = option
+                saved = self.prefs.value("avatar", "classic") if self.prefs else "classic"
+                self.sprite.set_avatar(saved if saved in AVATARS else "classic")
+                self.avatar_actions[self.sprite.avatar].setChecked(True)
                 sizes = self.menu.addMenu("Pet size")
                 for label, pixels in (("Small", 130), ("Medium", 166), ("Large", 206)):
                     sizes.addAction(label).triggered.connect(
@@ -500,6 +596,17 @@ class FloatingPet(QWidget):
     def _check_alerts(self) -> None:
         if self.demo:
             return
+        # Exactly one presenter per local data directory. Qt can reclaim a
+        # dead process's lock, but a slow or sleeping live process retains it.
+        if self._alerts_lock is None:
+            try:
+                Path(".data").mkdir(exist_ok=True)
+            except OSError:
+                return
+            self._alerts_lock = QLockFile(str(Path(".data/reminders.lock").absolute()))
+            self._alerts_lock.setStaleLockTime(0)
+        if not self._alerts_lock.isLocked() and not self._alerts_lock.tryLock(0):
+            return
         if self._unacked:
             keys = tuple(self._unacked)
             self._unacked.clear()
@@ -511,7 +618,7 @@ class FloatingPet(QWidget):
         animate = (
             self.isVisible()
             and not self.sprite.quiet
-            and self.sprite.pose in ("idle", "sleep", "curious", "stretch", "yawn")
+            and self.sprite.pose in ("idle", "sleep", "curious", "stretch", "yawn", "glance")
         )
         if animate and soon and not self._soon and not messages:
             self.sprite.set_state("curious")
@@ -538,14 +645,28 @@ class FloatingPet(QWidget):
                 return
             alert.finished.connect(lambda _: self._ack_alerts(keys))
 
+    def choose_avatar(self, key: str) -> None:
+        if key not in AVATARS:
+            return
+        self.sprite.set_avatar(key)
+        self.avatar_actions[key].setChecked(True)
+        if self.prefs is not None:
+            self.prefs.setValue("avatar", key)
+        self.avatar_changed.emit(key)
+
     def resize_pet(self, pixels: int) -> None:
         self.setFixedSize(212, pixels + 42)
         self.sprite.setFixedSize(pixels, pixels)
 
     def _adjust_bag(self) -> None:
         if self.isVisible() and not self.sprite.quiet and self.sprite.pose == "idle":
-            poses = ("idle", "curious", "stretch", "yawn")
-            self.sprite.set_state(poses[self._gesture % 4])
+            # Keep a deterministic sequence for demos. During focus use a
+            # brief gaze shift between the backpack adjustment and stretch.
+            second = "curious"
+            if self.study.isActive() or (not self.demo and self.sprite.rng.random() < 0.5):
+                second = "glance"
+            poses = ("idle", second, "stretch", "yawn")
+            self.sprite.set_state(poses[self._gesture % len(poses)])
             self._gesture += 1
             self.adjust_bag.start(23000 if self.demo else 21000)
 
@@ -561,11 +682,19 @@ class FloatingPet(QWidget):
         if self.prefs:
             self.prefs.setValue("quiet", "yes" if quiet else "no")
         self.sprite.set_state(
-            "idle" if self.sprite.state in ("sleep", "wave") else self.sprite.pose
+            "idle"
+            if self.sprite.state
+            in ("sleep", "wave", "glance", "curious", "stretch", "play", "yawn")
+            else self.sprite.pose
         )
         self.requested.emit("Quiet mode")
         if quiet:
+            self.adjust_bag.stop()
+            self.rest.stop()
             self.bubble.hide()
+        elif self.isVisible() and self.sprite.pose == "idle":
+            self.adjust_bag.start(9000)
+            self.rest.start(90000)
 
     def bind_focus(self, notebook) -> None:
         self._book = notebook
@@ -633,9 +762,12 @@ class FloatingPet(QWidget):
                 self.say("Could not save time")
 
     def suspend_focus(self) -> None:
+        self.alert_timer.stop()
         self._checkpoint()
         self.study.stop()
         self._save_timer.stop()
+        self._focus_token = None
+        self.focus_topic = None
         self._release_focus()
         if self._alerts_lock and self._alerts_lock.isLocked():
             self._alerts_lock.unlock()
@@ -647,10 +779,12 @@ class FloatingPet(QWidget):
             self._checkpoint()
             self.study.stop()
             self._save_timer.stop()
+            self._focus_reaction("stretch")
             self.say("Focus paused")
         else:
             self.study.start(self._remaining)
             self._save_timer.start()
+            self._focus_reaction("glance")
             self.say("Focus resumed")
         self._focus_labels()
 
@@ -667,6 +801,7 @@ class FloatingPet(QWidget):
                 self.say("Focus timer stopped")
             else:
                 if not self._own_focus():
+                    self.focus_topic = None
                     self.say("Focus open elsewhere")
                     return False
                 token = uuid4().hex
@@ -681,6 +816,7 @@ class FloatingPet(QWidget):
             return True
         except (sqlite3.Error, OSError, ValueError):
             if not self.has_focus():
+                self.focus_topic = None
                 self._release_focus()
                 self._restore_focus()
             self.say("Check saved focus")
@@ -700,14 +836,25 @@ class FloatingPet(QWidget):
         self._focus_token = None
         self._release_focus()
         self._focus_labels()
+        self._focus_reaction("play")
         self.requested.emit("Break due")
         self.focus_topic = None
+
+    def _focus_reaction(self, pose: str) -> None:
+        if (
+            self.isVisible()
+            and not self.sprite.quiet
+            and self.sprite.pose in ("idle", "sleep", "stretch", "glance", "yawn", "curious")
+        ):
+            self.sprite.set_state(pose)
+            self.adjust_bag.start(9000)
+            self.rest.start(90000)
 
     def _sleep(self) -> None:
         if (
             self.isVisible()
             and not self.sprite.quiet
-            and self.sprite.state in ("idle", "curious", "stretch", "yawn")
+            and self.sprite.state in ("idle", "curious", "stretch", "yawn", "glance")
         ):
             self.sprite.set_state("sleep")
 
@@ -788,12 +935,13 @@ class FloatingPet(QWidget):
     def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton:
             self._press = event.globalPosition().toPoint()
+            self._stride_start = (event.timestamp(), self._press.x())
             self._offset = self._press - self.window().pos()
             self._dragging = False
 
     def _stop_walk(self) -> None:
         self._pause.stop()
-        if self.sprite.pose == "walk":
+        if self.sprite.pose in ("walk", "run"):
             self.sprite.set_state("idle")
             self.sprite._timer.stop()
             self.sprite._rest_frame()
@@ -829,13 +977,29 @@ class FloatingPet(QWidget):
             screen = QApplication.screenAt(pos) or self.screen()
             area = screen.availableGeometry()
             target = pos - self._offset
-            if not self.sprite.quiet and self.sprite.pose in ("wave", "sleep", "idle", "walk"):
+            if not self.sprite.quiet and self.sprite.pose in (
+                "wave",
+                "sleep",
+                "idle",
+                "walk",
+                "run",
+            ):
                 if target.x() != self.window().x():
                     self.sprite.leftward = target.x() < self.window().x()
-                if self.sprite.pose != "walk":
+                # Use an 80 ms window so high-frequency mouse events still trigger runs.
+                start_ms, start_x = self._stride_start
+                elapsed = event.timestamp() - start_ms
+                distance = abs(pos.x() - start_x)
+                running = self.sprite.pose == "run"
+                if elapsed >= 80 or not running:
+                    running = distance * 80 > (36 if running else 56) * max(80, elapsed)
+                if elapsed >= 80:
+                    self._stride_start = (event.timestamp(), pos.x())
+                gait = "run" if running else "walk"
+                if self.sprite.pose != gait:
                     self.rest.stop()
                     self.adjust_bag.stop()
-                    self.sprite.set_state("walk")
+                    self.sprite.set_state(gait)
                 self._pause.start(150)
             self.window().move(
                 max(area.left(), min(target.x(), area.right() - self.window().width() + 1)),
@@ -891,6 +1055,11 @@ class EmotionPreview(QDialog):
         heading.setObjectName("heading")
         row.addWidget(heading)
         row.addStretch()
+        self.page = QComboBox()
+        self.page.setAccessibleName("Animation group")
+        self.page.addItems(["Emotions", "Movement"])
+        self.page.currentIndexChanged.connect(self._page)
+        row.addWidget(self.page)
         self.sound_button = QPushButton("Sound")
         self.sound_button.setCheckable(True)
         self.sound_button.setAutoDefault(False)
@@ -925,6 +1094,8 @@ class EmotionPreview(QDialog):
             content.setContentsMargins(2, 0, 2, 7)
             content.setSpacing(0)
             tile = Mascot(button)
+            if parent is not None and hasattr(parent, "_floating"):
+                tile.set_avatar(parent._floating.sprite.avatar)
             tile.setFixedSize(96, 96)
             tile.quiet = True
             tile.set_state(pose)
@@ -943,6 +1114,40 @@ class EmotionPreview(QDialog):
         self.detail.setWordWrap(True)
         main.addWidget(self.detail)
 
+    def _page(self, page: int) -> None:
+        self.stop()
+        self.index = -1
+        self.entries = (
+            type(self).entries
+            if not page
+            else (
+                ("Walk", "walk", "Walking pace"),
+                ("Run", "run", "Fast drag"),
+                ("Jump", "reach", "Jump and settle"),
+                ("Sad", "sad", "Disappointed"),
+                *(
+                    (direction, "point", "Point toward the selected corner")
+                    for direction in DIRECTIONS
+                ),
+            )
+        )
+        self.sound_button.setEnabled(not page)
+        for i, button in enumerate(self.buttons):
+            button.setVisible(i < len(self.entries))
+            if i >= len(self.entries):
+                continue
+            label, pose, description = self.entries[i]
+            button.setChecked(False)
+            button.setAccessibleName(label)
+            button.setToolTip(description)
+            self.captions[i].setText(label)
+            self.captions[i].setStyleSheet("color:#e7f7ff")
+            tile = self.tiles[i]
+            tile.direction = label if label in DIRECTIONS else "UpRight"
+            tile.quiet = True
+            tile.set_state(pose)
+        self.detail.setText("Pick a pose to preview it, or play all.")
+
     def set_sound(self, enabled: bool) -> None:
         self.tiles[5].sound = enabled
         if not enabled:
@@ -956,6 +1161,8 @@ class EmotionPreview(QDialog):
             active = i == index
             self.buttons[i].setChecked(active)
             self.captions[i].setStyleSheet("color:#102c38" if active else "color:#e7f7ff")
+            if not active and self.tiles[i].quiet:
+                continue
             self.tiles[i].quiet = not active
             self.tiles[i].set_state(pose)
             if active:

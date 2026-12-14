@@ -28,74 +28,17 @@ Choose one small slice
   → commit a coherent change
 ```
 
-## Feature sequence
+## Find the right guide
 
-The phases below describe acceptance criteria. Track implementation status in [PLANS.md](../PLANS.md) and verify changes using [TESTING.md](TESTING.md). The active desktop is PySide6. The HTML prototype remains separate.
+| Task | Read first |
+| --- | --- |
+| Select a milestone | [Plan](../PLANS.md) and [acceptance criteria](PRD.md) |
+| Locate a component | [File map](FILE_MAP.md) |
+| Change capture or provider behavior | [Security](SECURITY.md) and [architecture](ARCHITECTURE.md) |
+| Check a build | [Testing](TESTING.md) and [release evidence](RELEASE_EVIDENCE.md) |
+| Edit Fird | [Motion sources](../assets/rabu3d/personality/) and [optional Blender setup](reference/FIRD_TOOLCHAIN.md) |
 
-### Phase 1 — Connected foundation
-
-Goal: make one approved screenshot travel safely through the online path.
-
-```text
-Analyze click
-  → consent check
-  → read and remove the temporary capture
-  → redact task text and mask the image for cloud routes
-  → provider adapter
-  → structured response validation
-  → optional text-only correction, validation and local caching
-```
-
-Acceptance criteria:
-
-- No provider call occurs without Analyze.
-- Raw screenshots are not logged or stored in SQLite.
-- Temporary screenshot data is removed on success and failure.
-- Demo provider and online provider share a response contract.
-
-### Phase 2 — Guidance engine
-
-Implement Simple/Bug Mode first, then Complex Workflow Mode.
-
-Acceptance criteria:
-
-- Bug mode exposes levels 1–4 in order.
-- Level 4 requires an explicit request.
-- Workflow mode produces 10–20 steps.
-- Ignored advanced features are listed.
-- Only one workflow step is visible at a time.
-
-### Phase 3 — Local plan cache
-
-Save validated provider output as provider-neutral structured data.
-
-Acceptance criteria:
-
-- Cached plans contain steps, explanations, ignored features, and progress.
-- Cached plans contain no raw screenshots or secrets.
-- A cached plan can be loaded without a network connection.
-- Offline mode does not retry network requests.
-
-### Phase 4 — Interface and pet
-
-Verify transitions between Fird, the tutor, tray and highlight overlay. Follow the [companion checks](TESTING.md#companion-regression-checks) for changes to reminders, focus timers or planner. Keep demo fixtures independent of private local data.
-
-Acceptance criteria:
-
-- The pet has idle, analyzing, guiding, waiting, completed and error states.
-- Analyze, next, repeat, reveal, and end-session controls work.
-- Idle resource use is measured on Windows.
-
-### Phase 5 — Demo, summary, and packaging
-
-Make both deterministic demo scenarios reliable, then add summaries and packaging.
-
-Acceptance criteria:
-
-- Bug demo works without credentials.
-- Workflow demo works without credentials.
-- Session summary is generated locally.
-- Packaged demo runs with minimal setup.
+Use the [skill router](../.agents/skills/rabu-skill-router/SKILL.md) when a request spans specialties. Older visual studies live in [archive](archive/). Only the desktop package supplies runtime frames.
 
 ## Codex agent roles
 
@@ -138,17 +81,6 @@ Return: files changed, tests run, risks
 ```
 
 Agents must not edit the same files concurrently. Dependent tasks stay with the coordinator until the prerequisite is complete.
-
-## Token-efficient prompt
-
-```text
-Read docs/PROJECT_CONTEXT.md and AGENTS.md.
-Implement only: <one small objective>.
-Change only: <paths>.
-Follow the existing contracts and add focused tests.
-Run: <command>.
-Report changed files, test results, and unresolved risks.
-```
 
 ## Completion gate
 

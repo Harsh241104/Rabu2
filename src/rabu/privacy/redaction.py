@@ -5,8 +5,12 @@ from __future__ import annotations
 import re
 
 _SECRET_PATTERNS = (
-    re.compile(r"(?is)-----BEGIN [^-\n]*PRIVATE KEY-----.*?(?:-----END [^-\n]*PRIVATE KEY-----|\Z)"),
-    re.compile(r"""(?ix)["']?\b(?:api[ _-]?key|access[ _-]?token|refresh[ _-]?token|client[ _-]?secret|password|passwd|pwd|secret|token|student[ _-]?id|candidate[ _-]?id|registration[ _-]?(?:id|number))\b["']?\s*[:=]\s*(?:"[^"\n]*"|'[^'\n]*'|[^\s,;]+)"""),
+    re.compile(
+        r"(?is)-----BEGIN [^-\n]*PRIVATE KEY-----.*?(?:-----END [^-\n]*PRIVATE KEY-----|\Z)"
+    ),
+    re.compile(
+        r"""(?ix)["']?\b(?:api[ _-]?key|access[ _-]?token|refresh[ _-]?token|client[ _-]?secret|password|passwd|pwd|secret|token|student[ _-]?id|candidate[ _-]?id|registration[ _-]?(?:id|number))\b["']?\s*[:=]\s*(?:"[^"\n]*"|'[^'\n]*'|[^\s,;]+)"""
+    ),
     re.compile(
         r"(?i)\b(?:bearer\s+|authorization\s*[:=]|connection\s*string\s*[:=]|-----BEGIN [^-]*PRIVATE KEY).*"
     ),

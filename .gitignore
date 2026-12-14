@@ -16,3 +16,10 @@ demo/screenshots/*
 coverage.xml
 .coverage
 .tmp/
+
+# Local authoring tools and generated downloads
+.agents/reference/optional-blender/
+.agents/skills/blender-*/
+docs/fird-soft/Personality/*.blend
+docs/fird-soft/Personality/*.zip
+.test-tmp/

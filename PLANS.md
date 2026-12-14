@@ -14,12 +14,12 @@ The project will be built vertically: each milestone must produce a working, dem
 | --- | --- | --- |
 | M0-M4 | Implemented | Animated offline sprites, explicit approval, local redaction and step-by-step guidance. |
 | M5 | Partial | Local Ollama passed controlled network failures on both protocols. A genuine primary provider outage and the original user workflow remain unverified. |
-| M6 | Implemented | Cached plans, local history, confirmation counts and summaries. |
+| M6 | Implemented | Recoverable plans, searchable history, finished-session deletion and summaries. |
 | M7 | Acceptance in progress | See release evidence. A clean Windows machine and physical multi-monitor checks remain. |
 | M7.1 | Implemented on `feature/rabu2-3d-model` | Fird, keyboard and tray controls, local reminders, focus sessions, spaced review and quizzes. |
-| M8 | Opt-in foundation | Single-file diff preview, explicit confirmation, backup and rollback. |
-| M9 | Partial | Optional one-shot control metadata exists. Reliable native control matching across applications is unverified. |
-| M10 | Partial | Six allowlisted Python tutorial outlines. Other sources and video remain deferred. |
+| M8 | Opt-in foundation | Single-file diffs, confirmation, rollback and file-bound restore previews. |
+| M9 | Partial | One-shot local label matching and approved checks pass synthetic tests. Reliable native control matching across applications is unverified. |
+| M10 | Partial | Six Python outlines plus MDN JavaScript functions and SQLite SELECT. Video remains deferred. |
 
 ## Completed and verified
 
@@ -32,10 +32,12 @@ The project will be built vertically: each milestone must produce a working, dem
 
 ## Remaining work in recommended order
 
+Defer real-world verification to the [final release checklist](#final-release-checklist) when development is complete.
+
 1. **Provider reliability (M5).** Recheck the reported workflow with fresh approval. Observe fallback during a genuine primary provider outage when available.
 2. **Desktop usability (M7.1).** Check approved capture and highlighting on physical mixed-scale monitors. Confirm that clicking the Windows tray icon restores the pet.
 3. **Release acceptance (M7).** Complete both demos on a clean Windows machine and record results in [release evidence](docs/RELEASE_EVIDENCE.md).
-4. **Optional follow-up.** Improve native control matching (M9), research trusted sources (M10) and validate the confirmed editing foundation (M8). Further ideas include user-approved step verification, personalized practice suggestions and general Mermaid or KaTeX rendering.
+4. **Optional follow-up.** Field-test local control matching, new trusted outlines, practice recommendations and file-bound restore previews. Keep broader rendering and video research separate from launch acceptance.
 
 ## Milestones
 
@@ -152,9 +154,7 @@ Target the active PySide6 window and dialogs. Keep the desktop companion lightwe
   screen bounds.
 - Invoke UIA only once during an explicit Analyze action; never poll or monitor
   the desktop continuously.
-- Pass only compact, locally redacted control metadata to the configured
-  provider and never include passwords, secrets, or raw screenshots in UIA
-  data.
+- Keep captured desktop control names local. Skip inspection on region and file inputs.
 - Match native controls to per-step highlights when available, while retaining
   normalized vision coordinates as the fallback for custom and canvas apps.
 - Keep UIA optional so the MVP remains lightweight and works without an
@@ -192,6 +192,19 @@ If time is limited, preserve this order:
 9. Session summary.
 10. Co-Pilot Mode.
 11. Official documentation and tutorial research.
+
+## Final release checklist
+
+Run these checks when finishing the project, before public release. Keep development tests local and simulated. Obtain separate approval for live provider calls and real screen captures. Record the build, environment, results and outstanding issues in [release evidence](docs/RELEASE_EVIDENCE.md) before checking off each item.
+
+- [ ] **AI response speed and accuracy (unverified).** Time the first useful hint or step and the complete response for representative bug and workflow tasks. Compare guidance with known correct outcomes.
+- [ ] **Provider fallback (unverified).** During a genuine primary provider outage, verify automatic recovery through the configured fallback and confirm that the UI identifies the active provider.
+- [ ] **Windows OCR and masking (unverified).** Use synthetic secrets with real Windows OCR. Inspect the masked payload locally and verify that OCR failure blocks remote submission.
+- [ ] **Physical multi-monitor capture and highlighting (unverified).** Move the tutor between monitors with different scaling. Check approved full-display and region captures and verify highlight alignment near screen edges.
+- [ ] **System tray restoration (unverified).** Hide Fird to the Windows tray, restore it from the tray icon and confirm that the active session retains its progress.
+- [ ] **Keyboard-only navigation (partially verified).** Complete both packaged demos from launch to summary without a mouse. Confirm that level 4 requires explicit Reveal and Esc preserves progress.
+- [ ] **Clean Windows PC (pending).** Set up the distributed package on a clean machine without development tools or API keys. Launch Rabu and complete both offline demos.
+- [ ] **Memory and CPU during AI analysis (pending).** Record idle, active and peak working set and CPU usage during repeated live analyses. Check whether resource use settles after each session and report local model usage separately.
 
 ## Definition of done
 

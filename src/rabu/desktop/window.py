@@ -177,14 +177,14 @@ class RabuWindow:
             QWidget,
         )
 
-        from rabu.desktop.selection import RegionDialog
         from rabu.desktop.floating import EmotionPreview, FloatingPet, Mascot
         from rabu.desktop.panels import GateDialog, ToolsDialog, summary_text
+        from rabu.desktop.selection import RegionDialog
 
-        class _Worker(QObject):
+        class _Worker(QThread):
             preview = Signal(object)
-            finished = Signal(object)
-            failed = Signal(str)
+            result: AnalysisRun | None = None
+            error = ""
 
             def __init__(self, service: RabuApplication) -> None:
                 super().__init__()
@@ -193,9 +193,9 @@ class RabuWindow:
             def run(self) -> None:
                 try:
                     self.service.stream_preview(self.preview.emit)
-                    self.finished.emit(self.service.finish_analysis(plan_id="latest"))
+                    self.result = self.service.finish_analysis(plan_id="latest")
                 except Exception as exc:  # noqa: BLE001 - UI boundary converts errors to status text.
-                    self.failed.emit(str(exc))
+                    self.error = str(exc)
 
         class _Window(QMainWindow):
             def __init__(self) -> None:
@@ -212,11 +212,11 @@ class RabuWindow:
                 )
                 self._run: AnalysisRun | None = None
                 self._service: RabuApplication | None = None
-                self._thread: QThread | None = None
-                self._worker: QObject | None = None
+                self._thread: _Worker | None = None
                 self._last_source: Path | None = None
                 self._drag_offset: QPoint | None = None
                 self._positioned = False
+                QTimer.singleShot(0, self, self._fit_content)
                 self._demo_mode = demo_mode
                 self._factory = ApplicationFactory(desktop=True, demo_mode=demo_mode)
 
@@ -263,7 +263,8 @@ class RabuWindow:
                 self._status = QLabel("What are you working on?")
                 self._status.setObjectName("statusLabel")
                 self._status.setWordWrap(True)
-                self._status.setMaximumHeight(60)
+                self._status.setMaximumHeight(120)
+                self._status.setMinimumWidth(0)
                 self._status.setTextFormat(Qt.TextFormat.PlainText)
                 self._status.setAlignment(
                     Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
@@ -283,6 +284,9 @@ class RabuWindow:
                 self._route = QLabel(self._factory.destination())
                 self._route.setObjectName("summaryLabel")
                 self._route.setWordWrap(True)
+                self._route.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+                self._route.setMinimumWidth(0)
+                self._status.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
                 self._route.setTextFormat(Qt.TextFormat.PlainText)
                 self._route.setAlignment(Qt.AlignmentFlag.AlignCenter)
                 self._goal = QLineEdit()
@@ -308,6 +312,8 @@ class RabuWindow:
                 )
                 self._guidance.setObjectName("guidanceLabel")
                 self._guidance.setWordWrap(True)
+                self._guidance.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+                self._guidance.setAccessibleName("Current guidance")
                 for label in (self._guidance, self._summary, self._status, self._mode):
                     label.setTextFormat(Qt.TextFormat.PlainText)
                 guidance_layout.addWidget(self._progress)
@@ -326,8 +332,14 @@ class RabuWindow:
                     self._mode.setText("No capture or network needed")
                     self._guidance.setText("Choose Analyze to try a bug hint or a guided workflow.")
                 self._capture.setObjectName("secondaryBtn")
-                self._region=QPushButton("Select region...")
+                self._capture.setToolTip(
+                    "Use local demo data"
+                    if demo_mode
+                    else "Share this display after local privacy checks. Select region for a smaller area."
+                )
+                self._region = QPushButton("Select region...")
                 self._region.setObjectName("secondaryBtn")
+                self._region.setAccessibleName("Select a screen region before approving analysis")
                 self._region.setVisible(not demo_mode)
                 self._region.clicked.connect(self._select_region)
                 self._choose_button = QPushButton("Choose Image + Analyze")
@@ -351,6 +363,13 @@ class RabuWindow:
                 self._confirm.setObjectName("secondaryBtn")
                 self._confirm.clicked.connect(self._confirm_step)
                 self._confirm.hide()
+                self._verify_step = QPushButton("Analyze controls locally...")
+                self._verify_step.setObjectName("toolBtn")
+                self._verify_step.setToolTip(
+                    "Look once for a visible control on this primary display. No screenshot or upload."
+                )
+                self._verify_step.hide()
+                self._verify_step.clicked.connect(self._verify_visible_control)
                 self._end = QPushButton("End Session")
                 for button in (self._retry, self._next, self._repeat, self._reveal, self._end):
                     button.setObjectName("secondaryBtn")
@@ -422,6 +441,7 @@ class RabuWindow:
                 layout.addWidget(self._flow)
                 layout.addWidget(guidance_box)
                 layout.addWidget(self._controls)
+                layout.addWidget(self._verify_step)
                 layout.addWidget(self._analyze)
                 layout.addWidget(self._actions)
 
@@ -453,11 +473,21 @@ class RabuWindow:
                 outer = QWidget()
                 outer_layout = QVBoxLayout(outer)
                 outer_layout.setContentsMargins(6, 6, 6, 6)
-                outer_layout.addWidget(card)
+                self._viewport = QScrollArea()
+                self._viewport.setFrameShape(QFrame.Shape.NoFrame)
+                self._viewport.setStyleSheet(
+                    "QScrollArea, QScrollArea > QWidget > QWidget {background: transparent;}"
+                )
+                self._viewport.setWidgetResizable(True)
+                self._viewport.setWidget(card)
+                self._viewport.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+                outer_layout.addWidget(self._viewport)
                 self._card = card
                 self._floating = FloatingPet(demo_mode)
                 self._floating.bind_focus(lambda: self._factory.notebook)
                 self._pet.quiet = self._floating.sprite.quiet
+                self._pet.set_avatar(self._floating.sprite.avatar)
+                self._floating.avatar_changed.connect(self._pet.set_avatar)
                 self._floating.requested.connect(self._pet_action)
                 outer_layout.addWidget(self._floating)
                 self._floating.hide()
@@ -473,6 +503,7 @@ class RabuWindow:
                     self._reveal,
                     self._confirm,
                     self._end,
+                    self._verify_step,
                     self._analyze,
                     self._goal,
                     self._roadmap,
@@ -562,7 +593,9 @@ class RabuWindow:
                 if isinstance(self.focusWidget(), QLineEdit) and key != "Ctrl+Shift+A":
                     return
                 button = self._bindings[key]
-                if not button.isEnabled() or button.isHidden():
+                if not button.isEnabled() or (
+                    button.isHidden() and button not in self._tools.values()
+                ):
                     return
                 if self._floating.isVisible():
                     self._switch_view(False)
@@ -575,6 +608,7 @@ class RabuWindow:
 
             def _switch_view(self, compact: bool) -> None:
                 anchor = self.geometry().bottomRight()
+                self._viewport.setVisible(not compact)
                 self._card.setVisible(not compact)
                 self._floating.setVisible(compact)
                 self.setFixedWidth(self._floating.width() + 12 if compact else 386)
@@ -703,6 +737,16 @@ class RabuWindow:
                 visible = not self._actions.isVisible()
                 self._actions.setVisible(visible)
                 self._controls.setVisible(not visible and self._end.isEnabled())
+                if (
+                    self._run
+                    and self._service
+                    and self._service.uia_snapshot
+                    and not self._offline
+                    and not self._demo_mode
+                ):
+                    self._verify_step.setVisible(
+                        not visible and not isinstance(self._run.current.item, Hint)
+                    )
                 self._guidance_box.setVisible(
                     (not visible or self._run is None) and not self._flow.isVisible()
                 )
@@ -731,7 +775,32 @@ class RabuWindow:
                 for widget in (self._guidance_box, self._card, self.centralWidget(), self):
                     widget.layout().invalidate()
                     widget.layout().activate()
-                self.resize(self.width(), self.sizeHint().height())
+                if not self._viewport.isHidden():
+                    self._size_tutor(self.screen().availableGeometry())
+                else:
+                    self.resize(self.width(), self.sizeHint().height())
+
+            def _size_tutor(self, area):
+                # Keep the whole panel keyboard-accessible even on short displays.
+                self.setFixedWidth(min(386, area.width()))
+                width = max(1, self.width() - 12)
+                self._card.setMinimumHeight(0)
+                height = max(
+                    self._card.minimumSizeHint().height(),
+                    self._card.heightForWidth(width),
+                    self._card.sizeHint().height(),
+                )
+                available = max(100, area.height() - 32)
+                self._card.setMinimumHeight(height)
+                self._viewport.setFixedHeight(min(height, available))
+                self.centralWidget().layout().activate()
+                self.layout().activate()
+                self.resize(self.width(), min(height, available) + 12)
+                if self._positioned:
+                    self.move(
+                        max(area.left(), min(self.x(), area.right() - self.width() + 1)),
+                        max(area.top(), min(self.y(), area.bottom() - self.height() + 1)),
+                    )
 
             def resizeEvent(self, event) -> None:
                 super().resizeEvent(event)
@@ -741,6 +810,7 @@ class RabuWindow:
 
             def showEvent(self, event: QShowEvent) -> None:
                 super().showEvent(event)
+                self._fit_content()
                 if not self._positioned:
                     screen = QApplication.primaryScreen()
                     if screen is not None:
@@ -845,27 +915,31 @@ class RabuWindow:
             def _select_region(self) -> None:
                 if self._demo_mode or self._thread is not None:
                     return
-                display=self.screen()
-                picker=RegionDialog(display)
-                self.hide()
+                display = self.screen()
+                picker = RegionDialog(display)
+                self.setWindowOpacity(0)
                 if self._overlay:
                     self._overlay.clear()
-                approved=picker.exec()
-                bounds=picker.area.getRect()
+                approved = picker.exec()
+                bounds = picker.area.getRect()
                 picker.deleteLater()
-                if not approved or min(bounds[2:])<16 or display not in QApplication.screens():
-                    self.show()
+                if not approved or min(bounds[2:]) < 16 or display not in QApplication.screens():
+                    self.setWindowOpacity(1)
                     self._region.setFocus()
                     return
-                self._last_source=None
+                self._last_source = None
+                self.setEnabled(False)
+
                 # Let the compositor remove the picker before reading the approved rectangle.
                 def submit():
                     try:
-                        if display in QApplication.screens():
+                        if self.isVisible() and display in QApplication.screens():
                             self._start_analysis(region=bounds, selected_display=display)
                     finally:
-                        self.show()
-                QTimer.singleShot(80,self,submit)
+                        self.setWindowOpacity(1)
+                        self.setEnabled(True)
+
+                QTimer.singleShot(80, self, submit)
 
             def _capture_and_analyze(self) -> None:
                 self._actions.hide()
@@ -886,12 +960,14 @@ class RabuWindow:
 
             def _session_controls(self, active: bool) -> None:
                 self._controls.setVisible(active)
-                self._analyze.setObjectName("secondaryBtn" if active else "primaryBtn")
-                self._analyze.style().unpolish(self._analyze)
-                self._analyze.style().polish(self._analyze)
+                if not active:
+                    self._verify_step.hide()
+                # Keep the action style stable while Qt drains the worker's queued signals.
                 QTimer.singleShot(0, self, self._fit_content)
 
-            def _start_analysis(self, source: Path | None = None, *,region=None,selected_display=None) -> None:
+            def _start_analysis(
+                self, source: Path | None = None, *, region=None, selected_display=None
+            ) -> None:
                 try:
                     service = self._factory.create(
                         source=source, scenario=GuidanceMode(self._scenario.currentData())
@@ -929,6 +1005,8 @@ class RabuWindow:
                     tool.setEnabled(False)
                 self._analyze.setEnabled(False)
                 self._capture.setEnabled(False)
+                self._region.setEnabled(False)
+                self._verify_step.hide()
                 for button in (self._next, self._repeat, self._reveal):
                     button.setEnabled(False)
                 self._retry.setEnabled(False)
@@ -946,8 +1024,19 @@ class RabuWindow:
                     if region is not None:
                         if not live:
                             raise ValueError("Region capture requires a live screen")
-                        service.capture.region=region
-                        service.uia_snapshot=None
+                        service.capture.region = region
+                        service.uia_snapshot = None
+                    if live and service.uia_snapshot:
+                        snapshot = service.uia_snapshot
+
+                        adapter = service.capture
+
+                        def remember_controls():
+                            adapter.controls = snapshot()
+                            # Native labels are local targeting hints only.
+                            return ()
+
+                        service.uia_snapshot = remember_controls
                     if live and self._overlay is not None:
                         self._overlay.bind_display(display)
                     service.prepare_analysis(
@@ -959,18 +1048,8 @@ class RabuWindow:
                     return
 
                 self._service = service
-                self._thread = QThread(self)
-                self._worker = _Worker(service)
-                self._worker.moveToThread(self._thread)
-                self._thread.started.connect(self._worker.run)
-                self._worker.preview.connect(self._preview_step)
-                self._worker.finished.connect(self._analysis_finished)
-                self._worker.failed.connect(self._analysis_failed)
-                self._worker.finished.connect(self._thread.quit)
-                self._worker.failed.connect(self._thread.quit)
-                self._worker.finished.connect(self._worker.deleteLater)
-                self._worker.failed.connect(self._worker.deleteLater)
-                self._thread.finished.connect(self._thread.deleteLater)
+                self._thread = _Worker(service)
+                self._thread.preview.connect(self._preview_step)
                 self._thread.finished.connect(self._clear_worker)
                 self._thread.start()
 
@@ -981,8 +1060,14 @@ class RabuWindow:
                 self._fit_content()
 
             def _clear_worker(self) -> None:
-                self._worker = None
-                self._thread = None
+                worker, self._thread = self._thread, None
+                if worker is None:
+                    return
+                worker.deleteLater()
+                if worker.result is None:
+                    self._analysis_failed(worker.error or "Analysis interrupted")
+                else:
+                    self._analysis_finished(worker.result)
 
             def _analysis_finished(self, run: AnalysisRun) -> None:
                 self._confirmed: set[int] = set()
@@ -996,6 +1081,7 @@ class RabuWindow:
                 )
                 self._status.setText(run.response.title)
                 self._status.setAccessibleDescription(run.response.title)
+                self._status.setToolTip(run.response.title.replace("<", "&lt;"))
                 mode_name = (
                     "Simple/Bug Mode"
                     if run.response.mode.value == "bug"
@@ -1009,6 +1095,7 @@ class RabuWindow:
                     tool.setEnabled(True)
                 self._analyze.setEnabled(True)
                 self._capture.setEnabled(True)
+                self._region.setEnabled(not self._demo_mode)
                 self._retry.setEnabled(False)
                 self._retry.hide()
                 self._repeat.setEnabled(True)
@@ -1050,6 +1137,7 @@ class RabuWindow:
                     tool.setEnabled(True)
                 self._analyze.setEnabled(True)
                 self._capture.setEnabled(True)
+                self._region.setEnabled(not self._demo_mode)
                 self._set_pet_state("error")
                 can_retry = self._last_source is not None and self._last_source.is_file()
                 self._retry.setEnabled(can_retry)
@@ -1100,6 +1188,13 @@ class RabuWindow:
                 self._instruction_scroll.verticalScrollBar().setValue(0)
                 self._next.setEnabled(view.can_advance)
                 self._confirm.setVisible(not isinstance(item, Hint))
+                self._verify_step.setVisible(
+                    not isinstance(item, Hint)
+                    and not self._demo_mode
+                    and not self._offline
+                    and self._service is not None
+                    and self._service.uia_snapshot is not None
+                )
                 checked = view.position in self._confirmed
                 self._confirm.setText("Checked" if checked else "Check step")
                 self._confirm.setEnabled(not checked)
@@ -1111,7 +1206,10 @@ class RabuWindow:
                     self._guidance.setText(f"Hint {item.level}: {item.title}\n{item.text}")
                     if self._overlay is not None:
                         self._overlay.show(
-                            None if self._offline or self._last_source else view.target, item.text
+                            None
+                            if self._offline or self._last_source
+                            else self._display_target(view.target),
+                            item.text,
                         )
                 else:
                     extra = "\nIgnoring: " + ", ".join(view.ignored) if view.ignored else ""
@@ -1133,16 +1231,26 @@ class RabuWindow:
                             )
                             and "extensions" in step
                             and ("icon" in step or "four squares" in step)
+                            and getattr(self._service.capture, "region", None) is None
                         ):
-                            target = self._service.capture.extensions_target or target
-                        if self._service and hasattr(self._service.capture,"display_target"):
-                            target=self._service.capture.display_target(target)
+                            target = self._service.capture.extensions_target
+                        if self._service and hasattr(self._service.capture, "match"):
+                            target = self._service.capture.match(step) or target
+                        target = self._display_target(target)
                         self._overlay.show(
                             None if self._offline or self._last_source else target,
                             item.explanation,
                             view.position,
                         )
                         if not view.complete and self._pet.state == "guiding":
+                            if target:
+                                vertical = "Up" if target.y + target.height / 2 < 500 else "Down"
+                                horizontal = (
+                                    "Left" if target.x + target.width / 2 < 500 else "Right"
+                                )
+                                self._pet.direction = self._floating.sprite.direction = (
+                                    vertical + horizontal
+                                )
                             self._pet.set_state("point" if target else "reach")
                 self._guidance.ensurePolished()
                 self._guidance.setMinimumHeight(0)
@@ -1159,6 +1267,43 @@ class RabuWindow:
                 self._repeat.setEnabled(True)
                 self._fit_content()
                 QTimer.singleShot(0, self, self._fit_content)
+
+            def _verify_visible_control(self) -> None:
+                if (
+                    self._demo_mode
+                    or self._offline
+                    or not self._run
+                    or not self._service
+                    or not self._service.uia_snapshot
+                    or self.screen() != QApplication.primaryScreen()
+                ):
+                    return
+                from PySide6.QtWidgets import QInputDialog
+
+                from rabu.desktop.uia import inspect_label
+
+                prompt = QInputDialog(self)
+                prompt.setWindowTitle("Check the current step locally")
+                prompt.setLabelText(
+                    "Which button or menu label should be visible now?\nAnalyze reads visible control labels once on the primary display. No image or network. A match alone cannot prove completion."
+                )
+                prompt.setOkButtonText("Analyze controls once")
+                if not prompt.exec() or not prompt.textValue().strip():
+                    return
+                matched = inspect_label(prompt.textValue())
+                self._notice.setText(
+                    "Matching control found. Check the result."
+                    if matched
+                    else "No clear match. Check the step manually."
+                )
+                self._notice.show()
+                self._fit_content()
+                QTimer.singleShot(8000, self._notice, self._notice.hide)
+
+            def _display_target(self, target):
+                if self._service and hasattr(self._service.capture, "display_target"):
+                    return self._service.capture.display_target(target)
+                return target
 
             def _confirm_step(self) -> None:
                 if not self._run or not self._service or isinstance(self._run.current.item, Hint):

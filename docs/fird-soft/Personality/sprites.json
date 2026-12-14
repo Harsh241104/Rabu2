@@ -1,0 +1,70 @@
+{
+  "Idle": {
+    "n": 48,
+    "fps": 12
+  },
+  "Hello": {
+    "n": 24,
+    "fps": 12
+  },
+  "Thinking": {
+    "n": 36,
+    "fps": 12
+  },
+  "Excited": {
+    "n": 30,
+    "fps": 12
+  },
+  "Confused": {
+    "n": 24,
+    "fps": 12
+  },
+  "Sleep": {
+    "n": 24,
+    "fps": 6
+  },
+  "Curious": {
+    "n": 24,
+    "fps": 12
+  },
+  "Stretch": {
+    "n": 30,
+    "fps": 12
+  },
+  "Yawn": {
+    "n": 30,
+    "fps": 12
+  },
+  "Sad": {
+    "n": 24,
+    "fps": 12
+  },
+  "Walk": {
+    "n": 12,
+    "fps": 12
+  },
+  "Run": {
+    "n": 8,
+    "fps": 12
+  },
+  "Jump": {
+    "n": 21,
+    "fps": 12
+  },
+  "UpLeft": {
+    "n": 6,
+    "fps": 6
+  },
+  "UpRight": {
+    "n": 6,
+    "fps": 6
+  },
+  "DownLeft": {
+    "n": 6,
+    "fps": 6
+  },
+  "DownRight": {
+    "n": 6,
+    "fps": 6
+  }
+}

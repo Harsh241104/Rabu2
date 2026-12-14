@@ -8,7 +8,7 @@ Rabu is a Windows-only, lightweight desktop learning and software-workflow compa
 
 ## Local companion
 
-Normal runs support one-shot reminders, time-based text greetings, quiet mode, tray restoration and focus timers. The review planner tracks revision dates, completed focus time and practice results. Demo runs keep the planner in memory, skip reminder polling and use a fixed greeting. Demo history can still be written locally. Fetching one of six Python chapter outlines needs a connection. Saved practice plans replay offline.
+Normal runs support one-shot reminders, time-based text greetings, quiet mode, tray restoration and focus timers. The review planner tracks revision dates, completed focus time and practice results. Demo runs keep the planner in memory, skip reminder polling and use a fixed greeting. Demo history can still be written locally. Fetching one of six Python chapters, MDN JavaScript functions or SQLite SELECT needs a connection. History filters, custom practice, progress suggestions and paused focus recovery work locally. Approved region captures exclude control metadata. Saved practice plans replay offline.
 
 ## Two guidance modes
 

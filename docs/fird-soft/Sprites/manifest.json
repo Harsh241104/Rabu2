@@ -1,0 +1,35 @@
+{
+  "fps": 12,
+  "columns": 6,
+  "order": "row-major",
+  "sizes": [
+    88,
+    176
+  ],
+  "actions": {
+    "Hello": {
+      "frames": 24,
+      "loop": false
+    },
+    "Point": {
+      "frames": 24,
+      "loop": true
+    },
+    "Success": {
+      "frames": 30,
+      "loop": false
+    },
+    "Idle": {
+      "frames": 48,
+      "loop": true
+    },
+    "Thinking": {
+      "frames": 36,
+      "loop": true
+    },
+    "Sleep": {
+      "frames": 48,
+      "loop": false
+    }
+  }
+}

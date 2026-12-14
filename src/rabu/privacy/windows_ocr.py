@@ -62,9 +62,12 @@ def mask_cloud_image(data: bytes) -> bytes:
             creationflags=subprocess.CREATE_NO_WINDOW,
         )
         bands = json.loads(result.stdout)
-        if not isinstance(bands,list) or any(
-            not isinstance(band,list) or len(band)!=2 or any(type(v) is not int for v in band)
-            or not 0<=band[0]<image.height() or not 0<band[1]<=image.height()
+        if not isinstance(bands, list) or any(
+            not isinstance(band, list)
+            or len(band) != 2
+            or any(type(v) is not int for v in band)
+            or not 0 <= band[0] < image.height()
+            or not 0 < band[1] <= image.height()
             for band in bands
         ):
             raise TypeError

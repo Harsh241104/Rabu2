@@ -5,15 +5,15 @@
 From the repository root with the project environment activated, run the following in PowerShell.
 
 ```powershell
-python -m ruff check src tests
-python -m ruff format --check src tests
-python -m pytest -q
+$env:QT_QPA_PLATFORM = "offscreen"
+.\scripts\check_quality.ps1 -Python .\.venv\Scripts\python.exe
+.\scripts\build_windows.ps1 -Verify -OutputRoot dist\candidate
 ```
 
 For the packaged self-checks, point `$exe` at the extracted executable or the current workspace build. Each run writes local test history in its working directory.
 
 ```powershell
-$exe = (Resolve-Path .\dist\updated\Rabu\Rabu.exe).Path
+$exe = (Resolve-Path .\dist\candidate\Rabu\Rabu.exe).Path
 foreach ($scenario in 'bug', 'workflow') {
     $run = Start-Process -FilePath $exe -ArgumentList '--verify-demo', '--scenario', $scenario -Wait -PassThru
     if ($run.ExitCode -ne 0) { throw "Failed $scenario with exit code $($run.ExitCode)" }
@@ -110,3 +110,16 @@ The reminder tests exercise date rollover, the 15-minute threshold, persistence,
 4. Launch with `--demo-mode` in the same folder. Verify the reminder menu entry is absent and the planner notebook starts empty. Check the saved topic again after returning to normal mode.
 
 Record physical tray, display and timing results separately from offscreen checks in [release evidence](RELEASE_EVIDENCE.md).
+
+## Simulated reliability pass
+
+Use the project environment from the repository root. Choose a new temporary directory for each run.
+
+```powershell
+$env:QT_QPA_PLATFORM = 'offscreen'
+python -m pytest -q tests/ --basetemp=".tmp/qt-$([guid]::NewGuid())"
+python tests/unit/test_capture_memory.py
+python scripts/evaluate_guidance.py
+```
+
+Repeat the local reliability module with the two-display configuration above. The pixel benchmark uses generated images, simulated mask bands and serialized requests. The stream comparison measures parser behavior without sockets.
