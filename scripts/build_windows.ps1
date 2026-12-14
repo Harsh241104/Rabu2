@@ -33,8 +33,13 @@ if ($Verify) {
     $zip = Join-Path $output "Rabu-Windows.zip"
     & $python -m zipfile -c $zip (Join-Path $output "Rabu")
     if ($LASTEXITCODE) { throw "ZIP creation failed" }
-    $digest = & $python scripts/verify_archive.py $zip
-    if ($LASTEXITCODE -or $digest -notmatch '^[a-f0-9]{64}$') { throw "Archive validation failed" }
+    Push-Location -LiteralPath $output
+    try {
+        $digest = & $python -I "$projectRoot/scripts/verify_archive.py"
+        if ($LASTEXITCODE -or $digest -notmatch '^[a-f0-9]{64}$') { throw "Archive validation failed" }
+    } finally {
+        Pop-Location
+    }
     "$digest  Rabu-Windows.zip" | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii
     $clean = Join-Path $work "extracted"
     Expand-Archive -LiteralPath $zip -DestinationPath $clean

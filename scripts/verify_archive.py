@@ -1,7 +1,6 @@
 """Validate the exact Windows package before isolated demo execution."""
 
 import hashlib
-import sys
 import zipfile
 from pathlib import Path
 
@@ -46,5 +45,14 @@ def verify(archive: Path, source: Path) -> str:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def verify_build_output() -> str:
+    """Check the fixed release filename inside the current build directory."""
+    folder = Path.cwd().resolve()
+    archive = folder / "Rabu-Windows.zip"
+    if archive.is_symlink() or archive.resolve().parent != folder:
+        raise ValueError("Release archive must be inside the build directory")
+    return verify(archive, Path(__file__).resolve().parents[1])
+
+
 if __name__ == "__main__":
-    print(verify(Path(sys.argv[1]), Path(__file__).resolve().parents[1]))
+    print(verify_build_output())

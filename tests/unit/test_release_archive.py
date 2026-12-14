@@ -5,10 +5,21 @@ from zipfile import ZipFile
 
 import pytest
 
-from scripts.verify_archive import verify
+from scripts.verify_archive import verify, verify_build_output
 from scripts.windows_installer import generate
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_build_verifier_only_reads_expected_output(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    candidate(tmp_path / "other.zip")
+    with pytest.raises(FileNotFoundError):
+        verify_build_output()
+    expected = tmp_path / "Rabu-Windows.zip"
+    candidate(expected)
+    assert verify_build_output() == verify(expected, ROOT)
+    assert not expected.with_suffix(".zip.sha256").exists()
 
 
 def test_per_user_installer_preserves_profile_and_upgrade_identity(tmp_path):
