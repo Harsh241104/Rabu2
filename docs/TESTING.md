@@ -5,15 +5,15 @@
 From the repository root with the project environment activated, run the following in PowerShell.
 
 ```powershell
-python -m ruff check src tests
-python -m ruff format --check src tests
-python -m pytest -q
+$env:QT_QPA_PLATFORM = "offscreen"
+.\scripts\check_quality.ps1 -Python .\.venv\Scripts\python.exe
+.\scripts\build_windows.ps1 -Verify -OutputRoot dist\candidate
 ```
 
 For the packaged self-checks, point `$exe` at the extracted executable or the current workspace build. Each run writes local test history in its working directory.
 
 ```powershell
-$exe = (Resolve-Path .\dist\updated\Rabu\Rabu.exe).Path
+$exe = (Resolve-Path .\dist\candidate\Rabu\Rabu.exe).Path
 foreach ($scenario in 'bug', 'workflow') {
     $run = Start-Process -FilePath $exe -ArgumentList '--verify-demo', '--scenario', $scenario -Wait -PassThru
     if ($run.ExitCode -ne 0) { throw "Failed $scenario with exit code $($run.ExitCode)" }

@@ -58,7 +58,8 @@ def test_region_scale_and_display_mapping(qapp):
     assert len(calls) == 1
 
 
-def test_region_submission_omits_all_desktop_metadata(qtbot, monkeypatch, tmp_path):
+@pytest.mark.parametrize("disconnect", [False, True], ids=["connected", "removed-after-approval"])
+def test_region_submission_omits_all_desktop_metadata(qtbot, monkeypatch, tmp_path, disconnect):
     from rabu.application.service import RabuApplication
 
     monkeypatch.chdir(tmp_path)
@@ -75,10 +76,18 @@ def test_region_submission_omits_all_desktop_metadata(qtbot, monkeypatch, tmp_pa
     )
     monkeypatch.setattr(w._factory, "create", lambda **kw: service)
 
-    # Simulate the modal picker separately from the geometry test above. Disposing
-    # a second offscreen top-level window can invalidate Qt's virtual screen.
+    # Keep a stable primary display while the queued submit waits for the compositor.
+    # A second case removes it between approval and submit. The real picker and
+    # device-pixel conversion are exercised separately above.
+    display = QApplication.primaryScreen()
+    screens = [display]
+    monkeypatch.setattr(w, "screen", lambda: display)
+    monkeypatch.setattr(QApplication, "screens", staticmethod(lambda: screens.copy()))
+    monkeypatch.setattr(QApplication, "primaryScreen", staticmethod(lambda: display))
+    qtbot.waitExposed(w)
+
     def fake_picker(self, screen):
-        QDialog.__init__(self)
+        QDialog.__init__(self, w)
         self.area = QRect()
 
     monkeypatch.setattr(RegionDialog, "__init__", fake_picker)
@@ -92,7 +101,13 @@ def test_region_submission_omits_all_desktop_metadata(qtbot, monkeypatch, tmp_pa
 
     monkeypatch.setattr(RegionDialog, "exec", approve)
     w._select_region()
+    assert not w.isEnabled() and not calls
+    if disconnect:
+        screens.clear()
     qtbot.waitUntil(lambda: w.isEnabled() and w._thread is None)
+    if disconnect:
+        assert not calls and w._run is None and w.windowOpacity() == 1
+        return
     assert w._run is not None, w._status.text()
     assert calls == [(20, 20, 100, 150)] and service.uia_snapshot is None
     assert w.windowOpacity() == 1

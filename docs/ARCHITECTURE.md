@@ -95,7 +95,7 @@ flowchart TD
 
 Rabu highlights a target area; it does not click VS Code, submit a pull
 request, modify files, or continuously monitor the screen. See
-`docs/EXAMPLE_VSCODE_PR_WORKFLOW.md` for the complete example roadmap.
+`docs/reference/EXAMPLE_VSCODE_PR_WORKFLOW.md` for the complete example roadmap.
 
 ## Boundary rules
 

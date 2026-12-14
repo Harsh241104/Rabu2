@@ -13,7 +13,7 @@ Use this map to locate the implementation for each product feature.
 
 - Desktop launcher and tutor navigation in `src/rabu/desktop_entry.py` and `src/rabu/desktop/window.py`
 - Active Fird widget, gestures, focus timer, reminder dialogs, tray and gallery in `src/rabu/desktop/floating.py`
-- Runtime frames and sound in `src/rabu/desktop/companion.png` and `src/rabu/desktop/snore.wav`. Model and motion sources live under `assets/rabu3d/`.
+- Avatar selection and sheet decoding in `src/rabu/desktop/avatars.py`. Golden frames in `src/rabu/desktop/golden/`. Classic frames and sound in `src/rabu/desktop/companion.png` and `src/rabu/desktop/snore.wav`. Model and motion sources live under `assets/rabu3d/`.
 - Earlier standalone pet widget in `src/rabu/desktop/pet.py`
 - Greeting selection and reminder scheduling in `src/rabu/reminders.py`, checked by `tests/unit/test_reminders.py`
 - Review notebook and chapter plans in `src/rabu/plans/gate.py` and `src/rabu/plans/study.py`, checked by `tests/unit/test_gate.py` and `tests/unit/test_companion_study.py`
@@ -80,7 +80,7 @@ Use this map to locate the implementation for each product feature.
 
 ## Product examples
 
-- VS Code pull-request workflow and highlighting example: `docs/EXAMPLE_VSCODE_PR_WORKFLOW.md`
+- VS Code pull-request workflow and highlighting example: `docs/reference/EXAMPLE_VSCODE_PR_WORKFLOW.md`
 
 ## Practical rule
 

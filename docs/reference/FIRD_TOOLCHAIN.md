@@ -5,7 +5,7 @@ Project-local agent `rabu-3d-artist` uses the existing Rabu design and animation
 ## Pinned sources
 
 - https://github.com/bestmaa/codex-blender/tree/0fad3780201e8e0134d68c20ceb6de0002b9b2a5 ? MIT. The vendor folder retains the license, MCP script, adapter and add-on. The wrapper exposes only fird_blockout via stdio. Do not start the upstream HTTP bridge.
-- https://github.com/edemaistre/blender-expert-skills/tree/2c03822b33152cebe2f8fce2dded39de4ad8265c ? install all 13 blender-* directories under .agents/skills locally.
+- https://github.com/edemaistre/blender-expert-skills/tree/2c03822b33152cebe2f8fce2dded39de4ad8265c ? keep animation, expert, lighting, rigging and shading active locally. Eight optional specialties are parked in `.agents/reference/optional-blender/`. Move only the needed folder back to `.agents/skills/` before reloading.
 - https://github.com/bakiclaw/blender-skill/tree/8ffe3e33ce44a1d769b9459c45717f914c816d80 ? install the root skill as blender-5x. Keep both third-party skill sets local pending license review. Their helper scripts have not been individually certified.
 
 ## Limits

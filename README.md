@@ -9,14 +9,11 @@ desk pet.
 
 Start with the [Codex Evidence Pack](docs/RELEASE_EVIDENCE.md#codex-evidence-pack)
 for the lifecycle map, model records, verification results and open submission gaps.
-The reviewed source is [feature commit b95a8f4](https://github.com/Harsh241104/Rabu2/tree/b95a8f4c7264dd64dad93b04cb8c1956901e56a1).
-The default branch differs from this snapshot.
-
 For a Windows walkthrough, follow [Quick start](#quick-start), then run
 `python -m rabu.desktop_entry --demo-mode`. Open Fird, choose **Analyze**,
 select a bundled scenario and run it. Try advancing a workflow step or
 requesting a hint before revealing the solution. The [demo script](docs/DEMO_SCRIPT.md)
-describes the walkthrough. No public installer or hosted demo was verified.
+describes the walkthrough. [Windows checks](https://github.com/Harsh241104/Rabu2/actions/workflows/windows.yml) build and verify the offline package.
 
 [Quick start](#quick-start) · [Modes](#choose-a-mode) · [Shortcuts](#keyboard-shortcuts) · [Provider setup](#online-provider-setup) · [Privacy](#privacy-and-scope)
 
@@ -48,7 +45,7 @@ Start with **Demo** to try a lesson. For your own work, launch normally. You can
 - **Check step** records your own assessment. **Verify Python** checks syntax only. Neither action confirms that a program produces the expected result.
 - **End Session** shows a summary and progress diagram. **History** lists the latest 100 sessions. Keep the working folder private because it contains local study data.
 
-## Meet Fird on the 3D branch
+## Meet Fird
 
 Choose **Settings → Avatar** or right-click the pet and choose **Avatar**.
 Classic Fird is the default. Golden Fird uses the same tutor states and drag
@@ -57,7 +54,9 @@ Use **Preview emotions → Movement** to try walking, running, jumping, sadness
 and four pointer directions. Fast horizontal drags switch to running.
 
 
-Use `E:\Rabu2` on `feature/rabu2-3d-model` for the combined Windows companion and tutor. The desktop app uses PySide6 and local character frames. It needs no separate PyQt5 installation, web viewer, or speech engine.
+[Preview the gestures](docs/fird-soft/Personality/Motion.webp) or open the
+[offline motion studio](docs/fird-soft/Personality/Preview.html) from a local checkout.
+The preview simulates events without monitoring other apps.
 
 ### Local reminders
 
@@ -109,12 +108,6 @@ These work while Rabu has focus. Text fields and open dialogs can handle keys th
 | Ctrl+, | Open settings |
 | Esc | Close analysis choices, return to the pet or dismiss its bubble |
 
-## Try the Windows motion build
-
-Packaged features depend on the build date. Use the source commands in [Quick start](#quick-start) for the latest changes. Keep the whole `dist/motion/Rabu` folder together. From the repository root run `.\dist\motion\Rabu\Rabu.exe --demo-mode` for the offline demo or omit the flag for the connected tutor. The older ZIP and recovery builds predate these changes.
-
-See [release evidence](docs/RELEASE_EVIDENCE.md) for test results and limitations, including the latest Ollama workflow timeout.
-
 ## Official Python study plans
 
 Open **Study** in connected mode. Choose a chapter on control flow, data structures, exceptions, classes, modules or input and output. **Fetch outline and save practice plan** requests that one page from docs.python.org. Rabu uses its section headings and local exercises to build a validated plan. Saved plans include the source URL and progress, not a copy of the chapter. Arbitrary links, video retrieval and provider submission are outside this feature.
@@ -123,7 +116,7 @@ For screen-based workflows, select **Request a 10-step roadmap** before choosing
 
 ## Quick start
 
-Use Windows and Python 3.11 or newer. From PowerShell in `E:\Rabu2`, run the following commands.
+Use Windows and Python 3.11 or newer. From PowerShell from the repository root, run the following commands.
 
 ```powershell
 python -m venv .venv
@@ -224,10 +217,10 @@ python -m rabu --offline-plan first-analysis
 Build a standalone Windows desktop package:
 
 ```powershell
-.\scripts\build_windows.ps1 -InstallBuilder
+.\scripts\build_windows.ps1 -InstallBuilder -Verify
 ```
 
-The build script outputs `dist\Rabu`. Keep that folder together. Start either offline demo from a writable directory.
+The build script produces `dist\Rabu`, a verified ZIP and a SHA-256 file. Choose a fresh `-OutputRoot` for repeat builds. Keep that folder together. Start either offline demo from a writable directory.
 
 ```powershell
 .\dist\Rabu\Rabu.exe --demo-mode --scenario bug
@@ -249,8 +242,7 @@ Measurements are written to `.data/resource-measurements.csv`.
 ## Testing and quality
 
 ```powershell
-python -m ruff check src tests
-python -m pytest
+.\scripts\check_quality.ps1
 ```
 
 The managed agent environment may block pytest temporary-directory cleanup.
@@ -281,4 +273,6 @@ Select **Reaching** to watch the crouch, jump and landing. **Pointing** shows a 
 
 ## Authoring character motion
 
-Use the project [rabu-animation skill](.agents/skills/rabu-animation/SKILL.md) to regenerate the animation atlas and inspect poses. Blender, Pillow and NumPy are authoring tools only. The desktop uses the packaged PNG and the existing sleep sound.
+[Classic authoring](.agents/skills/rabu-animation/SKILL.md) and
+[Golden authoring](assets/rabu3d/personality/bake.py) run separately from the app.
+The Windows package uses PNG and WebP frames and a local sleep sound.
