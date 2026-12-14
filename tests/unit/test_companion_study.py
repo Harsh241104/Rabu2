@@ -1,6 +1,7 @@
 """Local companion checks. No external requests or screen capture."""
 
 import json
+from urllib.parse import urlsplit
 
 import pytest
 from PySide6.QtCore import Qt
@@ -412,7 +413,8 @@ def test_fird_walk_settles_and_tools_expand(qtbot):
 def test_added_practice_chapters(chapter):
     plan = chapter_plan(chapter, "".join(f"<h2>Section {i}</h2>" for i in range(8)))
     assert len(plan.steps) == 14
-    assert "docs.python.org" in plan.summary
+    source = urlsplit(plan.summary.rsplit("Source: ", 1)[-1])
+    assert source.scheme == "https" and source.hostname == "docs.python.org"
     assert "Section 0" in plan.steps[1].explanation
 
 

@@ -6,8 +6,32 @@ from zipfile import ZipFile
 import pytest
 
 from scripts.verify_archive import verify
+from scripts.windows_installer import generate
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_per_user_installer_preserves_profile_and_upgrade_identity(tmp_path):
+    (tmp_path / "Rabu.exe").write_bytes(b"fixture")
+    first = generate(tmp_path, "0.1.1")
+    second = generate(tmp_path, "0.1.2")
+    assert first.find(".//Package").get("InstallScope") == "perUser"
+    assert first.find(".//Product").get("UpgradeCode") == second.find(".//Product").get(
+        "UpgradeCode"
+    )
+    assert first.find(".//MajorUpgrade") is not None
+    assert [c.get("Guid") for c in first.iter("Component")] == [
+        c.get("Guid") for c in second.iter("Component")
+    ]
+    assert {s.get("Arguments") for s in first.iter("Shortcut")} == {None, "--demo-mode"}
+    assert all(s.get("WorkingDirectory") == "RABUPROFILE" for s in first.iter("Shortcut"))
+    assert first.find(".//Directory[@Id='RABUPROFILE']//File") is None
+
+
+@pytest.mark.parametrize("version", ["1.2", "1.2.65536", "256.0.1", "0.-1.0"])
+def test_invalid_windows_version(tmp_path, version):
+    with pytest.raises(ValueError):
+        generate(tmp_path, version)
 
 
 def candidate(path, extra=None, corrupt=False):

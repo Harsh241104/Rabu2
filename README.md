@@ -12,6 +12,15 @@ Extract the entire ZIP. From the folder containing `Rabu`, run
 
 ## Build with Codex
 
+The 0.1.1 Windows candidate adds a per-user MSI. The public v0.1.0 download
+above remains a portable ZIP. The MSI creates **Rabu** and **Rabu Offline Demo**
+Start menu entries. Launching from those entries uses `%LOCALAPPDATA%\Rabu`
+for study data and settings. Existing portable history stays in its original
+working directory. The installer leaves personal files in place when removed.
+
+Unsigned builds are for testing. No automatic update task is registered.
+See [Windows build and signing checks](docs/TESTING.md#windows-installer).
+
 Start with the [Codex Evidence Pack](docs/RELEASE_EVIDENCE.md#codex-evidence-pack)
 for the lifecycle map, model records, verification results and open submission gaps.
 For a Windows walkthrough, follow [Quick start](#quick-start), then run

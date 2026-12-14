@@ -23,7 +23,7 @@ $work = Join-Path $projectRoot ("build/package-" + [guid]::NewGuid())
 if ((Test-Path -LiteralPath (Join-Path $output "Rabu")) -or ($Verify -and ((Test-Path -LiteralPath (Join-Path $output "Rabu-Windows.zip")) -or (Test-Path -LiteralPath (Join-Path $output "Rabu-Windows.zip.sha256"))))) {
     throw "Choose a fresh -OutputRoot to preserve the existing package."
 }
-& $python -m PyInstaller --distpath $output --workpath $work --specpath $work --windowed --name Rabu --paths src --add-data "$projectRoot/demo;demo" --add-data "$projectRoot/src/rabu/desktop/golden;rabu/desktop/golden" --add-data "$projectRoot/src/rabu/desktop/companion.png;rabu/desktop" --add-data "$projectRoot/src/rabu/desktop/snore.wav;rabu/desktop" src/rabu/desktop_entry.py
+& $python -m PyInstaller --distpath $output --workpath $work scripts/desktop.spec
 if ($LASTEXITCODE -ne 0) {
     throw "Windows packaging failed with exit code $LASTEXITCODE"
 }

@@ -4,6 +4,42 @@
 
 The quality script runs Ruff, strict mypy on `src/rabu` and pytest. GitHub CodeQL runs separately from Windows checks. Dependabot version updates do not enable repository security alerts by themselves.
 
+### Windows installer
+
+From the repo root, build the verified ZIP first, then run the MSI builder.
+Use a fresh output folder. The installer script verifies the pinned WiX
+archive and ZIP, then packages an isolated extraction.
+
+```powershell
+.\scripts\build_windows.ps1 -Verify -OutputRoot dist\test-msi
+Invoke-WebRequest https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314-binaries.zip -OutFile dist\test-msi\wix.zip
+.\scripts\build_installer.ps1 -OutputRoot dist\test-msi -WixArchive dist\test-msi\wix.zip
+```
+
+The local test build is unsigned. For signed MSI builds, make Windows SDK
+SignTool available, then pass `-SigningThumbprint` for a trusted personal
+code-signing certificate and `-TimestampUrl` for its HTTPS timestamp service.
+The script checks the staged EXE and final MSI signatures. The portable ZIP
+is a separate unsigned artifact. Do not commit certificates, keys or tokens.
+
+The installed-demo CI job uses a second hosted Windows runner without repo
+checkout or dependency installation. It checks the MSI digest, installs,
+exercises both packaged scenarios and uninstalls. It cannot establish
+physical laptop or interactive multi-monitor behavior.
+
+`scripts/update_windows.ps1` checks a signed per-user installation against
+the public release. An operator can schedule the script with `-Apply` to
+update while Rabu is closed. It requires a newer stable version, a matching
+digest, a trusted timestamp and the same signing certificate. Rotate that
+certificate with a separately reviewed manual upgrade. No update checks run
+inside offline demo mode. Test certificate rotation and the signed update
+path separately before enabling unattended use.
+
+Run `scripts/soak_windows.ps1 -Exe dist\test-msi\Rabu\Rabu.exe` to sample
+an isolated offscreen process for eight hours. Check elapsed time between
+rows and repeat after any long gap. Do not treat a suspended laptop as
+continuous execution.
+
 From the repository root with the project environment activated, run the following in PowerShell.
 
 ```powershell
