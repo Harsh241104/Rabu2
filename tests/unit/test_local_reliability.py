@@ -79,7 +79,16 @@ def test_region_submission_omits_all_desktop_metadata(qtbot, monkeypatch, tmp_pa
     # Keep a stable primary display while the queued submit waits for the compositor.
     # A second case removes it between approval and submit. The real picker and
     # device-pixel conversion are exercised separately above.
-    display = QApplication.primaryScreen()
+    # Qt can destroy its offscreen QScreen between events even when Python
+    # retains a wrapper. Use a synthetic display for the full approval window.
+    display = SimpleNamespace(
+        availableGeometry=lambda: QRect(0, 0, 1280, 900),
+        geometry=lambda: QRect(0, 0, 1280, 900),
+        devicePixelRatio=lambda: 1,
+    )
+    bound = []
+    if w._overlay is not None:
+        monkeypatch.setattr(w._overlay, "bind_display", bound.append)
     screens = [display]
     monkeypatch.setattr(w, "screen", lambda: display)
     monkeypatch.setattr(QApplication, "screens", staticmethod(lambda: screens.copy()))
@@ -106,9 +115,12 @@ def test_region_submission_omits_all_desktop_metadata(qtbot, monkeypatch, tmp_pa
         screens.clear()
     qtbot.waitUntil(lambda: w.isEnabled() and w._thread is None)
     if disconnect:
-        assert not calls and w._run is None and w.windowOpacity() == 1
+        assert not calls and not bound and w._run is None and w.windowOpacity() == 1
         return
     assert w._run is not None, w._status.text()
+    assert adapter.screen is display
+    if w._overlay is not None:
+        assert bound == [display]
     assert calls == [(20, 20, 100, 150)] and service.uia_snapshot is None
     assert w.windowOpacity() == 1
 
