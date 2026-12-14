@@ -32,6 +32,8 @@ The project will be built vertically: each milestone must produce a working, dem
 
 ## Remaining work in recommended order
 
+Defer real-world verification to the [final release checklist](#final-release-checklist) when development is complete.
+
 1. **Provider reliability (M5).** Recheck the reported workflow with fresh approval. Observe fallback during a genuine primary provider outage when available.
 2. **Desktop usability (M7.1).** Check approved capture and highlighting on physical mixed-scale monitors. Confirm that clicking the Windows tray icon restores the pet.
 3. **Release acceptance (M7).** Complete both demos on a clean Windows machine and record results in [release evidence](docs/RELEASE_EVIDENCE.md).
@@ -190,6 +192,19 @@ If time is limited, preserve this order:
 9. Session summary.
 10. Co-Pilot Mode.
 11. Official documentation and tutorial research.
+
+## Final release checklist
+
+Run these checks when finishing the project, before public release. Keep development tests local and simulated. Obtain separate approval for live provider calls and real screen captures. Record the build, environment, results and outstanding issues in [release evidence](docs/RELEASE_EVIDENCE.md) before checking off each item.
+
+- [ ] **AI response speed and accuracy (unverified).** Time the first useful hint or step and the complete response for representative bug and workflow tasks. Compare guidance with known correct outcomes.
+- [ ] **Provider fallback (unverified).** During a genuine primary provider outage, verify automatic recovery through the configured fallback and confirm that the UI identifies the active provider.
+- [ ] **Windows OCR and masking (unverified).** Use synthetic secrets with real Windows OCR. Inspect the masked payload locally and verify that OCR failure blocks remote submission.
+- [ ] **Physical multi-monitor capture and highlighting (unverified).** Move the tutor between monitors with different scaling. Check approved full-display and region captures and verify highlight alignment near screen edges.
+- [ ] **System tray restoration (unverified).** Hide Fird to the Windows tray, restore it from the tray icon and confirm that the active session retains its progress.
+- [ ] **Keyboard-only navigation (partially verified).** Complete both packaged demos from launch to summary without a mouse. Confirm that level 4 requires explicit Reveal and Esc preserves progress.
+- [ ] **Clean Windows PC (pending).** Set up the distributed package on a clean machine without development tools or API keys. Launch Rabu and complete both offline demos.
+- [ ] **Memory and CPU during AI analysis (pending).** Record idle, active and peak working set and CPU usage during repeated live analyses. Check whether resource use settles after each session and report local model usage separately.
 
 ## Definition of done
 

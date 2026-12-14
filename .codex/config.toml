@@ -1,0 +1,5 @@
+[mcp_servers.rabu_fird]
+command = 'E:\Rabu2\.venv\Scripts\python.exe'
+args = ['-I', '-B', 'E:\Rabu2\.codex\fird\studio.py']
+enabled_tools = ['fird_blockout']
+tool_timeout_sec = 120

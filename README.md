@@ -5,6 +5,19 @@ It analyzes a screenshot only after the user clicks **Analyze**, then provides
 Socratic hints or a one-step-at-a-time workflow roadmap through a lightweight
 desk pet.
 
+## Build with Codex
+
+Start with the [Codex Evidence Pack](docs/RELEASE_EVIDENCE.md#codex-evidence-pack)
+for the lifecycle map, model records, verification results and open submission gaps.
+The reviewed source is [feature commit b95a8f4](https://github.com/Harsh241104/Rabu2/tree/b95a8f4c7264dd64dad93b04cb8c1956901e56a1).
+The default branch differs from this snapshot.
+
+For a Windows walkthrough, follow [Quick start](#quick-start), then run
+`python -m rabu.desktop_entry --demo-mode`. Open Fird, choose **Analyze**,
+select a bundled scenario and run it. Try advancing a workflow step or
+requesting a hint before revealing the solution. The [demo script](docs/DEMO_SCRIPT.md)
+describes the walkthrough. No public installer or hosted demo was verified.
+
 [Quick start](#quick-start) · [Modes](#choose-a-mode) · [Shortcuts](#keyboard-shortcuts) · [Provider setup](#online-provider-setup) · [Privacy](#privacy-and-scope)
 
 | Offline tutor | Review planner |

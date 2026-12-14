@@ -1,6 +1,86 @@
 # Windows release evidence
 
-Updated 2026-12-13
+Updated 2026-12-14
+
+## Codex Evidence Pack
+
+**Submission status — partial.** The [public repository](https://github.com/Harsh241104/Rabu2)
+includes [agent instructions](../AGENTS.md) and [commit history](https://github.com/Harsh241104/Rabu2/commits/feature/rabu2-3d-model/).
+This review covers [b95a8f4](https://github.com/Harsh241104/Rabu2/commit/b95a8f4c7264dd64dad93b04cb8c1956901e56a1).
+The [comparison with master](https://github.com/Harsh241104/Rabu2/compare/ccae5fd59df5cf5077fb957302115da14114b98c...b95a8f4c7264dd64dad93b04cb8c1956901e56a1)
+spans 34 changed files. Local plan and instruction edits and untracked Fird studies
+are excluded from claims about published work.
+
+### Lifecycle evidence index
+
+The [challenge brief](https://www.geeksforgeeks.org/build-with-codex-access-code)
+and its [official submission form](https://docs.google.com/forms/d/e/1FAIpQLScmhNGybHj5MBDIqfYy_u_bZWBR7xec9_VbiInaSVbRYESVjg/viewform)
+define the submission requirements. The stage names and order below follow the form.
+Repository artifacts demonstrate work products. Attribution to a particular Codex session
+requires the session record described below.
+
+| Challenge stage | Work to inspect | Evidence and limit |
+| --- | --- | --- |
+| 1 · Understand | Define the learner's problem and acceptance criteria | [Idea](IDEA.md), [user stories](USER_STORIES.md), [PRD](PRD.md). User interviews remain unverified. |
+| 2 · Plan | Prioritize consent and offline demos | [Plan](../PLANS.md), [agent rules](../AGENTS.md), [workflow](WORKFLOW.md) |
+| 3 · Build | Encode approved captures in memory and recover reminders | `35814fb` and `0026559`, [capture](../src/rabu/desktop/capture.py), [reminders](../src/rabu/reminders.py) |
+| 4 · Test | Exercise hints, recovery and offline scenarios | [Bug ladder](../tests/unit/test_bug_guidance.py), [recovery](../tests/unit/test_guidance_recovery.py), [demo tests](../tests/unit/test_demo_application.py), [rerun](#independent-local-checks) |
+| 5 · Review | Check cancellation, consent boundaries and confirmed edits | `e72802c` and `5c82f52`, [security rules](SECURITY.md), [patch tests](../tests/unit/test_patch_engine.py). No independent reviewer is claimed. |
+| 6 · Document | Explain capture boundaries and record design choices in `719b81b` and `14e802d` | [Architecture](ARCHITECTURE.md), [decisions](DECISIONS.md), [tutor screenshot](screenshots/tutor.png). The image shows layout only. |
+| 7 · Ship | Package and replay both Windows demos | [Build script](../scripts/build_windows.ps1), [demo script](DEMO_SCRIPT.md), [archive check](#independent-local-checks). Local candidate only. |
+| 8 · Automate | Repeat quality checks and measure resource use | [Quality script](../scripts/check_quality.ps1), [resource script](../scripts/measure_resources.ps1), [test commands](TESTING.md). No hosted CI run verified. |
+
+### Codex use and model records
+
+The [role definitions](WORKFLOW.md#codex-agent-roles) and [release QA skill](../.agents/skills/rabu-release-qa/SKILL.md)
+describe available capabilities. During this review Codex compared branch tips,
+inspected evidence, diagnosed a Windows temporary-directory access failure,
+reran tests, checked packaged demos and edited this index and the README.
+These activities establish the scope of this review only.
+
+Local Codex session metadata in the December 12–13, 2026 folders was filtered
+by the Rabu2 working directory. Recorded `turn_context` model and effort pairs
+were `gpt-6.3-astra` / `low` and `gpt-5.6-luna` / `medium`.
+Automatic approval review records were excluded. These are local configuration
+observations. The repository alone cannot verify which model produced a commit
+or why an effort level was selected.
+
+### Independent local checks
+
+On 2026-12-14 the following checks ran on Windows against the feature workspace.
+
+- Ruff lint and format checks on `src tests` passed, with 83 files already formatted.
+- Pytest initially hit Windows error 5 in its temporary directory. An offscreen
+  rerun with a fresh temporary directory outside the sandbox passed 207 tests
+  in 25.81 seconds. See [reproduction commands](TESTING.md).
+- The existing December 13 ZIP below matched its recorded SHA-256. All 180
+  archive entries passed CRC checks. After fresh extraction, packaged
+  `--verify-demo --scenario bug` and `--verify-demo --scenario workflow` each
+  exited 0 in separate working folders with Qt offscreen. This checks the
+  existing artifact. Its exact source revision and clean-PC behavior remain unverified.
+- Public GitHub API checks returned zero [releases](https://github.com/Harsh241104/Rabu2/releases),
+  zero workflows and zero [Actions runs](https://github.com/Harsh241104/Rabu2/actions).
+  No live app URL was identified in the reviewed documentation.
+
+### Owner evidence still needed
+
+Each item below is **Not recorded / needs owner evidence**.
+
+- **Eligibility.** The earliest commit on this branch is `f5dd49e` (2026-11-30). Provide the workshop date, proof the project began within the challenge window,
+  submission deadline and solo-work confirmation.
+- **Stage attribution.** For each stage supply a dated, redacted Codex task excerpt,
+  the displayed model and effort, a brief reason for that choice, the resulting
+  commit or artifact and the check used to accept or revise it. Omit credentials,
+  private screenshots and raw session logs.
+- **Delivery.** Supply a public runnable release URL or live demo URL. For a
+  Windows ZIP include the source commit, checksum and clean-machine result.
+- **Automation.** Supply the workflow path and a successful run permalink tied
+  to the submission revision if claiming hosted CI.
+- **User validation.** If claiming user outcomes, supply consented, anonymized
+  observations, the scenario tested and any resulting change.
+
+The dated sections below preserve earlier reports. Only the checks explicitly
+listed above were independently repeated in this review.
 
 ## Local simulation and release candidate, 2026-12-13
 
