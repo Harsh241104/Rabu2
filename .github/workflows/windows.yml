@@ -24,8 +24,8 @@ jobs:
           python-version: "3.13"
       - name: Install desktop and verification tools
         run: |
-          python -m venv .venv
-          .\.venv\Scripts\python.exe -m pip install -e ".[desktop,dev,package]"
+          python -m pip install uv==0.13.15
+          uv sync --locked --extra desktop --extra dev --extra package --python 3.13
       - name: Check source and run offline tests
         run: ./scripts/check_quality.ps1 -Python .\.venv\Scripts\python.exe
       - name: Build and verify Windows ZIP

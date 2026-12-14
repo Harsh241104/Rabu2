@@ -10,6 +10,11 @@ From the repo root, build the verified ZIP first, then run the MSI builder.
 Use a fresh output folder. The installer script verifies the pinned WiX
 archive and ZIP, then packages an isolated extraction.
 
+To reproduce the CI environment in a fresh checkout, use uv 0.13.15 and
+`uv sync --locked --extra desktop --extra dev --extra package --python 3.13`.
+The lock includes hashes of the public distribution files. Check intentional
+dependency upgrades with `uv lock --check` and the full quality script.
+
 ```powershell
 .\scripts\build_windows.ps1 -Verify -OutputRoot dist\test-msi
 Invoke-WebRequest https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314-binaries.zip -OutFile dist\test-msi\wix.zip

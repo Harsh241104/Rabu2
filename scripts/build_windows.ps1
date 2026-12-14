@@ -33,8 +33,9 @@ if ($Verify) {
     $zip = Join-Path $output "Rabu-Windows.zip"
     & $python -m zipfile -c $zip (Join-Path $output "Rabu")
     if ($LASTEXITCODE) { throw "ZIP creation failed" }
-    & $python scripts/verify_archive.py $zip
-    if ($LASTEXITCODE) { throw "Archive validation failed" }
+    $digest = & $python scripts/verify_archive.py $zip
+    if ($LASTEXITCODE -or $digest -notmatch '^[a-f0-9]{64}$') { throw "Archive validation failed" }
+    "$digest  Rabu-Windows.zip" | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii
     $clean = Join-Path $work "extracted"
     Expand-Archive -LiteralPath $zip -DestinationPath $clean
     $env:QT_QPA_PLATFORM = "offscreen"

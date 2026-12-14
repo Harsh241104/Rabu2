@@ -15,7 +15,7 @@ def verify(archive: Path, source: Path) -> str:
     if len(sheets) != 17:
         raise ValueError("Incomplete Golden avatar")
     inputs.extend([desktop / "companion.png", desktop / "snore.wav", *sheets])
-    with zipfile.ZipFile(archive) as z:
+    with archive.open("rb") as stream, zipfile.ZipFile(stream) as z:
         seen = set()
         for info in z.infolist():
             name = info.filename.replace(chr(92), "/")
@@ -42,12 +42,9 @@ def verify(archive: Path, source: Path) -> str:
             rel = item.relative_to(source).as_posix().removeprefix("src/")
             if z.read(base + rel) != item.read_bytes():
                 raise ValueError(f"Wrong packaged asset {rel}")
-    with archive.open("rb") as stream:
+        stream.seek(0)
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 if __name__ == "__main__":
-    path = Path(sys.argv[1])
-    digest = verify(path, Path(__file__).resolve().parents[1])
-    path.with_suffix(".zip.sha256").write_text(f"{digest}  {path.name}\n", encoding="ascii")
-    print(digest)
+    print(verify(Path(sys.argv[1]), Path(__file__).resolve().parents[1]))

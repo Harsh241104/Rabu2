@@ -105,7 +105,8 @@ def _safe_detail(detail: str) -> str:
     return redact_text(" ".join(str(detail).split())[:2000])
 
 
-def _record(row: sqlite3.Row) -> SessionRecord:
+def _record(record: sqlite3.Row) -> SessionRecord:
+    row = dict(record)
     return SessionRecord(
         session_id=str(row["session_id"]),
         started_at=str(row["started_at"]),
