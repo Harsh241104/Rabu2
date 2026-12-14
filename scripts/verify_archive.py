@@ -1,7 +1,6 @@
 """Validate the exact Windows package before isolated demo execution."""
 
 import hashlib
-import sys
 import zipfile
 from pathlib import Path
 
@@ -15,7 +14,7 @@ def verify(archive: Path, source: Path) -> str:
     if len(sheets) != 17:
         raise ValueError("Incomplete Golden avatar")
     inputs.extend([desktop / "companion.png", desktop / "snore.wav", *sheets])
-    with zipfile.ZipFile(archive) as z:
+    with archive.open("rb") as stream, zipfile.ZipFile(stream) as z:
         seen = set()
         for info in z.infolist():
             name = info.filename.replace(chr(92), "/")
@@ -42,12 +41,18 @@ def verify(archive: Path, source: Path) -> str:
             rel = item.relative_to(source).as_posix().removeprefix("src/")
             if z.read(base + rel) != item.read_bytes():
                 raise ValueError(f"Wrong packaged asset {rel}")
-    with archive.open("rb") as stream:
+        stream.seek(0)
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def verify_build_output() -> str:
+    """Check the fixed release filename inside the current build directory."""
+    folder = Path.cwd().resolve()
+    archive = folder / "Rabu-Windows.zip"
+    if archive.is_symlink() or archive.resolve().parent != folder:
+        raise ValueError("Release archive must be inside the build directory")
+    return verify(archive, Path(__file__).resolve().parents[1])
+
+
 if __name__ == "__main__":
-    path = Path(sys.argv[1])
-    digest = verify(path, Path(__file__).resolve().parents[1])
-    path.with_suffix(".zip.sha256").write_text(f"{digest}  {path.name}\n", encoding="ascii")
-    print(digest)
+    print(verify_build_output())

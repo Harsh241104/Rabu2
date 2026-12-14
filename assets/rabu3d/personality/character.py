@@ -225,7 +225,7 @@ def sweep_coords(pts, nrefs, hw, ht, nv=6, expo=2.0):
         for j in range(nv):
             a = 2.0 * pi * j / nv
             c, s = cos(a), sin(a)
-            if expo != 2.0:
+            if not math.isclose(expo, 2.0):
                 c = (1 if c >= 0 else -1) * abs(c) ** (2.0 / expo)
                 s = (1 if s >= 0 else -1) * abs(s) ** (2.0 / expo)
             ring.append(p + B * (w * c) + N * (t * s))
@@ -322,7 +322,7 @@ class FirdBuilder:
     ):
         res = bmesh.ops.create_uvsphere(self.bm, u_segments=seg, v_segments=rings, radius=1.0)
         verts = res["verts"]
-        if p != 2.0:
+        if not math.isclose(p, 2.0):
             for v in verts:
                 x, y, z = v.co
                 rh = sqrt(max(1.0 - z * z, 0.0))

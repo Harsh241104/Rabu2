@@ -227,3 +227,16 @@ Ask for four hints on recognized direct debugging requests and reject a
 workflow response before display or caching. Preserve explicit roadmap
 precedence. A valid response shape still requires semantic evaluation.
 Run strict mypy with Ruff and pytest before packaging.
+
+## Decision 036 - Keep installation and personal data separate
+
+The MSI uses a fixed upgrade identity and per-user installation. Both Start
+menu entries start from the user profile folder. No migration or removal of
+portable data is implicit. Build the MSI from the verified ZIP, exclude
+unused PDF and virtual keyboard plug-ins and bundle Python and Qt notices.
+Review the exact distributed libraries, source availability and artwork
+rights before public commercial distribution.
+
+Update checks are opt-in and separate from the companion. Require a trusted
+signature on both installed application and replacement package, and refuse
+a certificate change or downgrade. Test builds never install remote updates.

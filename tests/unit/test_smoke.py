@@ -1,5 +1,9 @@
+import tomllib
+from pathlib import Path
+
 from rabu import __version__
 
 
 def test_package_has_version() -> None:
-    assert __version__ == "0.1.0"
+    project = Path(__file__).parents[2] / "pyproject.toml"
+    assert __version__ == tomllib.loads(project.read_text(encoding="utf-8"))["project"]["version"]

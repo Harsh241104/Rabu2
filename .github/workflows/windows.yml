@@ -24,17 +24,58 @@ jobs:
           python-version: "3.13"
       - name: Install desktop and verification tools
         run: |
-          python -m venv .venv
-          .\.venv\Scripts\python.exe -m pip install -e ".[desktop,dev,package]"
+          python -m pip install uv==0.13.15
+          uv sync --locked --extra desktop --extra dev --extra package --python 3.13
       - name: Check source and run offline tests
         run: ./scripts/check_quality.ps1 -Python .\.venv\Scripts\python.exe
       - name: Build and verify Windows ZIP
         run: ./scripts/build_windows.ps1 -Verify
+      - name: Build per-user test MSI from the verified ZIP
+        run: |
+          $wix = Join-Path $env:RUNNER_TEMP 'wix314-binaries.zip'
+          Invoke-WebRequest 'https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314-binaries.zip' -OutFile $wix
+          ./scripts/build_installer.ps1 -OutputRoot dist -WixArchive $wix
       - uses: actions/upload-artifact@v7
         with:
           name: Rabu-Windows-${{ github.sha }}
           path: |
             dist/Rabu-Windows.zip
             dist/Rabu-Windows.zip.sha256
+            dist/Rabu-*.msi
+            dist/Rabu-*.msi.sha256
           if-no-files-found: error
           retention-days: 14
+
+  installed-demo:
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: Rabu-Windows-${{ github.sha }}
+      - name: Install, exercise both demos and uninstall on a fresh runner
+        shell: pwsh
+        run: |
+          $msi = @(Get-ChildItem -Filter 'Rabu-*.msi')
+          if ($msi.Count -ne 1) { throw 'Expected one MSI' }
+          $file = $msi[0].FullName
+          if ((Get-FileHash $file).Hash -ne ((Get-Content "$file.sha256") -split ' ')[0]) { throw 'Invalid MSI hash' }
+          $app = Join-Path $env:LOCALAPPDATA 'Programs/Rabu/Rabu.exe'
+          if (Test-Path $app) { throw 'Expected a clean runner' }
+          $install = Start-Process msiexec.exe -ArgumentList "/i `"$file`" /qn /norestart" -PassThru -Wait
+          if ($install.ExitCode) { throw "MSI install failed $($install.ExitCode)" }
+          try {
+            $env:QT_QPA_PLATFORM = 'offscreen'
+            foreach ($case in 'bug','workflow') {
+              $work = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP "rabu-$case")
+              $run = Start-Process $app -ArgumentList "--verify-demo --scenario $case" -WorkingDirectory $work.FullName -PassThru -Wait
+              if ($run.ExitCode) { throw "$case failed" }
+              Write-Host "$case installed demo passed"
+            }
+          } finally {
+            $remove = Start-Process msiexec.exe -ArgumentList "/x `"$file`" /qn /norestart" -PassThru -Wait
+            if ($remove.ExitCode -or (Test-Path $app)) { throw 'MSI removal failed' }
+          }
