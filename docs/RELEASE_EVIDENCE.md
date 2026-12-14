@@ -5,7 +5,7 @@ Updated 2026-12-14
 ## Codex Evidence Pack
 
 **Submission status — partial.** The [public repository](https://github.com/Harsh241104/Rabu2)
-includes [agent instructions](../AGENTS.md) and [commit history](https://github.com/Harsh241104/Rabu2/commits/feature/rabu2-3d-model/).
+includes [agent instructions](../AGENTS.md) and [commit history](https://github.com/Harsh241104/Rabu2/commits/master/).
 The current desktop changes are in [614b83a](https://github.com/Harsh241104/Rabu2/commit/614b83a)
 and the Windows checks in [4640aa6](https://github.com/Harsh241104/Rabu2/commit/4640aa6).
 The earlier [b95a8f4 review](https://github.com/Harsh241104/Rabu2/blob/b408fac/docs/RELEASE_EVIDENCE.md) predates avatar selection.
@@ -26,8 +26,8 @@ requires the session record described below.
 | 4 · Test | Exercise hints, recovery and offline scenarios | [Bug ladder](../tests/unit/test_bug_guidance.py), [recovery](../tests/unit/test_guidance_recovery.py), [demo tests](../tests/unit/test_demo_application.py), [rerun](#independent-local-checks) |
 | 5 · Review | Check cancellation, consent boundaries and confirmed edits | `e72802c` and `5c82f52`, [security rules](SECURITY.md), [patch tests](../tests/unit/test_patch_engine.py). No independent reviewer is claimed. |
 | 6 · Document | Explain capture boundaries and record design choices in `719b81b` and `14e802d` | [Architecture](ARCHITECTURE.md), [decisions](DECISIONS.md), [tutor screenshot](screenshots/tutor.png). The image shows layout only. |
-| 7 · Ship | Package and replay both Windows demos | [Build script](../scripts/build_windows.ps1), [demo script](DEMO_SCRIPT.md), [archive check](#independent-local-checks). Local candidate only. |
-| 8 · Automate | Repeat quality checks and measure resource use | [Quality script](../scripts/check_quality.ps1), [resource script](../scripts/measure_resources.ps1), [test commands](TESTING.md). [Workflow](../.github/workflows/windows.yml) and [run history](https://github.com/Harsh241104/Rabu2/actions/workflows/windows.yml). |
+| 7 · Ship | Package and replay both Windows demos | [Build script](../scripts/build_windows.ps1), [demo script](DEMO_SCRIPT.md), [archive check](#independent-local-checks). [Published ZIP](#windows-release-v010). |
+| 8 · Automate | Repeat quality checks and measure resource use | [Quality script](../scripts/check_quality.ps1), [resource script](../scripts/measure_resources.ps1), [test commands](TESTING.md). [Workflow](../.github/workflows/windows.yml) and [successful master run](https://github.com/Harsh241104/Rabu2/actions/runs/49270545206). |
 
 ### Codex use and model records
 
@@ -44,10 +44,32 @@ Automatic approval review records were excluded. These are local configuration
 observations. The repository alone cannot verify which model produced a commit
 or why an effort level was selected.
 
+On 2026-12-14 the local Rabu session recorded `gpt-6.3-astra` with `low`
+effort for these tool calls. Times are UTC. These records cover specific
+tasks only. The original selection rationale remains unrecorded.
+
+| Stage | Time | Recorded action | Corroboration |
+| --- | --- | --- | --- |
+| Test | 06:53 | Invoke the local quality gate | [Gate](../scripts/check_quality.ps1). The hosted test count below is a separate result. |
+| Automate | 11:04 | Inspect the master workflow and download its artifact | [Run #7](https://github.com/Harsh241104/Rabu2/actions/runs/49270545206) |
+| Ship | 11:06 | Create the tagged Windows release | [Published assets](#windows-release-v010) |
+| Document | 11:06 | Add release links and verification results | [README](../README.md) and this index |
+
+### Windows release v0.1.0
+
+[Release, checksum and synthetic demo tour](https://github.com/Harsh241104/Rabu2/releases/tag/v0.1.0) from
+[merged source b2abe75](https://github.com/Harsh241104/Rabu2/commit/b2abe7557316c63617f0cef6607d0eb216796883).
+[PR #3](https://github.com/Harsh241104/Rabu2/pull/3) passed [Windows checks #6](https://github.com/Harsh241104/Rabu2/actions/runs/49269195056).
+[Master run #7](https://github.com/Harsh241104/Rabu2/actions/runs/49270545206) passed 223 tests and the Windows package verification step.
+
+- Published ZIP size is 53,680,137 bytes.
+- SHA-256 is `16b8c6bab152b2410c4f6a6c6c4aa20e5c6f840e9b312f7182dcb3ecfab4df6e`.
+- The downloaded CI artifact matched the supplied checksum. The archive verifier passed against the tagged assets with Windows CRLF line endings for both JSON fixtures. The extracted bug and workflow self-checks each exited 0 on the development PC. Independent clean-PC testing is pending.
+
 ### Independent local checks
 
 On 2026-12-14 the Windows virtual environment passed Ruff lint and formatting
-and **222 tests** with offscreen Qt. This includes seven archive tests.
+and **223 tests** with offscreen Qt. This includes seven archive tests.
 The [verification script](../scripts/verify_archive.py) checks CRCs, unsafe
 names, duplicates, required runtime components and exact source bytes for both
 demo fixtures, sound, Classic PNG and 17 Golden sheets.
@@ -65,7 +87,7 @@ This hash identifies the local ZIP only. A hosted build may produce different by
 - **High, fixed.** An earlier quality script could return success after failed tests if lint passed. [The gate](../scripts/check_quality.ps1) now stops on each nonzero exit. Packaging checks run before artifact upload.
 - **Medium, fixed.** The Curious head turn distorted the torso. The revised action holds the spine and arms still, leads with gaze and limits head tilt to 3.5 degrees. The 24 frames were rebaked and the avatar tests exercise both sets of controls.
 - **Privacy review.** [AnalysisService](../src/rabu/application/service.py) consumes consent before capture, checks expiry before submission, requires a mask for cloud input and validates provider output. [Boundary tests](../tests/unit/test_architecture.py) use synthetic data. Avatar changes read local frames and retain only the selected avatar key in normal mode. No live OCR, personal screenshots or provider credentials were used in this review.
-- **Open.** The [first Windows run](https://github.com/Harsh241104/Rabu2/actions/runs/49230841421) stopped after 221 passes and one intermittent region submission failure. A controlled display list now exercises both connected and removed-after-approval cases without touching production consent logic. Physical mixed-DPI displays, real OCR, independent users and clean-machine execution still need verification.
+- **CI failure resolved.** The [first Windows run](https://github.com/Harsh241104/Rabu2/actions/runs/49230841421) stopped after 221 passes and one intermittent region submission failure. A controlled display list now exercises both connected and removed-after-approval cases without touching production consent logic. Physical mixed-DPI displays, real OCR, independent users and clean-machine execution still need verification.
 
 ### Workshop window
 
@@ -84,10 +106,7 @@ Each item below is **Not recorded / needs owner evidence**.
   the displayed model and effort, a brief reason for that choice, the resulting
   commit or artifact and the check used to accept or revise it. Omit credentials,
   private screenshots and raw session logs.
-- **Delivery.** Supply a public runnable release URL or live demo URL. For a
-  Windows ZIP include the source commit, checksum and clean-machine result.
-- **Automation.** Supply the workflow path and a successful run permalink tied
-  to the submission revision if claiming hosted CI.
+- **Independent testing.** Record Windows version, display scaling and both demo results on a clean PC.
 - **User validation.** If claiming user outcomes, supply consented, anonymized
   observations, the scenario tested and any resulting change.
 

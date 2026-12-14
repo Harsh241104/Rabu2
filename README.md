@@ -5,6 +5,11 @@ It analyzes a screenshot only after the user clicks **Analyze**, then provides
 Socratic hints or a one-step-at-a-time workflow roadmap through a lightweight
 desk pet.
 
+[Download Windows ZIP](https://github.com/Harsh241104/Rabu2/releases/download/v0.1.0/Rabu-Windows.zip) | [28-second tour](https://github.com/Harsh241104/Rabu2/releases/download/v0.1.0/Rabu-tour.mp4) | [Release and checksum](https://github.com/Harsh241104/Rabu2/releases/tag/v0.1.0)
+
+Extract the entire ZIP. From the folder containing `Rabu`, run
+`.\Rabu\Rabu.exe --demo-mode` in PowerShell. No Python or API key is required.
+
 ## Build with Codex
 
 Start with the [Codex Evidence Pack](docs/RELEASE_EVIDENCE.md#codex-evidence-pack)
