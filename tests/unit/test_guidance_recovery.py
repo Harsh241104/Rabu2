@@ -371,3 +371,21 @@ def test_correction_budget_and_primary_failure_do_not_leak_data(monkeypatch):
     response = provider.analyze(AnalysisRequest(IMAGE, goal="private goal", roadmap=True))
     assert provider.used_fallback and len(response.steps) == 10
     assert calls == [(primary, 30), (primary, 1), (fallback, 120)]
+
+
+def test_explicit_hints_require_four_and_reject_workflow():
+    def transport(req, timeout):
+        schema = json.loads(req.data)["format"]["properties"]
+        assert schema["mode"]["enum"] == ["bug"]
+        assert schema["hints"]["minItems"] == schema["hints"]["maxItems"] == 4
+        assert schema["steps"]["maxItems"] == 0
+        return json.dumps({"message": {"content": json.dumps(workflow())}}).encode()
+
+    adapter = OnlineProvider(
+        ProviderConfig("http://localhost:11434/api/chat", model="test"), transport
+    )
+    with pytest.raises(ProviderError, match="Requested hints"):
+        adapter.analyze(
+            AnalysisRequest(IMAGE, goal="Help me debug Python division by zero with hints.")
+        )
+    assert RESPONSE_SCHEMA["properties"]["mode"]["enum"] == ["bug", "workflow"]

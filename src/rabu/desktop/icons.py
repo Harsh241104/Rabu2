@@ -20,9 +20,9 @@ def extensions_icon(frame: QPixmap) -> HighlightTarget | None:
     if width < 100 or height < 100:
         return None
     strip = frame.copy(0, 0, round(48 * scale), frame.height()).toImage()
-    gray = strip.scaled(48, height, Qt.IgnoreAspectRatio, Qt.SmoothTransformation).convertToFormat(
-        QImage.Format_Grayscale8
-    )
+    gray = strip.scaled(
+        48, height, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation
+    ).convertToFormat(QImage.Format.Format_Grayscale8)
     pixels = gray.constBits()
     stride = gray.bytesPerLine()
 

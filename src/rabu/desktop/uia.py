@@ -36,7 +36,7 @@ def snapshot_interactive_controls() -> tuple[dict[str, Any], ...]:
         pending = list(auto.GetRootControl().GetChildren()[:30])
     except Exception:  # noqa: BLE001
         return ()
-    result = []
+    result: list[dict[str, Any]] = []
     for control in pending:
         if monotonic() > deadline or len(result) >= 80:
             break
@@ -102,12 +102,11 @@ def _buttons(bounds: tuple[int, int]) -> tuple[dict[str, Any], ...]:
     from ctypes import wintypes as w
 
     user = c.WinDLL("user32", use_last_error=True)
-    result = []
+    result: list[dict[str, Any]] = []
     deadline = monotonic() + 0.15
     callback = c.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
 
-    @callback
-    def visit(handle, unused):
+    def visit(handle: int, unused: int) -> bool:
         if monotonic() > deadline or len(result) >= 80:
             return False
         hwnd = w.HWND(handle)
@@ -133,16 +132,17 @@ def _buttons(bounds: tuple[int, int]) -> tuple[dict[str, Any], ...]:
                 result.append(item)
         return True
 
-    @callback
-    def visit_window(handle, unused):
+    child_callback = callback(visit)
+
+    def visit_window(handle: int, unused: int) -> bool:
         if monotonic() > deadline or len(result) >= 80:
             return False
         hwnd = w.HWND(handle)
         if user.IsWindowVisible(hwnd) and not user.IsIconic(hwnd):
-            user.EnumChildWindows(hwnd, visit, 0)
+            user.EnumChildWindows(hwnd, child_callback, 0)
         return True
 
-    user.EnumWindows(visit_window, 0)
+    user.EnumWindows(callback(visit_window), 0)
     return tuple(result)
 
 
@@ -179,4 +179,4 @@ def inspect_label(label: str) -> bool:
     expected = label.strip().casefold()
     if not expected or len(expected) > 72 or redact_text(expected) != expected:
         return False
-    return sum(c["name"].casefold() == expected for c in snapshot_interactive_controls()) == 1
+    return sum(1 for c in snapshot_interactive_controls() if c["name"].casefold() == expected) == 1

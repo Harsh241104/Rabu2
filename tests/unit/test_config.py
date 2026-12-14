@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import sys
+
+import pytest
+
 from rabu.config import ProviderConfig, load_environment
 
 
@@ -89,3 +93,43 @@ def test_local_primary_timeout_and_explicit_override(monkeypatch):
     assert config.fallback_timeout_seconds == 30
     monkeypatch.setenv("RABU_PROVIDER_TIMEOUT", "42")
     assert ProviderConfig.from_environment().timeout_seconds == 42
+
+
+@pytest.mark.parametrize("field", ["RABU_PROVIDER_ENDPOINT", "RABU_PROVIDER_FALLBACK_ENDPOINT"])
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://cloud.test/api/chat",
+        "https://user@cloud.test/api/chat",
+        "https://cloud.test:99999",
+        "https://cloud.test/api?x=y",
+    ],
+)
+def test_reject_invalid_destinations(monkeypatch, field, url):
+    monkeypatch.setenv("RABU_PROVIDER_ENDPOINT", "http://localhost:11434/api/chat")
+    monkeypatch.setenv(field, url)
+    with pytest.raises(ValueError):
+        ProviderConfig.from_environment()
+
+
+def test_frozen_config_is_independent_of_launch_folder(tmp_path, monkeypatch):
+    launch = tmp_path / "launch"
+    launch.mkdir()
+    monkeypatch.chdir(launch)
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(tmp_path / "Rabu.exe"))
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    monkeypatch.delenv("RABU_PROVIDER_ENDPOINT", raising=False)
+    (launch / ".env").write_text("RABU_PROVIDER_ENDPOINT=https://unrelated.test")
+    (tmp_path / ".env").write_text("RABU_PROVIDER_ENDPOINT=https://portable.test")
+    load_environment()
+    import os
+
+    assert os.environ["RABU_PROVIDER_ENDPOINT"] == "https://portable.test"
+    monkeypatch.delenv("RABU_PROVIDER_ENDPOINT")
+    (tmp_path / "Rabu").mkdir()
+    (tmp_path / "Rabu" / ".env").write_text(
+        "RABU_PROVIDER_ENDPOINT=https://profile.test", encoding="utf-8-sig"
+    )
+    load_environment()
+    assert os.environ["RABU_PROVIDER_ENDPOINT"] == "https://profile.test"

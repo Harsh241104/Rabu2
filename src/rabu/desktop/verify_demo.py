@@ -66,7 +66,7 @@ def verify_demo(mode: GuidanceMode) -> int:
     verify = ToolsDialog(window, window._factory, "Verify Python")
     verify.editor.setPlainText("if True")
     verify.check_code()
-    if "Line 1" not in verify.result.text():
+    if "Line 1" not in verify.result_label.text():
         return 12
     window.close()
     return 0

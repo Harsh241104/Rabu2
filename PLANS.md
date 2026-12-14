@@ -206,6 +206,34 @@ Run these checks when finishing the project, before public release. Keep develop
 - [ ] **Clean Windows PC (pending).** Set up the distributed package on a clean machine without development tools or API keys. Launch Rabu and complete both offline demos.
 - [ ] **Memory and CPU during AI analysis (pending).** Record idle, active and peak working set and CPU usage during repeated live analyses. Check whether resource use settles after each session and report local model usage separately.
 
+## Future plan for the desktop companion startup
+
+Start with students and beginner developers on Windows. Test whether Fird
+helps them return to unfinished work and learn something on their next visit.
+These are proposed milestones beyond the MVP. Estimates are provisional.
+
+| Phase | Scope | Initial estimate |
+| --- | --- | --- |
+| 1. Personality | Share natural gaze, idle, sleep, drag reactions and transitions across avatars. Offer quiet and reduced-motion controls. | 2 weeks |
+| 2. First use | Guide avatar choice and a first offline lesson. Unify chat, today's tasks, learning, history and settings. Check keyboard access, themes and display scaling. | 2–3 weeks |
+| 3. Conversation and memory | Support Hindi, English and Hinglish. Let users opt into local memory for goals, preferences and learning progress, then inspect, edit or erase it. | 3–4 weeks |
+| 4. Daily use | Offer to resume yesterday's task, schedule revision and suggest practice or breaks. Use explicit app events and local timers. Respect quiet mode and keep screen capture behind Analyze. | 2 weeks |
+| 5. Windows distribution | Sign the installer, verify updates, protect credentials, test migrations and crash recovery, and offer optional startup. Run the clean-PC checks above. | 2–3 weeks |
+| 6. Private beta | Invite 10–20 users. Observe first lesson completion, next-day returns and week-one reuse with consent. Ask what helped, what interrupted them and why they stopped. | 3–4 weeks |
+| 7. Launch | Prepare the website, support channel, privacy policy, terms and licence audit. Measure provider costs and willingness to pay before offering subscriptions. | 2–3 weeks |
+
+### Beta decisions
+
+- Benchmark proposed targets on named hardware. Aim for idle CPU below 1%,
+  idle RAM below 150 MB, startup under 3 seconds, installer below 100 MB
+  and zero offline network requests. Record local model use separately.
+- Keep feedback and diagnostics opt-in. Exclude screenshots, credentials
+  and conversation content. Prioritize repeat use over adding features.
+- Test a free local tier with user-provided keys. Treat ₹199 and ₹499 per
+  month as pricing hypotheses for managed AI with usage limits.
+- Revisit accessories, PDF learning, notes, weekly reports, VS Code integration
+  and optional account sync after beta feedback establishes demand.
+
 ## Definition of done
 
 The MVP is complete when both demo scenarios run from launch to summary, screenshots require explicit approval, Tutor Mode cannot edit project files, and an evaluator can run the packaged demo without API keys.

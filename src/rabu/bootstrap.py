@@ -12,14 +12,14 @@ from functools import cached_property
 from uuid import uuid4
 
 from rabu.application.service import AnalysisRun, RabuApplication
-from rabu.config import ProviderConfig, is_local_endpoint, load_environment
+from rabu.config import ProviderConfig, is_local_endpoint, load_environment, validate_endpoint
 from rabu.desktop.capture import ApprovedFileCapture, DemoCapture, FullScreenCapture
 from rabu.desktop.uia import snapshot_interactive_controls
 from rabu.domain.enums import GuidanceMode
 from rabu.domain.sessions import SessionRecord
 from rabu.guidance.engine import GuidanceEngine
 from rabu.plans.cache import DesktopPlanCache, PlanCache
-from rabu.plans.gate import Notebook
+from rabu.plans.gate import Card, Notebook
 from rabu.plans.study import CHAPTERS, fetch_chapter
 from rabu.privacy.windows_ocr import mask_cloud_image
 from rabu.providers.demo import DemoProvider
@@ -28,6 +28,8 @@ from rabu.providers.online import OnlineProvider, ProviderError
 from rabu.storage.repository import SessionRepository
 from rabu.summary.renderer import render_summary
 from rabu.verification.python_checks import verify_python_source
+
+__all__ = ["ApplicationFactory", "Card", "FullScreenCapture", "replay"]
 
 
 def replay(plan_id: str) -> AnalysisRun:
@@ -65,24 +67,8 @@ class ApplicationFactory:
             raise ValueError("Provider settings are unavailable in demo mode.")
         endpoint = endpoint.strip()
         model = model.strip()
-        try:
-            parsed = urlparse(endpoint)
-            valid = bool(parsed.hostname) and parsed.port != 0
-        except ValueError:
-            valid = False
-        if (
-            not valid
-            or parsed.username is not None
-            or parsed.query
-            or parsed.fragment
-            or any(c.isspace() for c in endpoint)
-            or "\\" in endpoint
-            or not endpoint.isascii()
-        ):
-            raise ValueError("Enter a complete URL without credentials, query or fragment.")
+        parsed = validate_endpoint(endpoint)
         local = is_local_endpoint(endpoint)
-        if parsed.scheme != "https" and not (local and parsed.scheme == "http"):
-            raise ValueError("Remote providers require HTTPS.")
         if not local and not key.strip():
             raise ValueError("Enter a key for this cloud provider.")
         path = parsed.path.lower().rstrip("/")

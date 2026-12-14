@@ -12,6 +12,8 @@ from uuid import uuid4
 from rabu.domain.models import PatchPreview
 from rabu.verification.python_checks import verify_python_source
 
+__all__ = ["PatchEngine", "PatchPreview"]
+
 _LIMIT = 256 * 1024
 _HUNK = re.compile(r"@@ -(\d{1,6})(?:,(\d{1,6}))? \+(\d{1,6})(?:,(\d{1,6}))? @@(?: .*)?")
 

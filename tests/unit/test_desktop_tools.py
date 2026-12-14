@@ -47,7 +47,8 @@ def test_settings_route_status_and_keys(configured, qtbot):
     assert window._factory._config().fallback_endpoint is None
 
 
-def test_file_goal_mask_and_fallback_status(configured, monkeypatch, qtbot):
+@pytest.mark.parametrize("allow", [True, False])
+def test_file_goal_mask_and_fallback_status(configured, monkeypatch, qtbot, allow):
     window = configured
     source = Path("fixture.png")
     source.write_bytes(b"synthetic")
@@ -68,11 +69,23 @@ def test_file_goal_mask_and_fallback_status(configured, monkeypatch, qtbot):
     monkeypatch.setattr(bootstrap, "OnlineProvider", Adapter)
     monkeypatch.setattr(bootstrap.OllamaRuntime, "ensure", lambda *_: None)
     monkeypatch.setattr(bootstrap, "mask_cloud_image", lambda _: b"masked")
+    reviewed = []
+
+    def review(parent, data, destination):
+        reviewed.append((data, destination))
+        return allow
+
+    monkeypatch.setattr("rabu.desktop.selection.review_upload", review)
     window._analyze.click()
     window._goal.setText("Fix this loop, password=hidden-value")
     assert not captured
     window._start_analysis(source)
     qtbot.waitUntil(lambda: window._thread is None)
+    assert reviewed == [(b"masked", window._factory.destination())]
+    if not allow:
+        assert not captured
+        assert not Path(".data/plans/latest.json").exists()
+        return
     assert captured[0].screenshot == b"masked"
     assert "Fix this loop" in captured[0].goal
     assert "hidden-value" not in captured[0].goal
@@ -122,10 +135,10 @@ def test_syntax_check_does_not_execute(configured, qtbot):
     qtbot.addWidget(panel)
     panel.editor.setPlainText("if True")
     panel.check_code()
-    assert "Line 1" in panel.result.text()
+    assert "Line 1" in panel.result_label.text()
     panel.editor.setPlainText("raise RuntimeError('never execute')")
     panel.check_code()
-    assert "valid" in panel.result.text()
+    assert "valid" in panel.result_label.text()
 
 
 def test_demo_tools_and_empty_library(qtbot, tmp_path, monkeypatch):
@@ -177,3 +190,41 @@ def test_local_runtime_is_deferred_until_local_target(configured, monkeypatch):
     assert calls == []
     prepare("http://localhost:11434/api/chat")
     assert calls == ["http://localhost:11434/api/chat"]
+
+
+def test_local_preset_without_credentials(configured, qtbot, monkeypatch):
+    monkeypatch.delenv("RABU_PROVIDER_ENDPOINT")
+    dialog = ToolsDialog(configured, configured._factory, "Settings")
+    qtbot.addWidget(dialog)
+    assert dialog.routes.currentData() == "ollama"
+    dialog.apply_route()
+    config = configured._factory._config()
+    assert config.endpoint == "http://127.0.0.1:11434/api/chat"
+    assert not config.api_key and not config.fallback_endpoint
+
+
+@pytest.mark.parametrize("accept", [False, True])
+def test_mask_review_defaults_to_cancel(configured, accept):
+    from PySide6.QtCore import QBuffer, QIODevice, QTimer
+    from PySide6.QtGui import QImage
+    from PySide6.QtWidgets import QApplication, QPushButton
+
+    from rabu.desktop.selection import review_upload
+
+    image = QImage(100, 80, QImage.Format.Format_RGB32)
+    image.fill(0xFF000000)
+    stream = QBuffer()
+    stream.open(QIODevice.OpenModeFlag.WriteOnly)
+    assert image.save(stream, "PNG")
+
+    def respond():
+        modal = QApplication.activeModalWidget()
+        buttons = modal.findChildren(QPushButton)
+        assert [b.text() for b in buttons if b.isDefault()] == ["Cancel"]
+        next(
+            b for b in buttons if b.text() == ("Send reviewed image" if accept else "Cancel")
+        ).click()
+
+    QTimer.singleShot(50, respond)
+    assert review_upload(configured, bytes(stream.data()), "Cloud / example.test") is accept
+    assert not review_upload(configured, b"broken", "Cloud / example.test")

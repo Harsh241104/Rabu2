@@ -26,12 +26,12 @@ $stream.Seek(0)
 $decoder = Wait-RabuOperation ([Windows.Graphics.Imaging.BitmapDecoder,Windows.Graphics.Imaging,ContentType=WindowsRuntime]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
 $bitmap = Wait-RabuOperation ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap,Windows.Graphics.Imaging,ContentType=WindowsRuntime])
 $result = Wait-RabuOperation ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult,Windows.Foundation,ContentType=WindowsRuntime])
-if (!$result) { throw 'OCR failed' }
+if (!$result -or [string]::IsNullOrWhiteSpace($result.Text)) { throw 'OCR found no readable text' }
 $bands = @()
 foreach ($line in $result.Lines) {
     $compact = $line.Text -replace '\s',''
     if ($compact -match 'privatekey') { throw 'Private key material' }
-    if ($compact -match 'student[-_]?id[:=]|candidate[-_]?id[:=]|registration[-_]?(id|number)[:=]|password|passwd|pwd[:=]|apikey|api[-_]key|token|secret|bearer|authorization|connectionstring|sk[-_]|gh[pousr]_|github_pat_|xox[baprs]-|AIza|AKIA|://[^/]+:[^/]+@') {
+    if ($compact -match '(?:student|candidate)[-_]?[i1l]d|registration[-_]?([i1l]d|number)|password|passwd|pwd[:=]|apikey|api[-_]key|token|secret|bearer|authorization|connectionstring|sk[-_]|gh[pousr]_|github_pat_|xox[baprs]-|AIza|AKIA|://[^/]+:[^/]+@') {
         foreach ($word in $line.Words) {
             $box = $word.BoundingRect
             $bands += ,@([int]$box.Y, [int]$box.Height)
@@ -45,7 +45,7 @@ ConvertTo-Json -InputObject $bands -Compress
 def mask_cloud_image(data: bytes) -> bytes:
     """Re-encode pixels without metadata and obscure full rows containing likely secrets."""
     from PySide6.QtCore import QBuffer, QIODevice
-    from PySide6.QtGui import QColor, QImage, QPainter
+    from PySide6.QtGui import QColor, QImage, QImageWriter, QPainter
 
     image = QImage.fromData(data)
     if image.isNull():
@@ -72,7 +72,9 @@ def mask_cloud_image(data: bytes) -> bytes:
         ):
             raise TypeError
     except (OSError, subprocess.SubprocessError, ValueError, TypeError):
-        raise ValueError("Local Windows OCR check failed. Cloud analysis stopped.") from None
+        raise ValueError(
+            "Cloud analysis stopped. Windows OCR failed or found no text. Crop to readable text or use a local provider."
+        ) from None
 
     clean = QImage(image.size(), QImage.Format.Format_RGB32)
     clean.fill(0xFFFFFFFF)
@@ -85,6 +87,6 @@ def mask_cloud_image(data: bytes) -> bytes:
         painter.end()
     buffer = QBuffer()
     buffer.open(QIODevice.OpenModeFlag.WriteOnly)
-    if not clean.save(buffer, "PNG"):
+    if not QImageWriter(buffer, b"PNG").write(clean):
         raise ValueError("Unable to prepare masked image")
-    return bytes(buffer.data())
+    return bytes(buffer.data().data())

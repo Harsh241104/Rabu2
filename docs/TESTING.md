@@ -2,6 +2,8 @@
 
 ## Reproduce the checks
 
+The quality script runs Ruff, strict mypy on `src/rabu` and pytest. GitHub CodeQL runs separately from Windows checks. Dependabot version updates do not enable repository security alerts by themselves.
+
 From the repository root with the project environment activated, run the following in PowerShell.
 
 ```powershell
