@@ -16,10 +16,10 @@ jobs:
       QT_QPA_PLATFORM: offscreen
       PYTHONUTF8: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
       - name: Install desktop and verification tools
@@ -30,7 +30,7 @@ jobs:
         run: ./scripts/check_quality.ps1 -Python .\.venv\Scripts\python.exe
       - name: Build and verify Windows ZIP
         run: ./scripts/build_windows.ps1 -Verify
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Rabu-Windows-${{ github.sha }}
           path: |
