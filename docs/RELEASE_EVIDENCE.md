@@ -62,12 +62,19 @@ On 2026-12-14 the following checks ran on Windows against the feature workspace.
   zero workflows and zero [Actions runs](https://github.com/Harsh241104/Rabu2/actions).
   No live app URL was identified in the reviewed documentation.
 
+### Workshop window
+
+The owner reports attending on 2026-11-27. The first commit on this branch,
+`f5dd49e` (2026-11-30), follows three days later. The one-month rule gives
+an expected deadline of 2026-12-27. Git history alone cannot establish attendance
+or when work began.
+
 ### Owner evidence still needed
 
 Each item below is **Not recorded / needs owner evidence**.
 
-- **Eligibility.** The earliest commit on this branch is `f5dd49e` (2026-11-30). Provide the workshop date, proof the project began within the challenge window,
-  submission deadline and solo-work confirmation.
+- **Eligibility.** Retain workshop attendance confirmation, project start and
+  solo-work evidence, and confirm the organizer's cutoff time.
 - **Stage attribution.** For each stage supply a dated, redacted Codex task excerpt,
   the displayed model and effort, a brief reason for that choice, the resulting
   commit or artifact and the check used to accept or revise it. Omit credentials,

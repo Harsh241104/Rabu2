@@ -50,6 +50,13 @@ Start with **Demo** to try a lesson. For your own work, launch normally. You can
 
 ## Meet Fird on the 3D branch
 
+Choose **Settings → Avatar** or right-click the pet and choose **Avatar**.
+Classic Fird is the default. Golden Fird uses the same tutor states and drag
+controls. Normal mode remembers the choice locally. Demo mode starts fresh.
+Use **Preview emotions → Movement** to try walking, running, jumping, sadness
+and four pointer directions. Fast horizontal drags switch to running.
+
+
 Use `E:\Rabu2` on `feature/rabu2-3d-model` for the combined Windows companion and tutor. The desktop app uses PySide6 and local character frames. It needs no separate PyQt5 installation, web viewer, or speech engine.
 
 ### Local reminders
