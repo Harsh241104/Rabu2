@@ -143,6 +143,20 @@ class ToolsDialog(QDialog):
         return button
 
     def settings(self) -> None:
+        from rabu.desktop.avatars import AVATARS
+
+        pet = getattr(self.parentWidget(), "_floating", None)
+        if pet is not None:
+            self.label("Avatar")
+            self.avatar = QComboBox()
+            self.avatar.setAccessibleName("Avatar")
+            for key, label in AVATARS.items():
+                self.avatar.addItem(label, key)
+            self.avatar.setCurrentIndex(self.avatar.findData(pet.sprite.avatar))
+            self.avatar.currentIndexChanged.connect(
+                lambda _: pet.choose_avatar(self.avatar.currentData())
+            )
+            self.box.addWidget(self.avatar)
         self.label(
             "Select where your approved image and task may go. This choice lasts until you close Rabu."
         )

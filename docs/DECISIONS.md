@@ -196,3 +196,11 @@ Bind new snapshots to the approved file. Reopening a compatible snapshot produce
 ## Decision 031 - Prioritize early workflow feedback
 
 Ask local workflow models for steps before summary text. Keep previews provisional and cache only validated complete plans. Measure parser input separately from model latency.
+
+## Decision 032 - Share avatar state and ship offline frames
+
+Keep Classic Fird as the default and use one pose controller for both avatars.
+Golden Fird loads only local 176 px WebP sheets with a two-sheet decode cache.
+The app ships no Blender runtime. Demo avatar selection lives in memory.
+The native Classic walk strip plays in reverse frame order to match the planted
+foot to travel. Golden gait changes are baked from the rig before packaging.

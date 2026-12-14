@@ -486,6 +486,8 @@ class RabuWindow:
                 self._floating = FloatingPet(demo_mode)
                 self._floating.bind_focus(lambda: self._factory.notebook)
                 self._pet.quiet = self._floating.sprite.quiet
+                self._pet.set_avatar(self._floating.sprite.avatar)
+                self._floating.avatar_changed.connect(self._pet.set_avatar)
                 self._floating.requested.connect(self._pet_action)
                 outer_layout.addWidget(self._floating)
                 self._floating.hide()
@@ -1241,6 +1243,14 @@ class RabuWindow:
                             view.position,
                         )
                         if not view.complete and self._pet.state == "guiding":
+                            if target:
+                                vertical = "Up" if target.y + target.height / 2 < 500 else "Down"
+                                horizontal = (
+                                    "Left" if target.x + target.width / 2 < 500 else "Right"
+                                )
+                                self._pet.direction = self._floating.sprite.direction = (
+                                    vertical + horizontal
+                                )
                             self._pet.set_state("point" if target else "reach")
                 self._guidance.ensurePolished()
                 self._guidance.setMinimumHeight(0)

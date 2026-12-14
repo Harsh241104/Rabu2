@@ -61,8 +61,9 @@ def imports(path):
                 "desktop.panels",
             ),
         ),
-        ("desktop/floating.py", ("reminders",)),
-        ("desktop/panels.py", ("bootstrap", "verification.patch_engine")),
+        ("desktop/avatars.py", ()),
+        ("desktop/floating.py", ("reminders", "desktop.avatars")),
+        ("desktop/panels.py", ("bootstrap", "verification.patch_engine", "desktop.avatars")),
         ("__main__.py", ("bootstrap", "domain", "desktop.window")),
     ],
 )

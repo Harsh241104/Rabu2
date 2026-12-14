@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fird · Personality studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6ef;color:#123e45;font:15px 'Segoe UI',sans-serif}main{max-width:900px;padding:26px 16px;margin:auto}
+header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+h1{margin:0;font-size:36px;letter-spacing:-1.6px}small,h2{font-size:12px;letter-spacing:1.6px;text-transform:uppercase;font-weight:700}
+section{background:radial-gradient(ellipse at 50% 66%,#fff,#cceade);border-radius:28px;margin:18px 0;position:relative;overflow:hidden;height:clamp(245px,39vh,355px);display:grid;place-items:center}
+section.night{background:radial-gradient(ellipse,#244d58,#102531);color:white}
+output{position:absolute;left:20px;top:17px;font-weight:600}canvas{position:absolute;bottom:10%;width:100%;height:176px}
+button,select{font:600 14px 'Segoe UI';background:#fff;color:#174451;padding:10px 15px;border:1px solid #bdd6cc;border-radius:24px;cursor:pointer}
+button:hover{border-color:#107460}button[aria-pressed=true]{background:#104e55;color:white}button:focus-visible,select:focus-visible{outline:3px solid #f39120}
+nav{justify-content:start}h2{margin:17px 0 8px}footer{margin-top:20px;border-top:1px solid #ced9d2;padding-top:15px}
+#play{background:#ffcb60;min-width:96px}p{font-size:13px;color:#41646a}a{color:inherit}
+</style>
+<main><header><h1>Fird</h1><small>Rabu &nbsp; / &nbsp; Personality studio</small></header>
+<section><output aria-live="polite"></output><canvas width="800" height="176" aria-label="Fird motion preview"></canvas></section>
+<nav id="events" aria-label="Simulate an event"></nav>
+<h2>Expressions & movement</h2><nav id="poses"></nav>
+<h2>Teach</h2><nav id="aim"></nav>
+<footer><button id="play">Pause</button><select aria-label="Sprite size"><option>176</option><option>88</option></select><button id="dark" aria-pressed="false">Dark background</button><a href="../Preview.html">Original poses</a></footer>
+<p>Offline simulation. Choose an event to see Fird respond. Idle cycles through breathing, stretching, yawning and sleep. No screen or keyboard monitoring.</p>
+</main>
+<script>
+const clips=/*clips*/{}, $=s=>document.querySelector(s), canvas=$('canvas'), ctx=canvas.getContext('2d'), historyFrame=document.createElement('canvas');
+const names={Coding:'Curious',Analyze:'Thinking',Error:'Confused',Solved:'Excited','Welcome back':'Hello','↖ Upper left':'UpLeft','↗ Upper right':'UpRight','↙ Lower left':'DownLeft','↘ Lower right':'DownRight'};
+let size=176,active='',sheet=null,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,timer,seq=0,frame=0,repeat=0,fade=0;
+const cache=new Map();
+function resize(){
+ canvas.width=historyFrame.width=Math.max(240,Math.round(canvas.clientWidth));historyFrame.height=176;
+ if(sheet)paint(0);
+}
+function paint(alpha){
+ const w=canvas.width, walk=active==='Walk'||active==='Run', n=clips[active].n;
+ let x=(w-size)/2;
+ if(walk){
+  // Projected stance-foot travel at 176 px, measured from the Blender armature.
+  const offsets=active==='Walk'?[0,1,3.8,7.6,11.4,14.2,15.3]:[0,2.8,10,17.3,20.1];
+  const half=n/2, stride=offsets[half], cycles=active==='Walk'?4:6;
+  const travel=(repeat*2+Math.floor(frame/half))*stride+offsets[frame%half];
+  x=(w-size)/2+(travel-cycles*stride)*Math.min(size/176,(w-size)/(cycles*2*stride));
+ }
+ ctx.clearRect(0,0,w,176);
+ ctx.globalAlpha=1-alpha;
+ ctx.drawImage(sheet,frame%6*size,Math.floor(frame/6)*size,size,size,Math.round(x),Math.floor((176-size)/2),size,size);
+ if(alpha){ctx.globalAlpha=alpha;ctx.drawImage(historyFrame,0,0)}
+ ctx.globalAlpha=1;
+}
+function tick(){
+ clearTimeout(timer);
+ if(!sheet||paused||document.hidden)return;
+ if(fade>0){paint(--fade/5);timer=setTimeout(tick,33);return}
+ const {n,fps}=clips[active];
+ timer=setTimeout(()=>{
+  if(++frame>=n){
+   repeat++;
+   const loops={Walk:4,Run:6,Idle:3,Thinking:3};
+   if(active==='Sleep'){frame=12}
+   else if(repeat<(loops[active]||1)||active.includes('Left')||active.includes('Right'))frame=0;
+   else {frame=n-1;select(({Idle:'Stretch',Stretch:'Yawn',Yawn:'Sleep',Hello:'Excited'})[active]||'Idle');return}
+  }
+  paint(0);tick();
+ },1000/fps)
+}
+async function select(name){
+ const serial=++seq, key=name+'-'+size;
+ clearTimeout(timer);
+ let img=cache.get(key);
+ if(!img){
+  img=new Image();img.src=key+'.webp';
+  try{await img.decode()}catch(e){$('output').textContent='Could not load '+key;return}
+  if(serial!==seq)return;
+  if(cache.size>=2)cache.delete(cache.keys().next().value);
+  cache.set(key,img);
+ }
+ const prev=historyFrame.getContext('2d');prev.clearRect(0,0,canvas.width,176);prev.drawImage(canvas,0,0);
+ fade=sheet&&!paused?5:0;sheet=img;active=name;repeat=0;
+ frame=paused?Math.floor(clips[name].n*.44):0;
+ $('output').textContent=name.replace(/([a-z])([A-Z])/g,'$1 $2');
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.action===name));
+ paint(fade/5);tick()
+}
+function buttons(id,labels){
+ for(const label of labels){
+  const b=document.createElement('button');b.textContent=label;b.dataset.action=names[label]||label;b.onclick=()=>select(b.dataset.action);$(id).append(b)
+ }
+}
+buttons('#events',['Idle','Coding','Analyze','Error','Solved','Welcome back']);
+buttons('#poses',['Curious','Confused','Sad','Excited','Walk','Run','Jump','Stretch','Yawn','Sleep']);
+buttons('#aim',Object.keys(names).slice(5));
+$('select').onchange=e=>{size=Number(e.target.value);select(active||'Idle')};
+$('#dark').onclick=e=>e.target.setAttribute('aria-pressed',$('section').classList.toggle('night'));
+function update(){ $('#play').textContent=paused?'Play':'Pause';tick() }
+$('#play').onclick=()=>{paused=!paused;update()};
+document.addEventListener('visibilitychange',tick);window.addEventListener('resize',resize);
+resize();update();select('Idle')
+</script></html>
