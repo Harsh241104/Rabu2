@@ -4,6 +4,7 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
+from typing import cast
 
 
 @dataclass(frozen=True)
@@ -254,15 +255,18 @@ class Notebook:
                 (due.isoformat(), topic),
             )
 
-    def plan(self):
+    def plan(self) -> list[tuple[str, str, int, int]]:
         return self.db.execute(
             "SELECT topic,due,reviews,minutes FROM revision ORDER BY due,topic"
         ).fetchall()
 
     def timer(self) -> tuple[str, str | None, int, int] | None:
-        return self.db.execute(
-            "SELECT token,topic,minutes,remaining FROM timer WHERE id=1"
-        ).fetchone()
+        return cast(
+            tuple[str, str | None, int, int] | None,
+            self.db.execute(
+                "SELECT token,topic,minutes,remaining FROM timer WHERE id=1"
+            ).fetchone(),
+        )
 
     def begin_timer(self, token: str, topic: str | None, minutes: int) -> None:
         if minutes not in (15, 25, 45, 60):
@@ -312,10 +316,12 @@ class Notebook:
     def add_card(
         self, topic: str, prompt: str, choices: tuple[str, str, str], correct: int, reason: str
     ) -> Card:
+        if len(choices) != 3:
+            raise ValueError("Provide exactly three choices.")
         card = Card(
             topic.strip(),
             prompt.strip(),
-            tuple(v.strip() for v in choices),
+            (choices[0].strip(), choices[1].strip(), choices[2].strip()),
             correct,
             reason.strip(),
         )
@@ -367,7 +373,7 @@ class Notebook:
             )
         }
 
-        def priority(c):
+        def priority(c: Card) -> tuple[bool, int, int]:
             missed, attempts = stats.get(c.prompt, (0, 0))
             return (c == previous, -missed, attempts)
 
@@ -391,10 +397,10 @@ class Notebook:
                 )
         return not missed
 
-    def scores(self):
+    def scores(self) -> list[tuple[str, int, int, int]]:
         return self.db.execute("""SELECT topic,sum(attempts),sum(errors),sum(missed)
          FROM practice GROUP BY topic ORDER BY sum(missed) DESC, 1.0*sum(errors)/sum(attempts) DESC,topic""").fetchall()
 
     @property
-    def topics(self):
+    def topics(self) -> list[str]:
         return list(dict.fromkeys([c.topic for c in self.cards()] + [r[0] for r in self.plan()]))

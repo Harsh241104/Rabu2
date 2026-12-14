@@ -3,8 +3,9 @@
 from datetime import date, datetime
 from html import unescape
 from pathlib import Path
+from typing import Protocol
 
-from PySide6.QtCore import Qt, QThread
+from PySide6.QtCore import QDate, Qt, QThread
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -25,8 +26,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from rabu.bootstrap import ApplicationFactory
-from rabu.verification.patch_engine import PatchEngine
+from rabu.bootstrap import ApplicationFactory, Card
+from rabu.verification.patch_engine import PatchEngine, PatchPreview
 
 _STYLE = """
 QDialog { background: #081228; }
@@ -59,7 +60,7 @@ class _ChapterJob(QThread):
         super().__init__()
         self.factory = factory
         self.chapter = chapter
-        self.key = None
+        self.key: str | None = None
 
     def run(self) -> None:
         try:
@@ -81,7 +82,7 @@ class ToolsDialog(QDialog):
         self.box.setContentsMargins(20, 20, 20, 20)
         self.box.setSpacing(12)
         self.label(page).setObjectName("heading")
-        self.job = None
+        self.job: _ChapterJob | None = None
         if page == "Study":
             self.chapters = factory.chapters()
             self.label(
@@ -122,7 +123,7 @@ class ToolsDialog(QDialog):
         super().reject()
 
     def study_ready(self) -> None:
-        if self.job.key:
+        if self.job and self.job.key:
             self.plan_id = self.job.key
             self.accept()
         else:
@@ -157,6 +158,10 @@ class ToolsDialog(QDialog):
                 lambda _: pet.choose_avatar(self.avatar.currentData())
             )
             self.box.addWidget(self.avatar)
+        if self.factory.demo_mode:
+            self.label("Offline demo uses built-in lessons. No screen capture or upload.")
+            self.action("Close").clicked.connect(self.reject)
+            return
         self.label(
             "Select where your approved image and task may go. This choice lasts until you close Rabu."
         )
@@ -164,15 +169,17 @@ class ToolsDialog(QDialog):
             choices = self.factory.choices()
         except ValueError:
             choices = []
-        if self.factory.demo_mode:
-            self.label("Demo mode uses local fixtures.")
-            self.action("Close").clicked.connect(self.reject)
-            return
         self.routes = QComboBox()
+        self.routes.setAccessibleName("Analysis provider")
         for key, title in choices:
             self.routes.addItem(title, key)
         if self.factory.route == "custom":
             self.routes.addItem("Current custom provider", "custom")
+        if not choices and self.factory.route != "custom":
+            self.label(
+                "No provider configured. If Ollama and qwen2.5vl:3b are installed, use the local preset. Otherwise enter a provider below."
+            )
+            self.routes.addItem("Local Ollama / qwen2.5vl:3b", "ollama")
         self.routes.addItem("Set up another provider...", "new")
         self.box.addWidget(self.routes)
         self.endpoint = QLineEdit()
@@ -204,7 +211,9 @@ class ToolsDialog(QDialog):
 
     def apply_route(self) -> None:
         route = self.routes.currentData()
-        if route == "new":
+        if route == "ollama":
+            self.factory.use_custom("http://127.0.0.1:11434/api/chat", "qwen2.5vl:3b", "")
+        elif route == "new":
             try:
                 self.factory.use_custom(self.endpoint.text(), self.model.text(), self.secret.text())
             except ValueError as exc:
@@ -222,13 +231,13 @@ class ToolsDialog(QDialog):
         self.editor.setPlaceholderText("Paste a Python snippet here")
         self.editor.setStyleSheet("font-family: Consolas")
         self.box.addWidget(self.editor)
-        self.result = self.label("")
+        self.result_label = self.label("")
         self.action("Check syntax").clicked.connect(self.check_code)
         if not self.factory.demo_mode:
             self.action("Review a local diff...").clicked.connect(lambda: PatchDialog(self).exec())
 
     def check_code(self) -> None:
-        self.result.setText(self.factory.check_python(self.editor.toPlainText()))
+        self.result_label.setText(self.factory.check_python(self.editor.toPlainText()))
 
     def library(self, plans: bool) -> None:
         entries = self.factory.plans() if plans else self.factory.history()
@@ -371,10 +380,18 @@ class _QuestionDialog(QDialog):
         form.addRow(self.save)
 
 
+class FocusPet(Protocol):
+    focus_topic: str | None
+    focus_minutes: int
+
+    def has_focus(self) -> bool: ...
+    def toggle_study(self) -> bool: ...
+
+
 class GateDialog(QDialog):
     """Local planner and retrieval practice share the same topic memory."""
 
-    def __init__(self, parent, factory, pet):
+    def __init__(self, parent: QWidget, factory: ApplicationFactory, pet: FocusPet) -> None:
         super().__init__(parent)
         self.setWindowTitle("Fird | Review planner")
         self.setStyleSheet(
@@ -391,7 +408,7 @@ class GateDialog(QDialog):
         self.pet = pet
         self.book = factory.notebook
         self.today = date.today
-        self.card = None
+        self.card: Card | None = None
         root = QVBoxLayout(self)
         root.setContentsMargins(18, 18, 18, 18)
         head = QLabel("Review planner   /   Study with Fird")
@@ -424,7 +441,8 @@ class GateDialog(QDialog):
         box.addWidget(QLabel("Choose a topic or type your own"))
         self.topic = QComboBox()
         self.topic.setEditable(True)
-        self.topic.lineEdit().setMaxLength(64)
+        if (editor := self.topic.lineEdit()) is not None:
+            editor.setMaxLength(64)
         self.topic.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
         self.topic.addItems(self.book.topics)
         name, minutes = self.book.settings()
@@ -435,7 +453,7 @@ class GateDialog(QDialog):
         self.due = QDateEdit()
         self.due.setDisplayFormat("dd MMM yyyy")
         self.due.setCalendarPopup(True)
-        self.due.setDate(self.today())
+        self.due.setDate(QDate.fromString(self.today().isoformat(), Qt.DateFormat.ISODate))
         row.addWidget(self.due)
         self.duration = QComboBox()
         for n in (15, 25, 45, 60):
@@ -484,11 +502,11 @@ class GateDialog(QDialog):
             button.clicked.connect(lambda checked=False, n=i: self.answer(n))
             self.options.append(button)
             practice.addWidget(button)
-        self.result = QLabel()
-        self.result.setTextFormat(Qt.TextFormat.PlainText)
-        self.result.setWordWrap(True)
-        self.result.setMinimumHeight(48)
-        practice.addWidget(self.result)
+        self.result_label = QLabel()
+        self.result_label.setTextFormat(Qt.TextFormat.PlainText)
+        self.result_label.setWordWrap(True)
+        self.result_label.setMinimumHeight(48)
+        practice.addWidget(self.result_label)
         self.advance = QPushButton("Next question")
         self.advance.clicked.connect(self.ask)
         practice.addWidget(self.advance)
@@ -498,19 +516,19 @@ class GateDialog(QDialog):
             self.select_topic(self.listing.currentItem())
         self.ask()
 
-    def write_question(self):
+    def write_question(self) -> None:
         topic = self.topic.currentText().strip()
         if not topic:
             self.note.setText("Enter a topic first.")
             return
         dialog = _QuestionDialog(self, topic)
 
-        def save_card():
+        def save_card() -> None:
             try:
                 self.book.add_card(
                     topic,
                     dialog.prompt.text(),
-                    tuple(field.text() for field in dialog.answers),
+                    (dialog.answers[0].text(), dialog.answers[1].text(), dialog.answers[2].text()),
                     dialog.correct.currentIndex(),
                     dialog.reason.text(),
                 )
@@ -531,7 +549,7 @@ class GateDialog(QDialog):
         self.refresh()
         self.note.setText("Question added. Select Practice to try it.")
 
-    def recommend(self):
+    def recommend(self) -> None:
         name = self.book.recommended_topic(self.today())
         if not name:
             return
@@ -548,13 +566,15 @@ class GateDialog(QDialog):
             self.tabs.setCurrentIndex(0)
             self.note.setText("Review this topic from memory, or add a practice question.")
 
-    def select_topic(self, item):
+    def select_topic(self, item: QListWidgetItem | None) -> None:
+        if item is None:
+            return
         name, due = item.data(Qt.ItemDataRole.UserRole)
         self.topic.setCurrentText(name)
-        self.due.setDate(date.fromisoformat(due))
+        self.due.setDate(QDate.fromString(due, Qt.DateFormat.ISODate))
         self.subject.setCurrentText(name)
 
-    def refresh(self):
+    def refresh(self) -> None:
         self.listing.clear()
         for name, due, count, minutes in self.book.plan():
             when = "Due now" if due <= self.today().isoformat() else due
@@ -575,19 +595,23 @@ class GateDialog(QDialog):
         )
         self.insights.setPlainText(summary + "\n\n" + scores_text)
 
-    def schedule(self):
+    def schedule(self) -> bool:
         name = self.topic.currentText().strip()
         if not name:
             self.note.setText("Enter a topic first.")
             return False
-        self.book.schedule(name, self.duration.currentData(), self.due.date().toPython())
+        self.book.schedule(
+            name,
+            self.duration.currentData(),
+            date.fromisoformat(self.due.date().toString(Qt.DateFormat.ISODate)),
+        )
         if self.topic.findText(name) < 0:
             self.topic.addItem(name)
         self.refresh()
         self.note.setText("Saved. Try recalling the key idea from memory.")
         return True
 
-    def start_focus(self):
+    def start_focus(self) -> None:
         if self.pet.has_focus():
             if not self.pet.toggle_study():
                 self.note.setText("Could not stop this timer. Try again from the pet menu.")
@@ -603,7 +627,7 @@ class GateDialog(QDialog):
             else:
                 self.note.setText("Another focus session is active. Check the pet menu.")
 
-    def revise(self):
+    def revise(self) -> None:
         item = self.listing.currentItem()
         if not item:
             self.note.setText("Select a saved topic first.")
@@ -615,19 +639,25 @@ class GateDialog(QDialog):
         self.select_topic(self.listing.currentItem())
         self.note.setText("Good work. Your next review is scheduled.")
 
-    def ask(self):
+    def ask(self) -> None:
         self.card = self.book.next_card(self.subject.currentText(), self.card)
+        if self.card is None:
+            self.question.setText("Add a question to practice this topic.")
+            for button in self.options:
+                button.setEnabled(False)
+            self.result_label.clear()
+            return
         self.question.setText(self.card.prompt)
         for button, text in zip(self.options, self.card.choices, strict=True):
             button.setText(text.replace("&", "&&"))
             button.setAccessibleName(text)
             button.setStyleSheet("")
             button.setEnabled(True)
-        self.result.setText("Predict the result, then choose an answer.")
+        self.result_label.setText("Predict the result, then choose an answer.")
         self.advance.setEnabled(False)
 
-    def answer(self, index):
-        if self.advance.isEnabled():
+    def answer(self, index: int) -> None:
+        if self.card is None or self.advance.isEnabled():
             return
         good = self.book.answer(self.card, index, self.today())
         for button in self.options:
@@ -636,7 +666,7 @@ class GateDialog(QDialog):
             "color:#081228;background:#78f5d1" if good else "color:#081228;background:#ffbd97"
         )
         self.advance.setEnabled(True)
-        self.result.setText(
+        self.result_label.setText(
             ("Well done! " if good else "Try this again later. ") + self.card.reason
         )
         self.refresh()
@@ -651,7 +681,7 @@ class PatchDialog(QDialog):
         self.setStyleSheet(_STYLE + "QCheckBox { color: #e7f7ff; }")
         self.resize(780, 580)
         self.engine: PatchEngine | None = None
-        self.proposal = None
+        self.proposal: PatchPreview | None = None
         layout = QVBoxLayout(self)
         self.toggle = QCheckBox("Enable Co-Pilot for this dialog only")
         self.badge = QLabel("Tutor mode (read only)")
@@ -723,7 +753,7 @@ class PatchDialog(QDialog):
         self.undo.setEnabled(False)
         self.load_backups()
 
-    def load_backups(self):
+    def load_backups(self) -> None:
         self.snapshots.clear()
         if self.engine:
             for path in self.engine.snapshots():
@@ -737,7 +767,7 @@ class PatchDialog(QDialog):
         self.restore.setEnabled(has_backups)
         self.forget.setEnabled(has_backups)
 
-    def preview_restore(self):
+    def preview_restore(self) -> None:
         if not self.engine or self.snapshots.currentData() is None:
             return
         self.invalidate()
@@ -753,7 +783,7 @@ class PatchDialog(QDialog):
         self.diff.setPlainText(patch)
         self.preview()
 
-    def remove_backup(self):
+    def remove_backup(self) -> None:
         if not self.engine or self.snapshots.currentData() is None:
             return
         path = self.snapshots.currentData()

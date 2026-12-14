@@ -204,3 +204,26 @@ Golden Fird loads only local 176 px WebP sheets with a two-sheet decode cache.
 The app ships no Blender runtime. Demo avatar selection lives in memory.
 The native Classic walk strip plays in reverse frame order to match the planted
 foot to travel. Golden gait changes are baked from the rig before packaging.
+
+## Decision 033 - Make remote sharing reviewable
+
+Require desktop users to review the locally masked image whenever the route
+can reach a remote provider, including fallback. Cancel is the default.
+Keep the preview in memory and stop on timeout, an unreadable image or empty
+OCR output. Mask the full row of an ID label even if Windows separated the
+value into another text block. A label alone may hide an innocuous row.
+Offer local-only analysis when OCR cannot read the image.
+
+## Decision 034 - Separate packaged provider settings from the launch folder
+
+Use the per-user Rabu profile first and the executable folder second in
+frozen builds. Never search parent folders. Keep Settings overrides in
+memory and limit remote primary and fallback providers to HTTPS.
+The desktop and command-line source runs keep working-directory configuration.
+
+## Decision 035 - Constrain explicit hints and gate strict typing
+
+Ask for four hints on recognized direct debugging requests and reject a
+workflow response before display or caching. Preserve explicit roadmap
+precedence. A valid response shape still requires semantic evaluation.
+Run strict mypy with Ruff and pytest before packaging.

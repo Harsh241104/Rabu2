@@ -2,24 +2,44 @@
 
 from __future__ import annotations
 
+import math
 import os
+import sys
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import ParseResult, urlparse
 
 
-def load_environment(path: Path = Path(".env")) -> None:
+def provider_file() -> Path:
+    """Frozen builds must never pick up credentials from a random launch folder."""
+    if not getattr(sys, "frozen", False):
+        return Path(".env")
+    home = os.getenv("LOCALAPPDATA")
+    if home:
+        profile = Path(home) / "Rabu" / ".env"
+        if profile.is_file():
+            return profile
+    return Path(sys.executable).with_name(".env")
+
+
+def load_environment(path: Path | None = None) -> None:
     """Load simple KEY=VALUE entries without logging secret values."""
+    path = provider_file() if path is None else path
     if not path.is_file():
         return
-    for raw_line in path.read_text(encoding="utf-8").splitlines():
+    try:
+        lines = path.read_text(encoding="utf-8-sig").splitlines()
+    except (OSError, UnicodeError):
+        # Keep reminders and offline tools available even with a broken profile.
+        return
+    for raw_line in lines:
         line = raw_line.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, value = line.split("=", 1)
         key = key.strip()
         value = value.strip().strip('"').strip("'")
-        if key and key.replace("_", "").isalnum() and key[0].isalpha():
+        if key.startswith("RABU_PROVIDER_") and key.isidentifier():
             os.environ.setdefault(key, value)
 
 
@@ -27,6 +47,29 @@ def is_local_endpoint(endpoint: str) -> bool:
     """Return True when the configured endpoint targets the local machine."""
     host = (urlparse(endpoint).hostname or "").lower()
     return host in {"localhost", "127.0.0.1", "::1"}
+
+
+def validate_endpoint(endpoint: str) -> ParseResult:
+    """Apply the same transport policy to settings, primary and fallback."""
+    try:
+        parsed = urlparse(endpoint)
+        valid = bool(parsed.hostname) and parsed.port != 0
+    except ValueError:
+        raise ValueError("Invalid provider URL.") from None
+    if (
+        not valid
+        or parsed.username is not None
+        or parsed.query
+        or parsed.fragment
+        or any(c.isspace() for c in endpoint)
+        or "\\" in endpoint
+        or not endpoint.isascii()
+        or not endpoint.isprintable()
+    ):
+        raise ValueError("Enter a complete URL without credentials, query or fragment.")
+    if parsed.scheme != "https" and not (is_local_endpoint(endpoint) and parsed.scheme == "http"):
+        raise ValueError("Remote providers require HTTPS.")
+    return parsed
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,10 +89,14 @@ class ProviderConfig:
     def from_environment(cls) -> ProviderConfig:
         endpoint = os.getenv("RABU_PROVIDER_ENDPOINT", "").strip()
         api_key = os.getenv("RABU_PROVIDER_API_KEY", "").strip() or None
+        if endpoint:
+            validate_endpoint(endpoint)
         default_timeout = "120" if is_local_endpoint(endpoint) else "30"
         timeout = float(os.getenv("RABU_PROVIDER_TIMEOUT", default_timeout))
         model = os.getenv("RABU_PROVIDER_MODEL", "").strip() or None
         fallback_endpoint = os.getenv("RABU_PROVIDER_FALLBACK_ENDPOINT", "").strip() or None
+        if fallback_endpoint:
+            validate_endpoint(fallback_endpoint)
         fallback_api_key = os.getenv("RABU_PROVIDER_FALLBACK_API_KEY", "").strip() or None
         fallback_model = os.getenv("RABU_PROVIDER_FALLBACK_MODEL", "").strip() or None
         fallback_timeout = float(
@@ -60,13 +107,13 @@ class ProviderConfig:
                 else os.getenv("RABU_PROVIDER_TIMEOUT", "30"),
             )
         )
-        if timeout <= 0:
+        if not math.isfinite(timeout) or timeout <= 0:
             raise ValueError("RABU_PROVIDER_TIMEOUT must be positive")
-        if fallback_timeout <= 0:
+        if not math.isfinite(fallback_timeout) or fallback_timeout <= 0:
             raise ValueError("RABU_PROVIDER_FALLBACK_TIMEOUT must be positive")
         if not endpoint:
             raise ValueError(
-                "RABU_PROVIDER_ENDPOINT is required; copy .env.example to .env and configure it"
+                "Choose a provider in Settings before analyzing. Offline study tools are available."
             )
         if "your-provider.example" in endpoint:
             raise ValueError(

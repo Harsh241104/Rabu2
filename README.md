@@ -176,7 +176,11 @@ Omit `--desktop` to print the first guidance item in the terminal. The helper sc
 
 ## Online provider setup
 
-Choose **Settings** for a session-only endpoint. For persistent configuration or CLI use, create or edit `.env` in the working directory. Keep existing values you need. Never commit credentials.
+Choose **Settings** for a session-only endpoint. If no route is available, the local preset expects Ollama and `qwen2.5vl:3b` already installed. It does not install a model. Select **Apply to next analysis**, then choose Analyze again.
+
+In source builds and the CLI, use `.env` in the working directory. Updated Windows builds after v0.1.0 read `%LOCALAPPDATA%\Rabu\.env` first, otherwise `.env` next to Rabu.exe. Keep credentials private and outside distributed ZIPs. Existing environment variables take precedence. Leave the working folder unchanged to keep using the same study history.
+
+For a desktop route that can reach the cloud, inspect the masked image and destination. Scroll to review the entire image. Choose **Send reviewed image** only if safe. Cancel to select a smaller area. Empty OCR results stop cloud analysis. Local-only analysis does not show this upload dialog.
 
 This template uses a chat completions endpoint and an optional local fallback. Replace the example address, model and key privately before use. Remove the fallback lines if you do not have that model installed.
 

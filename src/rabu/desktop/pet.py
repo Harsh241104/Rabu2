@@ -21,7 +21,15 @@ _VALID_STATES = frozenset({"idle", "analyzing", "guiding", "waiting", "completed
 def create_pet_widget(parent: object | None = None) -> object:
     """Create the PySide6 QWidget that renders the mint backpack companion."""
     from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
-    from PySide6.QtGui import QColor, QPainter, QPainterPath, QPaintEvent, QPen
+    from PySide6.QtGui import (
+        QColor,
+        QHideEvent,
+        QPainter,
+        QPainterPath,
+        QPaintEvent,
+        QPen,
+        QShowEvent,
+    )
     from PySide6.QtWidgets import QWidget
 
     outline_color = QColor("#173a4c")
@@ -50,12 +58,12 @@ def create_pet_widget(parent: object | None = None) -> object:
                 self._frame = 0
             self.update()
 
-        def showEvent(self, event) -> None:
+        def showEvent(self, event: QShowEvent) -> None:
             super().showEvent(event)
             if self._state == "analyzing":
                 self._timer.start()
 
-        def hideEvent(self, event) -> None:
+        def hideEvent(self, event: QHideEvent) -> None:
             self._timer.stop()
             super().hideEvent(event)
 

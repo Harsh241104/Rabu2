@@ -1,15 +1,16 @@
 """Transparent companion launcher. All analysis stays in the tutor panel."""
 
 import sqlite3
+from collections.abc import Callable, Sequence
 from datetime import datetime
 from functools import lru_cache
 from math import cos, pi, sin
 from pathlib import Path
 from random import Random
-from typing import ClassVar
+from typing import ClassVar, Protocol
 from uuid import uuid4
 
-from PySide6.QtCore import QLockFile, QPoint, QPointF, QSettings, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QLockFile, QPoint, QPointF, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QActionGroup,
     QColor,
@@ -133,7 +134,7 @@ class Mascot(QLabel):
         self.avatar = "classic"
         self.direction = "UpRight"
         self.leftward = False
-        self.look = None
+        self.look: int | None = None
         self.rng = Random(0)
         self.sheet = _atlas()
         self._breath = QTimer(self)
@@ -179,7 +180,7 @@ class Mascot(QLabel):
         # Preserve the pose, playback position, sleep sound and active timers.
         progress = self._frame / len(self._frames()) if self._timer.isActive() else None
         self.avatar = avatar
-        self._transition = ()
+        self._transition: tuple[int, ...] = ()
         if progress is not None:
             frames = self._frames()
             self._frame = min(len(frames) - 1, int(progress * len(frames)))
@@ -188,7 +189,7 @@ class Mascot(QLabel):
         else:
             self._draw(self.poses.get(self.pose, 0))
 
-    def _frames(self):
+    def _frames(self) -> Sequence[int]:
         if self.avatar == "golden" and self.pose not in ("blink", "guiding", "glance"):
             return range(CLIPS[self.pose][1])
         return self.sequences[self.pose]
@@ -428,7 +429,16 @@ class Mascot(QLabel):
         self.set_state(self.pose)
 
 
+class FocusStore(Protocol):
+    def timer(self) -> tuple[str, str | None, int, int] | None: ...
+    def checkpoint(self, token: str, remaining: int) -> None: ...
+    def begin_timer(self, token: str, topic: str | None, minutes: int) -> None: ...
+    def finish_timer(self, token: str, *, completed: bool) -> bool: ...
+
+
 class FloatingPet(QWidget):
+    _focus_token: str | None
+    focus_topic: str | None
     avatar_changed = Signal(str)
     requested = Signal(str)
 
@@ -442,11 +452,11 @@ class FloatingPet(QWidget):
         self.rest = QTimer(self)
         self.rest.setSingleShot(True)
         self.rest.timeout.connect(self._sleep)
-        self._book = None
+        self._book: Callable[[], FocusStore] | None = None
         self._focus_token = None
         self._remaining = 0
-        self._focus_lock = None
-        self._alerts_lock = None
+        self._focus_lock: QLockFile | None = None
+        self._alerts_lock: QLockFile | None = None
         self._save_timer = QTimer(self)
         self._save_timer.setInterval(30000)
         self._save_timer.timeout.connect(self._checkpoint)
@@ -489,8 +499,8 @@ class FloatingPet(QWidget):
         layout.addWidget(self.bubble)
         layout.addStretch()
         layout.addWidget(self.sprite, alignment=Qt.AlignmentFlag.AlignHCenter)
-        for label in (self.bubble, self.sprite):
-            label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        for widget in (self.bubble, self.sprite):
+            widget.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.timer = QTimer(self)
         self.timer.setSingleShot(True)
         self.timer.timeout.connect(self.bubble.hide)
@@ -696,7 +706,7 @@ class FloatingPet(QWidget):
             self.adjust_bag.start(9000)
             self.rest.start(90000)
 
-    def bind_focus(self, notebook) -> None:
+    def bind_focus(self, notebook: Callable[[], FocusStore]) -> None:
         self._book = notebook
         if not self.demo:
             self._restore_focus()
@@ -755,7 +765,7 @@ class FloatingPet(QWidget):
     def _checkpoint(self) -> None:
         if self.study.isActive():
             self._remaining = max(1, self.study.remainingTime())
-        if self.has_focus() and self._book:
+        if self._focus_token is not None and self._book:
             try:
                 self._book().checkpoint(self._focus_token, self._remaining)
             except sqlite3.Error:
@@ -791,7 +801,7 @@ class FloatingPet(QWidget):
     def toggle_study(self) -> bool:
         try:
             if self.has_focus():
-                if self._book:
+                if self._book and self._focus_token is not None:
                     self._book().finish_timer(self._focus_token, completed=False)
                 self.study.stop()
                 self._save_timer.stop()
@@ -826,7 +836,7 @@ class FloatingPet(QWidget):
         self.study.stop()
         self._save_timer.stop()
         try:
-            if self.has_focus() and self._book:
+            if self._focus_token is not None and self._book:
                 self._book().finish_timer(self._focus_token, completed=True)
         except sqlite3.Error:
             self._remaining = 1
@@ -948,7 +958,7 @@ class FloatingPet(QWidget):
             self.rest.start(90000)
             self.adjust_bag.start(9000 if self.demo else self.sprite.rng.randint(9000, 19000))
 
-    def leaveEvent(self, event) -> None:
+    def leaveEvent(self, event: QEvent) -> None:
         self.sprite.look = None
         super().leaveEvent(event)
 
@@ -1019,7 +1029,7 @@ class FloatingPet(QWidget):
 class EmotionPreview(QDialog):
     """A local gallery isolated from the tutor, preferences and capture."""
 
-    entries = (
+    entries: tuple[tuple[str, str, str], ...] = (
         ("Idle", "idle", "Backpack adjustment, breathing and blinking"),
         ("Blinking", "blink", "A brief transition during greetings and guidance"),
         ("Waving", "wave", "Opening greeting when quiet mode is off"),

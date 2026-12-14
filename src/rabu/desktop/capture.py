@@ -131,7 +131,7 @@ class FullScreenCapture:
         try:
             if not buffer.open(QIODevice.OpenModeFlag.WriteOnly) or not image.save(buffer, "PNG"):
                 raise RuntimeError("Windows screen capture could not be encoded")
-            return bytes(buffer.data())
+            return bytes(buffer.data().data())
         finally:
             buffer.close()
 

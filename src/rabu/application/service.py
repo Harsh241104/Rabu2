@@ -79,6 +79,7 @@ class AnalysisService:
         mask_image: Callable[[bytes], bytes] | None = None,
     ) -> None:
         self.mask_image = mask_image
+        self.review_upload: Callable[[bytes], bool] | None = None
         self.provider = provider
         self.consent = consent or ConsentManager()
         self.cache = cache
@@ -111,8 +112,13 @@ class AnalysisService:
         if pending is None:
             raise PermissionError("Analyze requires a fresh approved capture")
         expires, data, metadata, goal, roadmap = pending
+        del pending
         if monotonic() >= expires:
             raise PermissionError("Capture expired. Choose Analyze again.")
+        # Drop the raw capture before waiting for a human decision.
+        data, masked = self._prepare_payload(data)
+        if masked and self.review_upload is not None and not self.review_upload(data):
+            raise PermissionError("Sharing cancelled. No image sent.")
         return self._submit(data, plan_id, metadata, goal, roadmap)
 
     def analyze(
@@ -123,7 +129,17 @@ class AnalysisService:
         uia_metadata: tuple[Mapping[str, Any], ...] = (),
     ) -> AnalysisResponse:
         self.consent.consume(consent)
-        return self._submit(_read_capture(screenshot_path), plan_id, uia_metadata)
+        data, _ = self._prepare_payload(_read_capture(screenshot_path))
+        return self._submit(data, plan_id, uia_metadata)
+
+    def _prepare_payload(self, data: bytes) -> tuple[bytes, bool]:
+        if self.provider is None:
+            raise PermissionError("No provider is available in offline replay")
+        if getattr(self.provider, "requires_cloud_mask", True) is False:
+            return redact_bytes(data), False
+        if self.mask_image is None:
+            raise ValueError("Cloud analysis requires a local image masking adapter")
+        return redact_bytes(self.mask_image(data)), True
 
     def _submit(
         self,
@@ -135,12 +151,8 @@ class AnalysisService:
     ) -> AnalysisResponse:
         if self.provider is None:
             raise PermissionError("No provider is available in offline replay")
-        if getattr(self.provider, "requires_cloud_mask", True) is not False:
-            if self.mask_image is None:
-                raise ValueError("Cloud analysis requires a local image masking adapter")
-            data = self.mask_image(data)
         request = AnalysisRequest(
-            screenshot=redact_bytes(data),
+            screenshot=data,
             goal=goal,
             roadmap=roadmap,
             uia_metadata=uia_metadata,

@@ -306,3 +306,41 @@ def test_keyboard_only_walkthrough(qtbot, tmp_path, monkeypatch, scenario):
     tab_to(w._end)
     key(Qt.Key.Key_Space)
     assert w._summary.isVisible()
+
+
+def test_windows_ocr_split_labels_and_empty_result():
+    """Replay the separate OCR text blocks seen on Windows, without a screen."""
+    import os
+    import subprocess
+
+    if os.name != "nt":
+        pytest.skip("Windows PowerShell")
+    shell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    rules = windows_ocr._OCR[windows_ocr._OCR.index("if (!$result") :]
+    fixture = """
+    $ErrorActionPreference = 'Stop'
+    function New-TestLine($text,$y) {
+        @{Text=$text; Words=@(@{BoundingRect=@{Y=$y;Height=12}})}
+    }
+    $result=@{Text='synthetic';Lines=@(
+        (New-TestLine 'student ID' 10)
+        (New-TestLine 'candidate ID' 40)
+        (New-TestLine 'counter' 70)
+        (New-TestLine 'SYNTHETICDATA' 10)
+        (New-TestLine '= SYNTHETICDATA' 40)
+    )}
+    """
+
+    def run(script):
+        return subprocess.run(
+            [str(shell), "-NoProfile", "-NonInteractive", "-Command", script + rules],
+            check=False,
+            capture_output=True,
+            timeout=12,
+            creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+
+    masked = run(fixture)
+    assert masked.returncode == 0
+    assert json.loads(masked.stdout) == [[10, 12], [40, 12]]
+    assert run(fixture + "$result.Text = ''\n").returncode != 0
