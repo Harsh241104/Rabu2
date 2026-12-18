@@ -3,7 +3,7 @@
 from time import monotonic, sleep
 from typing import Any
 
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QPushButton
 
 from rabu.desktop.panels import ToolsDialog
 from rabu.desktop.window import RabuWindow
@@ -18,15 +18,24 @@ def verify_demo(mode: GuidanceMode) -> int:
     app.processEvents()
     if not window._floating.isVisible() or window._floating.sprite.pixmap().isNull():
         return 13
-    window._pet_action("Open tutor")
-    app.processEvents()
+    window._pet_action("Home")
+    home = window._home
+    if not home.isVisible() or window._thread is not None:
+        return 14
+    for title in (
+        "Learn",
+        "Try a bug hint" if mode == GuidanceMode.BUG else "Try a guided workflow",
+    ):
+        choices = home.scroller.widget().findChildren(QPushButton)
+        match = [b for b in choices if (b.text() or b.accessibleName()) == title]
+        if len(match) != 1 or not match[0].isVisible():
+            return 15
+        match[0].click()
+        app.processEvents()
     if not window._pet.isVisible() or window._pet.grab().isNull():
         return 2
-    window._analyze.click()
-    app.processEvents()
-    if not window._capture.isVisible() or window._choose_button.isVisible():
+    if window._choose_button.isVisible():
         return 3
-    window._capture.click()
     deadline = monotonic() + 15
     while window._thread is not None and monotonic() < deadline:
         app.processEvents()

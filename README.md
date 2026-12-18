@@ -12,7 +12,7 @@ Extract the entire ZIP. From the folder containing `Rabu`, run
 
 ## Build with Codex
 
-The 0.1.1 Windows candidate adds a per-user MSI. The public v0.1.0 download
+The 0.1.2 local candidate includes Companion Home, Exam Companion and a per-user MSI. The public v0.1.0 download
 above remains a portable ZIP. The MSI creates **Rabu** and **Rabu Offline Demo**
 Start menu entries. Launching from those entries uses `%LOCALAPPDATA%\Rabu`
 for study data and settings. Existing portable history stays in its original
@@ -24,8 +24,8 @@ See [Windows build and signing checks](docs/TESTING.md#windows-installer).
 Start with the [Codex Evidence Pack](docs/RELEASE_EVIDENCE.md#codex-evidence-pack)
 for the lifecycle map, model records, verification results and open submission gaps.
 For a Windows walkthrough, follow [Quick start](#quick-start), then run
-`python -m rabu.desktop_entry --demo-mode`. Open Fird, choose **Analyze**,
-select a bundled scenario and run it. Try advancing a workflow step or
+`python -m rabu.desktop_entry --demo-mode`. Open Fird and select **Try a bug hint**
+or **Choose a lesson**. In v0.1.1, open **Analyze** to select a demo. Try advancing a workflow step or
 requesting a hint before revealing the solution. The [demo script](docs/DEMO_SCRIPT.md)
 describes the walkthrough. [Windows checks](https://github.com/Harsh241104/Rabu2/actions/workflows/windows.yml) build and verify the offline package.
 
@@ -45,6 +45,7 @@ Start with **Demo** to try a lesson. For your own work, launch normally. You can
 | Saved plans | Fixtures leave saved plans unchanged | Resume from the saved step | Create and resume plans |
 | Study outlines | Unavailable | Replay saved practice plans | Choose from eight trusted outlines |
 | Fird, gestures, quiet mode and focus timer | Fixed greeting and temporary preferences | Local | Local |
+| Exam Companion | Disabled | Local countdown and optional alerts | Local |
 | Reminders | Disabled | Local, including overdue alerts | Local |
 | Spaced review and quizzes | Resets on exit | Saved locally | Saved locally |
 | Python syntax checks | Local | Local | Local |
@@ -61,7 +62,17 @@ Start with **Demo** to try a lesson. For your own work, launch normally. You can
 
 ## Meet Fird
 
-Choose **Settings → Avatar** or right-click the pet and choose **Avatar**.
+[Preview Home with a sample exam](docs/screenshots/companion-home.png)
+
+In the 0.1.2 candidate, click Fird or press **Home** while the pet has focus.
+Choose a nickname, role and up to three cards, or select **Skip all** for Learn and Study.
+Use **Customize** to change them. **All tools** stays available even with no cards.
+The current lesson takes priority over a saved offline plan. **Learn** opens
+analysis choices and requires a separate approval for each input. In demo mode
+it offers the two built-in lessons. Demo preferences last until exit.
+
+Right-click Fird for **Settings**, **Hide to tray** or **Close**.
+Choose **Settings → Avatar and provider** in normal mode or **Choose avatar** in demo.
 Classic Fird is the default. Golden Fird uses the same tutor states and drag
 controls. Normal mode remembers the choice locally. Demo mode starts fresh.
 Use **Preview emotions → Movement** to try walking, running, jumping, sadness
@@ -74,9 +85,21 @@ The preview simulates events without monitoring other apps.
 
 ### Local reminders
 
-Right-click Fird and choose **Add reminder**. Enter a message and a local 24-hour time such as `16:30`. A time that has already passed schedules the reminder for tomorrow. Pending messages stay in `.data/reminders.sqlite3` until you dismiss the popup. Keep Rabu running for on-time alerts. Missed reminders appear when you next start the normal app.
+Open **Home → All tools → Reminders → Add reminder**. Enter a message and a local 24-hour time such as `16:30`. A time that has already passed schedules the reminder for tomorrow. Pending messages stay in `.data/reminders.sqlite3` until you dismiss the popup. Keep Rabu running for on-time alerts. Missed reminders appear when you next start the normal app.
 
 Fird gives a curious look when a reminder is within 15 minutes, then waves and shows a bubble and a plain-text popup when due. Gestures only play when the pet is available. Quiet mode keeps the popup and suppresses the bubble and gestures. Greetings vary by time of day. Demo mode keeps its fixed greeting and ignores reminders.
+
+### Exam Companion
+
+In normal mode, open **Study → Exam Companion** or **Settings → Exam Companion**.
+Save one exam name and date. An exact date shows days remaining, Today or Date passed.
+An approximate date is marked as estimated. The card menu and editor control
+**Show countdown** and **Exam reminders** independently. If hidden, open the
+editor from Settings or All tools. Reminders start off. Enabling them schedules
+future 9 AM local alerts seven days before, one day before and on the date.
+Disabling reminders cancels outstanding exam alerts. **Remove exam** asks for
+confirmation and clears only the exam and its alerts. The name and dates are
+stored locally and can appear in reminder popups, including in quiet mode.
 
 ### Pet controls
 
@@ -86,13 +109,13 @@ Open **Show study tools** for saved plans, history and Python syntax checks. In 
 
 For a smaller capture, choose **Select region...**, drag a rectangle and approve it. Cancel to share nothing. Region analysis skips desktop control metadata. For eligible full-display workflows on the primary monitor, **Analyze controls locally...** checks a label once after approval. A match cannot prove completion. You decide when to advance. Saved plans and selected images do not place live highlights on your desktop.
 
-Launch from source with `python -m rabu.desktop_entry --demo-mode` after installing the desktop dependencies. Click the floating pet or press Enter to open the tutor. Drag to move, right-click or press Shift+F10 for shortcuts, and select **Pet** to collapse the tutor without ending the session. **Analyze options** opens the choices without capturing anything.
+Launch from source with `python -m rabu.desktop_entry --demo-mode` after installing the desktop dependencies. Press Enter on the floating pet to open the tutor directly. Drag to move, press F1 for shortcuts, and select **Pet** to collapse the tutor without ending the session. **Analyze** opens the choices without capturing anything.
 
-Right-click the pet to start, pause, resume or cancel a focus timer. The default is 25 minutes. It runs only while Rabu is open. Quiet mode suppresses greetings and motion. Size, quiet mode and the last dragged pet position are local preferences. Demo runs ignore these preferences.
+Open **Study** on Home or under All tools to start, pause, resume or cancel a focus timer. The default is 25 minutes. It runs only while Rabu is open. Quiet mode suppresses greetings and motion. Size, quiet mode and the last dragged pet position are local preferences. Demo runs ignore these preferences.
 
 ### Review planner and practice
 
-Right-click Fird and choose **Review planner**, or open **Show study tools** in the tutor. Choose a topic or type your own, pick a revision date and save. **Start focus** starts a 15, 25, 45 or 60 minute timer for that topic. Only completed sessions count. You can cancel from the pet menu. A break reminder appears at the end.
+Choose **Study → Practice and review**, or open **Show study tools** in the tutor. Choose a topic or type your own, pick a revision date and save. **Start focus** starts a 15, 25, 45 or 60 minute timer for that topic. Only completed sessions count. You can cancel from Study. A break reminder appears at the end.
 
 Select a saved topic and mark it revised to schedule the next review in 1, 3, 7 and then 14 days. **Practice** offers 24 built-in questions across eight topics. Add your own questions for custom topics. Missed questions return after another question and flag their topic for review. The score summary prioritizes outstanding misses and then the historical error rate.
 
@@ -100,9 +123,9 @@ Normal runs remember topics, dates, review counts, completed minutes, practice o
 
 ### Minimize and restore
 
-Choose **Pet** to collapse the tutor while keeping your place. To hide both windows, right-click Fird and choose **Minimize to tray**, or click the tutor’s **−** button. Click the Rabu icon in the Windows notification area to restore it, or right-click the icon and choose **Restore Rabu**. If the tray is unavailable, Rabu minimizes to the taskbar.
+Choose **Pet** to collapse the tutor while keeping your place. To hide both windows, right-click Fird and choose **Hide to tray**, or click the tutor’s **−** button. Click the Rabu icon in the Windows notification area to restore it, or right-click the icon and choose **Restore Rabu**. If the tray is unavailable, Rabu minimizes to the taskbar.
 
-**Exit** closes Rabu. Resume saved focus time manually after reopening. Closed time earns no credit. Pending reminders remain saved until the next normal launch.
+**Close** on the pet menu exits Rabu. Resume saved focus time manually after reopening. Closed time earns no credit. Pending reminders remain saved until the next normal launch.
 
 ## Keyboard shortcuts
 
@@ -110,6 +133,7 @@ These work while Rabu has focus. Text fields and open dialogs can handle keys th
 
 | Keys | Action |
 | --- | --- |
+| Home on Fird | Open Companion Home |
 | Enter or Space on Fird | Open the tutor |
 | Shift+F10 or Menu on Fird | Open the pet menu |
 | F1 | Show shortcuts |
@@ -138,7 +162,7 @@ python -m venv .venv
 python -m pip install -e ".[desktop,dev]"
 ```
 
-Try the offline tutor first. Click Fird, choose **Analyze**, select a scenario and click **Run selected demo**.
+Try the offline tutor first. Choose **Try a bug hint** or **Choose a lesson**.
 
 ```powershell
 python -m rabu.desktop_entry --demo-mode
@@ -285,7 +309,7 @@ milestones and [agent instructions](AGENTS.md) for the coding workflow.
 
 ![Fird’s gallery of twelve poses, including thinking, pointing and sleeping](docs/screenshots/fird.png)
 
-Right-click the floating pet and choose **Preview emotions** in a build that includes the gallery. Select a tile to replay its gesture or choose **Play all** for one pass. Fird breathes and blinks between gestures. Fird follows pointer movements inside the pet window. Clicking him opens the tutor with a playful reaction when idle. After nine seconds he adjusts his straps, then looks around at about 30 seconds, stretches and yawns. At 90 seconds Fird snores once and keeps blowing bubbles while visibly asleep. Disable **Sleep sound** in the pet menu to keep the bubbles, or use **Quiet mode** to disable both. The preview has its own **Sound** switch. The gallery runs separately from guidance and uses no screen capture or provider. From the project environment, run `python -m rabu.desktop_entry --preview-emotions`.
+Right-click the floating pet and choose **Settings → Preview emotions** in a build that includes the gallery. Select a tile to replay its gesture or choose **Play all** for one pass. Fird breathes and blinks between gestures. Fird follows pointer movements inside the pet window. Press Enter on Fird for the tutor and a playful reaction when idle. After nine seconds he adjusts his straps, then looks around at about 30 seconds, stretches and yawns. At 90 seconds Fird snores once and keeps blowing bubbles while visibly asleep. Disable **Sleep sound** in Settings to keep the bubbles, or use **Quiet mode** to disable both. The preview has its own **Sound** switch. The gallery runs separately from guidance and uses no screen capture or provider. From the project environment, run `python -m rabu.desktop_entry --preview-emotions`.
 
 Select **Reaching** to watch the crouch, jump and landing. **Pointing** shows a teaching stick. During a workflow Rabu uses the pointer for a highlighted step and reaches on steps without a target. The on-screen marker identifies the actual target. The stick is a local gesture. For the standing loop, select **Idle** and let the backpack adjustment finish.
 

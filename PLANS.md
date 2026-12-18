@@ -206,6 +206,87 @@ Run these checks when finishing the project, before public release. Keep develop
 - [ ] **Clean Windows PC (pending).** Set up the distributed package on a clean machine without development tools or API keys. Launch Rabu and complete both offline demos.
 - [ ] **Memory and CPU during AI analysis (pending).** Record idle, active and peak working set and CPU usage during repeated live analyses. Check whether resource use settles after each session and report local model usage separately.
 
+## Companion submission plan
+
+On 18 December 2026 the 0.1.2 working tree on `feature/companion-home` implements Home and one optional exam. Local simulated checks passed. The remaining release gates include a trusted signature and physical Windows acceptance with protections enabled. See [release evidence](docs/RELEASE_EVIDENCE.md).
+
+The following estimates are from 15 December. The published v0.1.1 beta and the browser previews
+are separate from the work below. Estimates assume one developer, existing
+assets and a working Windows build. They include focused tests. Stop at a
+passing gate if the submission window is short.
+
+| Order | Deliverable and acceptance check | Working days |
+| --- | --- | --- |
+| 1 | Redesign the existing master experience first. Use the English card layout without sidebar, clear navigation and a short skippable welcome. Preserve both offline demos. | 3–5 |
+| 2 | Test keyboard, scaling, consent and recovery. Package and retest on a physical Windows PC with protections enabled. | 1–2 |
+| 3 | First new feature after the UI passes is Exam Companion. Include it only if the existing demo remains stable and the release can be retested. | 1–2 |
+
+UI and regression work totals 4–7 working days. With the exam card allow
+5–9 days, excluding signing, Store review and access to a second PC. Keep
+the existing submission candidate available until a replacement passes.
+An unsigned executable was blocked by Smart App Control on a tester's PC.
+A passing hosted installer test does not resolve that distribution blocker.
+
+### Competition UI and acceptance checks
+
+- Left-click Fird for Home. Use a greeting, up to three selected cards and
+  real resumable work when available. Keep history, saved plans, reminders,
+  avatar controls, Python verification and keyboard help reachable. Put
+  screen help under Learn. Require explicit Analyze consent every time.
+  Right-click offers Settings, Hide to tray and Close. Do not show inactive
+  chat or future tools. Use solid theme surfaces before advanced glass effects.
+- Three optional prompts at most for the initial UI. Ask preferred name,
+  what the user does and which features should appear. Suggest locally and
+  let the user decide. Skip all uses defaults. Put nickname, personality
+  and startup in Settings as available. Offer exam setup separately.
+- Use one card registry and stable order. Test all eight visibility masks
+  for three initial cards including none, one and all. Ensure a recovery
+  action for zero cards, keyboard access, no duplicated actions and saved
+  selection after restart. Sample light/dark, demo/normal and scaling in
+  pairs. Check both offline lessons end to end without credentials.
+- Retain existing profile locations in this UI pass. For new preferences
+  use minimal local feature data. No mandatory folder prompt or migration.
+  See [Decision 037](docs/DECISIONS.md#decision-037---plan-user-controlled-companion-storage).
+
+### Exam Companion in the local candidate
+
+One optional editable exam. Ask for name and exact or approximate date
+when the user adds it. Show days for exact dates and mark estimates clearly.
+Provide independent Show countdown and Exam reminders toggles in the card
+menu and Settings. Reminders default off. Stop pending reminders on disable.
+Remove exam requires confirmation and clears its stored data and reminders.
+Test date changes, today, past dates, restart and disable. Defer desktop widgets.
+
+### Later features outside the competition baseline
+
+- Offer English command buttons for study, focus, help and quizzes. Route
+  locally to a known feature. Clarify ambiguity. Personal conversation needs
+  an explicit online chat mode and configured provider. Show the destination
+  before sending. Never forward unmatched commands automatically or execute
+  model output. Keep screenshots behind a separate Analyze approval.
+- Try Ctrl+Alt+R as a configurable three-key shortcut. Check availability,
+  offer rebinding and test both warm and cold starts. No globally unique
+  combination is assumed. Show the actual working binding in the greeting.
+- Offer Disabled (default), Desktop, Tray or Greet and exit at sign-in.
+  Greet and exit briefly shows Fird and a shortcut hint, then terminates
+  Rabu completely. Verify no resident process. Cold launch needs a separate
+  Windows shortcut. Explain that reminders cannot run after exit. Measure
+  tray wakeups and battery separately. Respect Quiet and reduced motion.
+- Budget 2–3 days for the initial shortcut, startup and local suggestions
+  prototype. Estimate managed online chat separately. Guide users through
+  optional provider configuration or local model setup without automatic
+  downloads or remote fallback.
+- Budget 2–4 days for optional custom storage, migration and deletion tests.
+- Budget 3–5 more days for a movable widget with Glass, Minimal and Fird
+  styles, position recovery, optional detail and visibility controls.
+- Budget 2–4 days for normal focus with a study companion animation,
+  breaks and celebration. Respect reduced motion. Gentle, Friendly (default),
+  Savage (opt-in) and Silent control tone. Offer a mixed reminder style,
+  avoid repeated lines and let silence override reminders.
+- Budget 1–2 days for a static setup site with a versioned demo walkthrough,
+  Windows installation limits, personal API key and local model setup,
+  privacy, troubleshooting and feedback. Never collect credentials there.
+
 ## Future plan for the desktop companion startup
 
 Start with students and beginner developers on Windows. Test whether Fird
@@ -223,6 +304,18 @@ These are proposed milestones beyond the MVP. Estimates are provisional.
 | 7. Launch | Prepare the website, support channel, privacy policy, terms and licence audit. Measure provider costs and willingness to pay before offering subscriptions. | 2–3 weeks |
 
 ### Beta decisions
+
+- Defer strict study restrictions. Ask for choices each session, allow an
+  emergency exit and investigate opt-in browser controls separately. No
+  background screen or webcam monitoring. Keep camera proposals outside MVP.
+- Explore multiple exams, movable dashboard cards, multilingual conversation,
+  more character activities and an entrance animation. Add online quote
+  refresh only with permission. Validate and save distinct replacements
+  before retiring overused entries. Keep the offline collection on failure.
+- Research resource-based study plans using user-approved links or read-only
+  files. Ask before sending content externally. Cache validated plans for
+  offline use. Investigate managed AI only after privacy, abuse limits,
+  service costs and support ownership are defined.
 
 - Benchmark proposed targets on named hardware. Aim for idle CPU below 1%,
   idle RAM below 150 MB, startup under 3 seconds, installer below 100 MB

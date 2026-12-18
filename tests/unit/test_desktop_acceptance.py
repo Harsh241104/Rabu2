@@ -43,7 +43,7 @@ def test_pet_keyboard_and_tray(qtbot):
     pet = window._floating
     qtbot.keyClick(pet, Qt.Key.Key_F10, Qt.KeyboardModifier.ShiftModifier)
     qtbot.waitUntil(pet.menu.isVisible)
-    action = next(a for a in pet.menu.actions() if a.text() == "Minimize to tray")
+    action = next(a for a in pet.menu.actions() if a.text() == "Hide to tray")
     for _ in pet.menu.actions():
         if pet.menu.activeAction() == action:
             break

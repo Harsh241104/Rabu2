@@ -11,6 +11,8 @@ Use this map to locate the implementation for each product feature.
 
 ## Frontend and desktop shell
 
+- Companion Home, setup, settings and exam editor in `src/rabu/desktop/home.py`. Local exam dates and reminder transactions in `src/rabu/reminders.py`.
+
 - Desktop launcher and tutor navigation in `src/rabu/desktop_entry.py` and `src/rabu/desktop/window.py`
 - Active Fird widget, gestures, focus timer, reminder dialogs, tray and gallery in `src/rabu/desktop/floating.py`
 - Avatar selection and sheet decoding in `src/rabu/desktop/avatars.py`. Golden frames in `src/rabu/desktop/golden/`. Classic frames and sound in `src/rabu/desktop/companion.png` and `src/rabu/desktop/snore.wav`. Model and motion sources live under `assets/rabu3d/`.

@@ -9,11 +9,13 @@ python -m rabu --desktop --demo-mode --scenario workflow
 
 Both demos use local JSON fixtures. They require no credentials, provider connection, Ollama installation or screenshot. Without `--desktop`, the CLI prints the first guidance item and exits.
 
-Click the pet or press Enter to open the tutor. F1 shows shortcuts. Ctrl+Shift+A opens choices without capture. Tab to the demo action and press Space. Ctrl+Right advances, Ctrl+Shift+R repeats and Esc closes actions or collapses the tutor. Use Tab and Space to reveal the fourth hint explicitly. Right-click or Shift+F10 opens the pet menu.
+Click the pet or press Home for the dashboard. Select **Learn** for the two offline lessons. Enter on the pet opens the tutor directly. F1 shows shortcuts. Ctrl+Shift+A opens choices without capture. Tab to the demo action and press Space. Ctrl+Right advances, Ctrl+Shift+R repeats and Esc closes actions or collapses the tutor. Use Tab and Space to reveal the fourth hint explicitly. Right-click or Shift+F10 opens the pet menu.
 
 ## Simple/Bug
 
-1. Open **Analyze**, choose **Simple/Bug demo** and click **Run selected demo**.
+The source demo opens directly in the tutor. If collapsed, press Enter on Fird to reopen it or choose **Resume guidance** on Home during a lesson. For v0.1.1, use **Analyze** and **Run selected demo** instead of the new lesson buttons.
+
+1. Click **Try a bug hint** or open **Choose a lesson**, select **Simple/Bug demo** and click **Start lesson**.
 2. Read the first nudge. Click **Repeat** and show that the level stays the same.
 3. Use **Next** twice to reach the structural clue. Confirm Next is now disabled.
 4. Click **Reveal** to request level 4. Tutor Mode leaves project files untouched.
@@ -21,7 +23,7 @@ Click the pet or press Enter to open the tutor. F1 shows shortcuts. Ctrl+Shift+A
 
 ## Complex Workflow
 
-1. Open **Analyze**, choose **Complex Workflow demo** and click **Run selected demo**.
+1. Open **Choose a lesson**, select **Complex Workflow demo** and click **Start lesson**.
 2. Show the first step of the 12-step Blender fixture, its highlight and the ignored features.
 3. Advance with **Next** and show the changing progress bar. These fixture steps demonstrate navigation and do not control Blender.
 4. Click **End Session**. Show the native flow diagram, then open **History** to review the session.
@@ -33,11 +35,11 @@ Use the regular desktop app and a synthetic test image. Choose **Settings** to s
 
 ## Optional companion walkthrough
 
-1. Press Esc to return to Fird. Open the pet menu with Shift+F10 and select **Review planner**. Save a revision topic and try **Practice**. Demo progress resets on exit.
-2. Choose **Preview emotions** and select a pose. Return to the pet, select **Minimize to tray** and click the Rabu icon to restore it.
-3. Show **Quiet mode** and the focus timer. Cancel the timer before ending the walkthrough.
+1. Press Esc to return to Fird. Click Fird and select **Study → Practice and review**. Save a revision topic and try **Practice**. Demo progress resets on exit.
+2. Choose **Settings → Preview emotions** and select a pose. Return to the pet, right-click and select **Hide to tray** and click the Rabu icon to restore it.
+3. Show **Quiet mode** in Settings and the focus timer in Study. Cancel the timer before ending the walkthrough.
 
-**Add reminder** and connected chapter fetching are absent in the demo. For a separate reminder check, launch normally in a clean working directory and follow [Testing](TESTING.md#companion-regression-checks).
+Exam Companion, **Add reminder** and connected chapter fetching are absent in the demo. For a separate reminder check, launch normally in a clean working directory and follow [Testing](TESTING.md#companion-regression-checks).
 
 ## Offline launch rehearsal
 

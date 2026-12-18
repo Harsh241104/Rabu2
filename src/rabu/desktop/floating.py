@@ -12,6 +12,7 @@ from uuid import uuid4
 
 from PySide6.QtCore import QEvent, QLockFile, QPoint, QPointF, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import (
+    QAction,
     QActionGroup,
     QColor,
     QContextMenuEvent,
@@ -468,8 +469,10 @@ class FloatingPet(QWidget):
         self.study.timeout.connect(self._break_due)
         self.tray: QSystemTrayIcon | None = None
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self.setAccessibleName("Fird. Press Enter for tutor or Shift F10 for shortcuts.")
-        self.setToolTip("Open tutor · Drag to move · Right-click for shortcuts")
+        self.setAccessibleName(
+            "Fird. Press Home for dashboard, Enter for tutor or Shift F10 for settings."
+        )
+        self.setToolTip("Open Home · Drag to move · Right-click for settings")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setMouseTracking(True)
         self._gesture = 0
@@ -511,58 +514,27 @@ class FloatingPet(QWidget):
         QMenu::item:selected { background:#67efba; color:#102836; }
         QMenu::separator { height:1px; margin:4px; background:#395563; }
         """)
-        for name in (
-            "Open tutor",
-            "Analyze options",
-            "Review planner",
-            "Study",
-            "Saved plans",
-            "History",
-            "Verify Python",
-            "Settings",
-            "Preview emotions",
-            "Shortcuts",
-            "Exit",
-        ):
-            if name == "Study" and demo:
-                continue
-            if name in ("Saved plans", "Exit"):
-                self.menu.addSeparator()
-            if name == "Exit":
-                self.menu.addAction("Minimize to tray").triggered.connect(self.minimize)
-                avatars = self.menu.addMenu("Avatar")
-                group = QActionGroup(avatars)
-                self.avatar_actions = {}
-                for key, label in AVATARS.items():
-                    option = avatars.addAction(label)
-                    option.setCheckable(True)
-                    group.addAction(option)
-                    option.triggered.connect(lambda checked=False, k=key: self.choose_avatar(k))
-                    self.avatar_actions[key] = option
-                saved = self.prefs.value("avatar", "classic") if self.prefs else "classic"
-                self.sprite.set_avatar(saved if saved in AVATARS else "classic")
-                self.avatar_actions[self.sprite.avatar].setChecked(True)
-                sizes = self.menu.addMenu("Pet size")
-                for label, pixels in (("Small", 130), ("Medium", 166), ("Large", 206)):
-                    sizes.addAction(label).triggered.connect(
-                        lambda checked=False, n=pixels: self.requested.emit(str(n))
-                    )
-                sound = self.menu.addAction("Sleep sound")
-                sound.setCheckable(True)
-                sound.setChecked(self.sprite.sound)
-                sound.toggled.connect(self._sound)
-                quiet = self.menu.addAction("Quiet mode")
-                quiet.setCheckable(True)
-                quiet.setChecked(self.sprite.quiet)
-                quiet.toggled.connect(self._quiet)
-                self.focus_action = self.menu.addAction("Start 25-minute focus")
-                self.focus_action.triggered.connect(self.toggle_study)
-                self.pause_action = self.menu.addAction("Pause focus")
-                self.pause_action.triggered.connect(self.pause_focus)
-                self.pause_action.setVisible(False)
-                self.menu.addSeparator()
-            action = self.menu.addAction(name)
-            action.triggered.connect(lambda checked=False, title=name: self.requested.emit(title))
+        self.menu.addAction("Settings").triggered.connect(
+            lambda: self.requested.emit("Home settings")
+        )
+        self.menu.addAction("Hide to tray").triggered.connect(self.minimize)
+        self.menu.addAction("Close").triggered.connect(lambda: self.requested.emit("Exit"))
+
+        group = QActionGroup(self)
+        self.avatar_actions = {}
+        for key, label in AVATARS.items():
+            option = QAction(label, group)
+            option.setCheckable(True)
+            option.triggered.connect(lambda checked=False, k=key: self.choose_avatar(k))
+            self.avatar_actions[key] = option
+        saved = self.prefs.value("avatar", "classic") if self.prefs else "classic"
+        self.sprite.set_avatar(saved if saved in AVATARS else "classic")
+        self.avatar_actions[self.sprite.avatar].setChecked(True)
+        self.focus_action = QAction("Start 25-minute focus", self)
+        self.focus_action.triggered.connect(self.toggle_study)
+        self.pause_action = QAction("Pause focus", self)
+        self.pause_action.triggered.connect(self.pause_focus)
+        self.pause_action.setVisible(False)
 
         self.reminders: Reminders | None = None
         self.alert_timer = QTimer(self)
@@ -570,9 +542,6 @@ class FloatingPet(QWidget):
         self._soon = False
         self._unacked: set[int] = set()
         if not demo:
-            action = self.menu.addAction("Add reminder")
-            self.menu.insertAction(self.focus_action, action)
-            action.triggered.connect(self._add_alert)
             self.alert_timer.start(5000)
 
     def _store(self) -> Reminders:
@@ -889,7 +858,7 @@ class FloatingPet(QWidget):
                     "analyzing": "Preparing guidance...",
                     "completed": "Nice work! View summary",
                     "error": "Open tutor to try again",
-                }.get(state, "Click to resume guidance")
+                }.get(state, "Enter to resume guidance")
             )
 
     def minimize(self) -> None:
@@ -932,6 +901,8 @@ class FloatingPet(QWidget):
     def keyPressEvent(self, event: QKeyEvent) -> None:
         if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
             self.requested.emit("Open tutor")
+        elif event.key() == Qt.Key.Key_Home:
+            self.requested.emit("Home")
         elif event.key() == Qt.Key.Key_Menu or (
             event.key() == Qt.Key.Key_F10 and event.modifiers() & Qt.KeyboardModifier.ShiftModifier
         ):
@@ -1023,7 +994,7 @@ class FloatingPet(QWidget):
             if self._dragging and self.prefs:
                 self.prefs.setValue("position", self.window().pos())
             if not self._dragging:
-                self.requested.emit("Open tutor")
+                self.requested.emit("Home")
 
 
 class EmotionPreview(QDialog):
