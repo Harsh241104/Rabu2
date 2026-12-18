@@ -299,3 +299,19 @@ popup may remain until dismissed. Removal requires confirmation. There
 is no background helper after exit. On restart, missed alerts may arrive
 together. Custom storage, startup registration and desktop widgets stay
 outside this submission.
+
+## Decision 039 - Bind provider keys to endpoints and avoid image copies
+
+A Windows environment override could redirect an API key from a different
+provider in the local configuration. Load each route as a pair. When a process
+sets only a key, ignore the file URL for that route. Import a file key alongside
+a process URL only when the file declares the same URL. Keep provider variables
+out of OCR and Ollama child processes. Users who split a key and URL across
+settings may need to move them together before connecting.
+
+Extend Decision 024 to selected images and demo fixtures. Encode images in
+memory, keep originals intact and retain cleanup for legacy disposable paths.
+This avoids temporary files but may increase peak memory during PNG encoding.
+The 15-second admission limit, one-shot approval and cloud review stay in place.
+Regression tests cover both routes, child environments, file preservation and
+archive exclusions. Physical Windows acceptance remains separate.

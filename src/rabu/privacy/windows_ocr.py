@@ -5,6 +5,8 @@ import os
 import subprocess
 from pathlib import Path
 
+from rabu.config import helper_environment
+
 # Only the static script appears in the command line. Image data travels via stdin.
 _OCR = r"""
 $ErrorActionPreference = 'Stop'
@@ -55,6 +57,7 @@ def mask_cloud_image(data: bytes) -> bytes:
         result = subprocess.run(
             [str(powershell), "-NoProfile", "-NonInteractive", "-Command", _OCR],
             input=data,
+            env=helper_environment(),
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             timeout=12,

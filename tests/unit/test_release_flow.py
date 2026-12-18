@@ -114,9 +114,13 @@ def test_mask_covers_full_row_and_removes_metadata(monkeypatch):
     buffer = QBuffer()
     buffer.open(QIODevice.OpenModeFlag.WriteOnly)
     assert image.save(buffer, "PNG")
-    monkeypatch.setattr(
-        subprocess, "run", lambda *a, **kw: subprocess.CompletedProcess([], 0, b"[[20,10]]")
-    )
+    monkeypatch.setenv("RABU_PROVIDER_API_KEY", "test-only")
+
+    def simulate_ocr(*args, **kwargs):
+        assert "RABU_PROVIDER_API_KEY" not in kwargs["env"]
+        return subprocess.CompletedProcess([], 0, b"[[20,10]]")
+
+    monkeypatch.setattr(subprocess, "run", simulate_ocr)
     masked = QImage.fromData(mask_cloud_image(bytes(buffer.data())))
     assert masked.pixelColor(99, 24).name() == "#000000"
     assert masked.pixelColor(0, 50).name() == "#ffffff"

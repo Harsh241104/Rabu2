@@ -1,33 +1,33 @@
-# Project Rabu
+# Rabu
 
-Rabu is a privacy-first Windows desktop learning and software-workflow companion.
-It analyzes a screenshot only after the user clicks **Analyze**, then provides
-Socratic hints or a one-step-at-a-time workflow roadmap through a lightweight
-desk pet.
+A Windows study companion that helps you debug with questions and work through a task one step at a time. Try both lessons offline without a screenshot, account or API key.
 
-[Download Windows ZIP](https://github.com/Harsh241104/Rabu2/releases/download/v0.1.0/Rabu-Windows.zip) | [28-second tour](https://github.com/Harsh241104/Rabu2/releases/download/v0.1.0/Rabu-tour.mp4) | [Release and checksum](https://github.com/Harsh241104/Rabu2/releases/tag/v0.1.0)
+[Download stable v0.1.0 for Windows](https://github.com/Harsh241104/Rabu2/releases/download/v0.1.0/Rabu-Windows.zip) · [Checksum and release notes](https://github.com/Harsh241104/Rabu2/releases/tag/v0.1.0) · [Run from source](#quick-start)
 
-Extract the entire ZIP. From the folder containing `Rabu`, run
-`.\Rabu\Rabu.exe --demo-mode` in PowerShell. No Python or API key is required.
+**Companion Home preview · 0.1.2 candidate**
+
+The dashboard below is available from source. The stable ZIP has the earlier tutor interface.
+
+![In Companion Home, select Learn, try a bug hint and press Next to get a clue about Boolean logic.](docs/screenshots/companion-home.gif)
+
+[Read the walkthrough](docs/DEMO_SCRIPT.md) · [View a still image](docs/screenshots/companion-home.png) · [Watch the stable version tour](https://github.com/Harsh241104/Rabu2/releases/download/v0.1.0/Rabu-tour.mp4)
+
+## Choose a Windows build
+
+| Version | How to try it |
+| --- | --- |
+| **Stable 0.1.0** | [Download the portable ZIP](https://github.com/Harsh241104/Rabu2/releases/download/v0.1.0/Rabu-Windows.zip). Extract the entire archive, open PowerShell in the folder containing `Rabu` and run `.\Rabu\Rabu.exe --demo-mode`. No Python installation needed. |
+| **Beta 0.1.1** | [Public prerelease](https://github.com/Harsh241104/Rabu2/releases/tag/v0.1.1) with a per-user Windows installer. Open **Analyze** to choose a demo. |
+| **Candidate 0.1.2** | [Run the source](#quick-start) for Companion Home and study tools. The local ZIP and MSI are test builds. There is no public 0.1.2 release. |
+
+The installer creates **Rabu** and **Rabu Offline Demo** Start menu entries.
+Launching from those entries uses `%LOCALAPPDATA%\Rabu` for study data and settings.
+Portable history stays in its original working directory. Uninstalling leaves personal files in place.
+See [Windows build checks](docs/TESTING.md#windows-installer).
 
 ## Build with Codex
 
-The 0.1.2 local candidate includes Companion Home, Exam Companion and a per-user MSI. The public v0.1.0 download
-above remains a portable ZIP. The MSI creates **Rabu** and **Rabu Offline Demo**
-Start menu entries. Launching from those entries uses `%LOCALAPPDATA%\Rabu`
-for study data and settings. Existing portable history stays in its original
-working directory. The installer leaves personal files in place when removed.
-
-Unsigned builds are for testing. No automatic update task is registered.
-See [Windows build and signing checks](docs/TESTING.md#windows-installer).
-
-Start with the [Codex Evidence Pack](docs/RELEASE_EVIDENCE.md#codex-evidence-pack)
-for the lifecycle map, model records, verification results and open submission gaps.
-For a Windows walkthrough, follow [Quick start](#quick-start), then run
-`python -m rabu.desktop_entry --demo-mode`. Open Fird and select **Try a bug hint**
-or **Choose a lesson**. In v0.1.1, open **Analyze** to select a demo. Try advancing a workflow step or
-requesting a hint before revealing the solution. The [demo script](docs/DEMO_SCRIPT.md)
-describes the walkthrough. [Windows checks](https://github.com/Harsh241104/Rabu2/actions/workflows/windows.yml) build and verify the offline package.
+The [Codex Evidence Pack](docs/RELEASE_EVIDENCE.md#codex-evidence-pack) covers development, verification and remaining checks. [Windows CI](https://github.com/Harsh241104/Rabu2/actions/workflows/windows.yml) builds the package and exercises the offline demos.
 
 [Quick start](#quick-start) · [Modes](#choose-a-mode) · [Shortcuts](#keyboard-shortcuts) · [Provider setup](#online-provider-setup) · [Privacy](#privacy-and-scope)
 
@@ -77,7 +77,6 @@ Classic Fird is the default. Golden Fird uses the same tutor states and drag
 controls. Normal mode remembers the choice locally. Demo mode starts fresh.
 Use **Preview emotions → Movement** to try walking, running, jumping, sadness
 and four pointer directions. Fast horizontal drags switch to running.
-
 
 [Preview the gestures](docs/fird-soft/Personality/Motion.webp) or open the
 [offline motion studio](docs/fird-soft/Personality/Preview.html) from a local checkout.
@@ -154,35 +153,30 @@ For screen-based workflows, select **Request a 10-step roadmap** before choosing
 
 ## Quick start
 
-Use Windows and Python 3.11 or newer. From PowerShell from the repository root, run the following commands.
+For the **0.1.2 source preview**, use Windows, Git and Python 3.11 or newer.
+Open PowerShell. Skip the first two commands if you are already in the repository root.
 
 ```powershell
+git clone https://github.com/Harsh241104/Rabu2.git
+Set-Location Rabu2
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -e ".[desktop,dev]"
+.\.venv\Scripts\python.exe -m pip install -e ".[desktop,dev]"
+.\.venv\Scripts\python.exe -m rabu.desktop_entry --demo-mode
 ```
 
-Try the offline tutor first. Choose **Try a bug hint** or **Choose a lesson**.
+The demo opens in the tutor. To follow the GIF, choose **Pet**, click Fird,
+then choose **Learn → Try a bug hint → Next**. For the second lesson, choose
+**Try a guided workflow** under Learn. Demo mode ignores provider settings.
+
+For local reminders, exams and saved progress, close the demo and launch the regular app.
 
 ```powershell
-python -m rabu.desktop_entry --demo-mode
+.\.venv\Scripts\python.exe -m rabu.desktop_entry
 ```
 
-For reminders, persistent study progress and provider settings, launch the normal app with `python -m rabu.desktop_entry` or use the helper script.
-
-```powershell
-.\scripts\start_rabu.ps1
-```
-
-If PowerShell blocks local scripts, run this once in a user-owned PowerShell
-session, or launch the script with `powershell -ExecutionPolicy Bypass`:
-
-```powershell
-Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-```
-
-The execution-policy command is only a PowerShell setup step; it is not the
-Rabu application itself.
+The short `python` commands below assume the virtual environment is active.
+You can use `.\.venv\Scripts\python.exe` directly for every command without
+changing PowerShell policy. See [provider setup](#online-provider-setup) for optional connected analysis.
 
 ## Desktop controls
 
@@ -227,7 +221,10 @@ RABU_PROVIDER_FALLBACK_MODEL=qwen2.5vl:3b
 RABU_PROVIDER_FALLBACK_TIMEOUT=120
 ```
 
-For a chat endpoint set `RABU_PROVIDER_MODEL` as well. Restart Rabu after editing the file. Existing environment variables take priority over file entries.
+Set the endpoint and its key together in the same place for each provider.
+The current source skips a file key when the environment selects a different URL.
+An environment key alone cannot be paired with a URL from the file.
+Restart Rabu after editing the file.
 
 Local primary and fallback endpoints default to 120 seconds. A remote primary defaults to 30 seconds. An explicit primary timeout also applies to a remote fallback unless you set its own timeout. Transient HTTP retries and text-only corrections use the time remaining for that provider. A fallback has its own budget.
 
@@ -244,7 +241,7 @@ python -m rabu --analyze .\approved-screen.png --plan-id first-analysis
 ```
 
 Rabu sends the redacted image only after this explicit Analyze action. It
-removes the temporary copy immediately after reading it and saves the validated CLI plan under `.data/plans/`.
+reads the selected image in memory, preserves the original and saves the validated CLI plan under `.data/plans/`.
 
 When a request reaches a configured local Ollama endpoint on port 11434, Rabu checks availability and starts `ollama serve` if needed. Demo mode and offline replay never start Ollama.
 
@@ -269,7 +266,7 @@ The build script produces `dist\Rabu`, a verified ZIP and a SHA-256 file. Choose
 .\dist\Rabu\Rabu.exe --demo-mode --scenario workflow
 ```
 
-Click **Analyze**, choose a scenario and click **Run selected demo**. Use **Next** to advance, **Reveal** to request the full bug resolution, and **End Session** to read the local summary. Replace `--demo-mode` with `--verify-demo` for an automated check that exits with code 0 on success and writes demo history under the working directory.
+In the source build, use **Choose a lesson**, select the scenario and click **Start lesson**. Use **Next** to advance, **Reveal** to request the full bug resolution, and **End Session** to read the local summary. Replace `--demo-mode` with `--verify-demo` for an automated check that exits with code 0 on success and writes demo history under the working directory.
 
 If the executable fails to start, extract the full archive including `_internal`. If cloud analysis stops at the OCR check, verify that Windows has an OCR language installed for your profile. Local-only providers and offline demos do not require OCR. OCR can miss sensitive text. Crop or obscure private information before approving an image.
 

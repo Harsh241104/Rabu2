@@ -195,6 +195,10 @@ def test_approved_local_check_cancelled(qtbot, monkeypatch, tmp_path):
         "registration number: hidden",
         "-----BEGIN PRIVATE KEY-----\nhidden\n-----END PRIVATE KEY-----",
         "student_id=hidden",
+        'RABU_PROVIDER_FALLBACK_API_KEY="first hidden phrase"',
+        "DB_PASSWORD='first hidden phrase'",
+        "Authorization: Bearer hidden",
+        "postgres://user:hidden@example.test/db",
     ],
 )
 def test_mask_contextual_secrets(secret):

@@ -812,6 +812,19 @@ on a 0..1000 grid with positive dimensions, x+width <= 1000 and y+height <= 1000
 Do not include Markdown fences or commentary."""
 
 
+_HIGHLIGHT_SCHEMA: dict[str, Any] = {
+    "type": "OBJECT",
+    "nullable": True,
+    "properties": {
+        "x": {"type": "INTEGER"},
+        "y": {"type": "INTEGER"},
+        "width": {"type": "INTEGER"},
+        "height": {"type": "INTEGER"},
+    },
+    "required": ["x", "y", "width", "height"],
+}
+
+
 RESPONSE_SCHEMA: dict[str, Any] = {
     "type": "OBJECT",
     "properties": {
@@ -840,33 +853,13 @@ RESPONSE_SCHEMA: dict[str, Any] = {
                     "number": {"type": "INTEGER"},
                     "title": {"type": "STRING"},
                     "explanation": {"type": "STRING"},
-                    "highlight_target": {
-                        "type": "OBJECT",
-                        "nullable": True,
-                        "properties": {
-                            "x": {"type": "INTEGER"},
-                            "y": {"type": "INTEGER"},
-                            "width": {"type": "INTEGER"},
-                            "height": {"type": "INTEGER"},
-                        },
-                        "required": ["x", "y", "width", "height"],
-                    },
+                    "highlight_target": _HIGHLIGHT_SCHEMA,
                 },
                 "required": ["number", "title", "explanation"],
             },
         },
         "ignored_features": {"type": "ARRAY", "items": {"type": "STRING"}},
-        "highlight_target": {
-            "type": "OBJECT",
-            "nullable": True,
-            "properties": {
-                "x": {"type": "INTEGER"},
-                "y": {"type": "INTEGER"},
-                "width": {"type": "INTEGER"},
-                "height": {"type": "INTEGER"},
-            },
-            "required": ["x", "y", "width", "height"],
-        },
+        "highlight_target": _HIGHLIGHT_SCHEMA,
     },
     "required": ["mode", "title", "summary", "hints", "steps", "ignored_features"],
 }

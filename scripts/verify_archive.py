@@ -30,7 +30,20 @@ def verify(archive: Path, source: Path) -> str:
                     for p in parts
                 )
                 or Path(parts[-1]).suffix
-                in {".sqlite", ".sqlite3", ".db", ".blend", ".glb", ".bak", ".pem", ".key", ".ini"}
+                in {
+                    ".sqlite",
+                    ".sqlite3",
+                    ".db",
+                    ".blend",
+                    ".glb",
+                    ".bak",
+                    ".pem",
+                    ".key",
+                    ".ini",
+                    ".pfx",
+                    ".p12",
+                }
+                or parts[-1].endswith(("-wal", "-shm", "-journal"))
                 or (info.external_attr >> 16) & 0o170000 == 0o120000
             ):
                 raise ValueError("Unexpected archive entry")

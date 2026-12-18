@@ -2,6 +2,22 @@
 
 Updated 2026-12-18
 
+## Companion Home cleanup verification
+
+Source at `54e99b7` passed Ruff lint and formatting for 91 files, strict mypy
+for 60 application files and 284 offscreen tests. The baseline at `51e50d5`
+passed 268 tests. The [10-second walkthrough](screenshots/companion-home.gif)
+uses offscreen Qt widgets and a built-in bug fixture with an illustrative pointer.
+
+On Windows 11 build 26300 with Python 3.13.5 and PyInstaller 6.22.3,
+the first packaging invocation stopped when Windows PowerShell treated
+redirected build diagnostics as errors. A direct run in a fresh output
+folder passed archive validation and both extracted ZIP demo checks.
+The local ZIP was 49,547,966 bytes with SHA-256
+`d7d8097fcdc5c228673f4dcf79152575065a8e73e8d4581eac92d218c6823047`.
+This check did not publish a release, install an MSI, contact a live
+provider or exercise physical displays.
+
 ## Local 0.1.2 Companion Home candidate
 
 Built from the working tree on `feature/companion-home` based on

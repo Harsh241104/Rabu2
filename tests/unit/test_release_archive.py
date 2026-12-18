@@ -82,6 +82,10 @@ def test_package_assets(tmp_path):
         "Rabu/world.blend",
         "Rabu/user.sqlite3",
         "Rabu/.env",
+        "Rabu/_internal/.ENV.local",
+        "Rabu/identity.PFX",
+        "Rabu/identity.p12",
+        "Rabu/history.sqlite3-wal",
         "Rabu/rabu.EXE",
     ],
 )

@@ -42,7 +42,7 @@ The floating UI imports `rabu.reminders` directly for local scheduling. Every fi
 
 1. The user selects a route, optionally enters a task and explicitly approves a screen capture or image. The application consumes one
    approval before the capture adapter runs on the GUI thread.
-2. Live capture encodes directly to bytes through QBuffer. Read and immediately unlink disposable copies for selected images and fixtures. A selected source file stays intact. Only a full primary-display capture can request optional control labels. Desktop matching keeps labels local. The region picker selects geometry before acquisition and maps normalized results back into the display.
+2. Live capture and selected images use in-memory PNG encoding with Qt. Demo fixtures pass directly as bytes. Selected originals stay intact. Legacy adapters that return disposable paths still have their copies removed after reading, including on failure. Only a full primary-display capture can request optional control labels. Desktop matching keeps labels local. The region picker selects geometry before acquisition and maps normalized results back into the display.
 3. The worker takes the prepared bytes once. It rejects inputs that have
    waited 15 seconds or longer since preparation began. If a primary or
    fallback endpoint can be remote, local masking is mandatory. Missing
@@ -57,7 +57,7 @@ The floating UI imports `rabu.reminders` directly for local scheduling. Every fi
 ```text
 Approved screen capture or selected file
   → Consume one approval
-  → Encode live pixels in memory or read and remove a disposable copy
+  → Prepare approved image bytes in memory
   → Redact likely secrets
   → Configured online or local provider
   → Validate structured response
