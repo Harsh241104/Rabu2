@@ -46,7 +46,7 @@ QLineEdit:focus, QComboBox:focus { border-color: #6fffd2; }
 QProgressBar { border: none; border-radius: 3px; background: #254558; }
 QProgressBar::chunk { background: #6fffd2; border-radius: 3px; }
 QScrollArea, QScrollArea > QWidget > QWidget { border: none; background: transparent; }
-QPushButton#toolBtn { color: #9ddedb; background: transparent; padding: 5px 4px;
+QPushButton#toolBtn { color: #9ddedb; background: transparent; padding: 5px 4px; border: 2px solid transparent;
     border-radius: 5px; font-size: 12px; font-weight: 600; }
 QPushButton#toolBtn:hover { background: #133549; color: white; }
 QPushButton#toolBtn:disabled { color: #507480; }
@@ -67,7 +67,7 @@ QLabel#stateBadge {
 }
 QLabel#statusLabel {
     color: #f0f8ff;
-    font-size: 15px;
+    font-size: 17px;
     font-weight: 600;
 }
 QLabel#summaryLabel {
@@ -75,8 +75,8 @@ QLabel#summaryLabel {
     font-size: 12px;
 }
 QFrame#guidanceBox {
-    background-color: #0d2637;
-    border: 1px solid #234c61;
+    background-color: transparent;
+    border: none;
     border-radius: 12px;
 }
 QLabel#guidanceLabel {
@@ -143,7 +143,9 @@ def launch_desktop(*, demo_mode: bool = False, scenario: GuidanceMode = Guidance
     from PySide6.QtWidgets import QApplication, QMainWindow
 
     app = QApplication.instance() or QApplication([])
-    window = cast(QMainWindow, RabuWindow(demo_mode=demo_mode, scenario=scenario, floating=True))
+    window = cast(
+        QMainWindow, RabuWindow(demo_mode=demo_mode, scenario=scenario, floating=not demo_mode)
+    )
     window.show()
     return app.exec()
 
@@ -243,6 +245,7 @@ class RabuWindow:
                 self._positioned = False
                 QTimer.singleShot(0, self, self._fit_content)
                 self._demo_mode = demo_mode
+                self._demo_welcome = demo_mode
                 self._factory = ApplicationFactory(desktop=True, demo_mode=demo_mode)
 
                 card = QFrame()
@@ -329,9 +332,9 @@ class RabuWindow:
                 self._guidance_box = guidance_box
                 guidance_box.setObjectName("guidanceBox")
                 guidance_layout = QVBoxLayout(guidance_box)
-                guidance_layout.setContentsMargins(12, 10, 12, 10)
+                guidance_layout.setContentsMargins(0, 11, 0, 11)
                 self._guidance = QLabel(
-                    "Let's practice together. Choose Analyze to run a sample without sharing your screen."
+                    "I'll give you one hint at a time. You decide when to see the answer."
                     if demo_mode
                     else "I'm Fird. Choose Analyze to share this display or a single image. We'll take it one step at a time."
                 )
@@ -351,11 +354,17 @@ class RabuWindow:
                 self._analyze = QPushButton("Analyze")
                 self._analyze.setObjectName("primaryBtn")
                 self._capture = QPushButton("Capture this display + Analyze")
+                self._quick_demo = QPushButton()
+                self._quick_demo.setVisible(demo_mode)
                 if demo_mode:
-                    self._capture.setText("Run selected demo")
-                    self._status.setText("Offline demo ready")
-                    self._mode.setText("No capture or network needed")
-                    self._guidance.setText("Choose Analyze to try a bug hint or a guided workflow.")
+                    self._quick_demo.setObjectName("primaryBtn")
+                    self._quick_demo.clicked.connect(self._capture_and_analyze)
+                    self._analyze.setObjectName("secondaryBtn")
+                    self._analyze.setText("Choose a lesson")
+                    self._capture.setText("Start lesson")
+                    self._status.setText("Hi, I'm Fird!")
+                    self._mode.setText("Let's practice together.")
+                    self._route.setText("Offline demo  ·  No screen capture or API key")
                 self._capture.setObjectName("primaryBtn" if demo_mode else "secondaryBtn")
                 self._capture.setToolTip(
                     "Use local demo data"
@@ -380,6 +389,9 @@ class RabuWindow:
                 self._scenario.addItem("Complex Workflow demo", GuidanceMode.WORKFLOW)
                 self._scenario.setCurrentIndex(0 if scenario is GuidanceMode.BUG else 1)
                 self._scenario.setVisible(demo_mode)
+                if demo_mode:
+                    self._scenario.currentIndexChanged.connect(self._update_demo_label)
+                    self._update_demo_label()
 
                 self._next = QPushButton("Next")
                 self._repeat = QPushButton("Repeat")
@@ -467,6 +479,7 @@ class RabuWindow:
                 layout.addWidget(guidance_box)
                 layout.addWidget(self._controls)
                 layout.addWidget(self._verify_step)
+                layout.addWidget(self._quick_demo)
                 layout.addWidget(self._analyze)
                 layout.addWidget(self._actions)
 
@@ -529,6 +542,7 @@ class RabuWindow:
                     self._confirm,
                     self._end,
                     self._verify_step,
+                    self._quick_demo,
                     self._analyze,
                     self._goal,
                     self._roadmap,
@@ -570,6 +584,8 @@ class RabuWindow:
                 layout.insertWidget(1, self._notice)
                 if floating:
                     self._switch_view(True)
+                elif demo_mode:
+                    self._quick_demo.setFocus()
 
             def eventFilter(self, watched: QObject, event: QEvent) -> bool:
                 # Qt buttons otherwise consume arrow keys to move focus.
@@ -648,7 +664,7 @@ class RabuWindow:
                     self._floating.setFocus()
                     self._floating.greet(self._pet.pose)
                 else:
-                    self._analyze.setFocus()
+                    (self._quick_demo if self._quick_demo.isVisible() else self._analyze).setFocus()
 
             def _pet_action(self, action: str) -> None:
                 if action == "Break due":
@@ -745,6 +761,7 @@ class RabuWindow:
                 service = self._factory.resume(key)
                 if service.run is None:
                     return
+                self._demo_welcome = False
                 self._actions.hide()
                 self._style_analyze(False)
                 self._last_source = None
@@ -758,10 +775,21 @@ class RabuWindow:
                     button.setVisible(expanded)
                 QTimer.singleShot(0, self, self._fit_content)
 
+            def _update_demo_label(self) -> None:
+                self._quick_demo.setText(
+                    "Try a bug hint"
+                    if self._scenario.currentData() == GuidanceMode.BUG
+                    else "Try a guided workflow"
+                )
+
             def _style_analyze(self, visible: bool) -> None:
                 self._analyze.setText("Close actions" if visible else "Analyze")
                 if self._demo_mode:
-                    self._analyze.setObjectName("secondaryBtn" if visible else "primaryBtn")
+                    self._quick_demo.setVisible(self._demo_welcome and not visible)
+                    self._analyze.setText("Close lessons" if visible else "Choose a lesson")
+                    self._analyze.setObjectName(
+                        "secondaryBtn" if visible or self._demo_welcome else "primaryBtn"
+                    )
                     self._analyze.style().unpolish(self._analyze)
                     self._analyze.style().polish(self._analyze)
 
@@ -983,6 +1011,7 @@ class RabuWindow:
                 QTimer.singleShot(80, self, submit)
 
             def _capture_and_analyze(self) -> None:
+                self._demo_welcome = False
                 self._actions.hide()
                 self._guidance_box.show()
                 self._scenario.hide()
@@ -1175,7 +1204,11 @@ class RabuWindow:
             def _analysis_failed(self, message: str) -> None:
                 if message in ("Workflow cancelled", "Sharing cancelled. No image sent."):
                     self._status.setText(message)
-                    self._guidance.setText("Choose Analyze to start again.")
+                    self._guidance.setText(
+                        "Choose a lesson to start again."
+                        if self._demo_mode
+                        else "Choose Analyze to start again."
+                    )
                 elif "Invalid guidance: " in message:
                     reason = message.rsplit("Invalid guidance: ", 1)[1].split(" | ", 1)[0]
                     self._status.setText("The provider returned incomplete guidance.")

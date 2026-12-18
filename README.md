@@ -24,8 +24,8 @@ See [Windows build and signing checks](docs/TESTING.md#windows-installer).
 Start with the [Codex Evidence Pack](docs/RELEASE_EVIDENCE.md#codex-evidence-pack)
 for the lifecycle map, model records, verification results and open submission gaps.
 For a Windows walkthrough, follow [Quick start](#quick-start), then run
-`python -m rabu.desktop_entry --demo-mode`. Open Fird, choose **Analyze**,
-select a bundled scenario and run it. Try advancing a workflow step or
+`python -m rabu.desktop_entry --demo-mode`. Open Fird and select **Try a bug hint**
+or **Choose a lesson**. In v0.1.1, open **Analyze** to select a demo. Try advancing a workflow step or
 requesting a hint before revealing the solution. The [demo script](docs/DEMO_SCRIPT.md)
 describes the walkthrough. [Windows checks](https://github.com/Harsh241104/Rabu2/actions/workflows/windows.yml) build and verify the offline package.
 

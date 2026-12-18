@@ -240,3 +240,41 @@ rights before public commercial distribution.
 Update checks are opt-in and separate from the companion. Require a trusted
 signature on both installed application and replacement package, and refuse
 a certificate change or downgrade. Test builds never install remote updates.
+
+## Decision 037 - Plan user-controlled companion storage
+
+Proposed for the companion redesign. Current builds still use existing
+working-directory stores. Decisions 034 and 036 continue to govern provider
+configuration and installer behavior.
+
+Defer custom paths until after the competition UI. Keep existing profiles
+in place. In the future storage flow, skipping folder selection uses the
+recommended location automatically for a new profile. Offer **Choose folder**
+as an optional override and show the destination in Settings. Recommend
+`%LOCALAPPDATA%\Rabu\UserData` for new profiles. For a custom parent create
+a dedicated Rabu-owned subfolder. Never take ownership of an existing
+unrelated folder. Keep only the location pointer and schema information in
+the Windows user profile outside that folder. Explain this exception.
+Warn about shared or synced folders. Prefer local fixed storage.
+
+Keep only settings and state needed by enabled features, such as nickname,
+dashboard choices, selected exam, reminders, review progress and saved plans.
+Make history optional and clearable. Keep API credentials, raw prompts,
+screenshots, source documents and diagnostic traces out of this store.
+Do not move provider files or Co-Pilot recovery backups with the profile.
+Explain their separate locations. Do not change the process working
+directory to implement this choice.
+
+Provide per-category cleanup, onboarding reset and a separate confirmed
+delete-all action for Rabu-owned profile records. Preview exactly what will
+be lost. Disabling a card must not erase progress. Never recursively delete
+a selected parent, follow redirected paths or delete unrelated files.
+Do not promise physical erasure or removal of external backups.
+
+If an existing store is detected, offer to keep it or explicitly migrate.
+Close writers, copy consistently, verify, then switch the pointer. Leave the
+original intact until separately approved cleanup. On failure keep the prior
+pointer. If a drive is absent or read-only, offer retry or explicit recovery.
+Never silently create a second empty profile. Test paths with spaces and
+Unicode, concurrent launches, interrupted migration, full disks, unavailable
+drives, deletion isolation and restart after reset with synthetic data.

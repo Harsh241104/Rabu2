@@ -173,6 +173,24 @@ def test_companion_window_marks_completed_when_bug_resolution_revealed(qtbot: ob
     assert not window._summary_scroll.isHidden()
 
 
+def test_demo_welcome_tracks_lesson_and_starts_in_one_click(qtbot) -> None:
+    window = RabuWindow(demo_mode=True)
+    qtbot.addWidget(window)
+    window.show()
+    assert window._quick_demo.text() == "Try a bug hint"
+    assert window.focusWidget() == window._quick_demo
+    window._analyze.click()
+    assert not window._quick_demo.isVisible()
+    window._scenario.setCurrentIndex(1)
+    window._analyze.click()
+    assert window._quick_demo.isVisible()
+    assert window._quick_demo.text() == "Try a guided workflow"
+    window._quick_demo.click()
+    qtbot.waitUntil(lambda: window._thread is None and window._run is not None)
+    assert isinstance(window._run.current.item, RoadmapStep)
+    assert not window._quick_demo.isVisible()
+
+
 def test_demo_actions_collapse_and_follow_keyboard_order(qtbot) -> None:
     window = RabuWindow(demo_mode=True)
     qtbot.addWidget(window)

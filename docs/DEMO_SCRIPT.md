@@ -13,7 +13,9 @@ Click the pet or press Enter to open the tutor. F1 shows shortcuts. Ctrl+Shift+A
 
 ## Simple/Bug
 
-1. Open **Analyze**, choose **Simple/Bug demo** and click **Run selected demo**.
+The source demo opens directly in the tutor. If collapsed, click Fird to reopen it. For v0.1.1, use **Analyze** and **Run selected demo** instead of the new lesson buttons.
+
+1. Click **Try a bug hint** or open **Choose a lesson**, select **Simple/Bug demo** and click **Start lesson**.
 2. Read the first nudge. Click **Repeat** and show that the level stays the same.
 3. Use **Next** twice to reach the structural clue. Confirm Next is now disabled.
 4. Click **Reveal** to request level 4. Tutor Mode leaves project files untouched.
@@ -21,7 +23,7 @@ Click the pet or press Enter to open the tutor. F1 shows shortcuts. Ctrl+Shift+A
 
 ## Complex Workflow
 
-1. Open **Analyze**, choose **Complex Workflow demo** and click **Run selected demo**.
+1. Open **Choose a lesson**, select **Complex Workflow demo** and click **Start lesson**.
 2. Show the first step of the 12-step Blender fixture, its highlight and the ignored features.
 3. Advance with **Next** and show the changing progress bar. These fixture steps demonstrate navigation and do not control Blender.
 4. Click **End Session**. Show the native flow diagram, then open **History** to review the session.
