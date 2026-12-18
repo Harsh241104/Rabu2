@@ -18,10 +18,11 @@ Use a trusted provider. The automatic route can send approved input to a fallbac
 
 Desktop analysis with any remote destination requires a second confirmation of the masked image. Cancel, unreadable preview, timeout or a missing OCR result prevents submission. OCR can still miss private text. The review dialog closes after 55 seconds. The CLI uses explicit image approval and local masking without a graphical review dialog.
 
-- Keep live captures in memory through encoding and OCR. Read and remove disposable selected-image copies before contacting a provider. The original user-selected image remains intact. Reject prepared input waiting 15 seconds or longer before worker processing. Deletion does not guarantee physical erasure on SSDs.
+- Keep live captures and selected images in memory through encoding and OCR. Demo fixtures also stay in memory. The original user-selected image remains intact. Reject prepared input waiting 15 seconds or longer before worker processing. Deletion does not guarantee physical erasure on SSDs.
 - Keep raw screenshots out of logs, SQLite and saved plans. Validated guidance may still describe sensitive context. Treat the local `.data` directory as private.
 - Do not log model prompts containing screenshot contents.
 - Store only the session information needed for summaries and progress.
+- Pair each primary or fallback key with its endpoint. An environment override cannot redirect a file key to a different URL. Rabu filters provider variables from helper processes for Windows OCR and Ollama.
 - Keep configured keys in environment variables or private local configuration. Custom Settings credentials stay in memory for the session. Never commit populated configuration or share keys in diagnostic messages.
 
 ## Model output safety

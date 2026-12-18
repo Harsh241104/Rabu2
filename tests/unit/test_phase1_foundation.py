@@ -28,9 +28,8 @@ def test_approved_file_capture_copies_input_without_deleting_original(tmp_path: 
 
     captured = ApprovedFileCapture(original).capture()
 
-    assert captured.read_bytes() == b"approved image"
-    assert original.read_bytes() == b"approved image"
-    captured.unlink()
+    assert captured == original.read_bytes() == b"approved image"
+    assert list(tmp_path.iterdir()) == [original]
 
 
 def test_provider_is_not_called_without_analyze_consent(tmp_path: Path) -> None:

@@ -67,11 +67,9 @@ def test_approved_file_capture_normalizes_valid_image_to_png(tmp_path: Path) -> 
     assert image.save(str(source))
 
     captured = ApprovedFileCapture(source).capture()
-    try:
-        assert captured.suffix == ".png"
-        assert captured.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
-    finally:
-        captured.unlink(missing_ok=True)
+    assert captured.startswith(b"\x89PNG\r\n\x1a\n")
+    assert source.read_bytes().startswith(b"BM")
+    assert list(tmp_path.iterdir()) == [source]
 
 
 def test_pet_widget_transitions_and_renders(qtbot: object) -> None:

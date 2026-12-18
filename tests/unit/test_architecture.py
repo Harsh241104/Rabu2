@@ -185,7 +185,7 @@ def test_live_capture_stays_in_memory(qapp, monkeypatch, tmp_path, failure):
     from rabu.desktop import capture
 
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(capture, "NamedTemporaryFile", lambda **kw: pytest.fail("disk"))
+    monkeypatch.setattr("tempfile.NamedTemporaryFile", lambda **kw: pytest.fail("disk"))
     monkeypatch.setattr(capture, "extensions_icon", lambda image: None)
     clock = [0]
     monkeypatch.setattr(service, "monotonic", lambda: clock[0])

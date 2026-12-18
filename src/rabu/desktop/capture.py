@@ -9,9 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from PySide6.QtGui import QScreen
-from shutil import copyfileobj
-from tempfile import NamedTemporaryFile
+    from PySide6.QtGui import QImage, QPixmap, QScreen
 
 from rabu.application.ports import ScreenCapture
 from rabu.desktop.icons import extensions_icon
@@ -21,47 +19,52 @@ __all__ = ["ApprovedFileCapture", "DemoCapture", "FullScreenCapture", "ScreenCap
 
 
 class DemoCapture:
-    """Write deterministic fixture bytes to a temporary path for offline demos."""
+    """Provide deterministic fixture bytes for offline demos."""
 
     def __init__(self, payload: bytes) -> None:
         self.payload = payload
         self.calls = 0
 
-    def capture(self) -> Path:
+    def capture(self) -> bytes:
         self.calls += 1
-        with NamedTemporaryFile(prefix="rabu-demo-", suffix=".screen", delete=False) as handle:
-            handle.write(self.payload)
-            return Path(handle.name)
+        return self.payload
 
 
 class ApprovedFileCapture:
-    """Normalize one explicitly selected image to a temporary PNG."""
+    """Normalize a selected image in memory without modifying the original."""
 
     def __init__(self, source: Path) -> None:
         self.source = source
         self.calls = 0
 
-    def capture(self) -> Path:
+    def capture(self) -> bytes:
         self.calls += 1
-        with NamedTemporaryFile(prefix="rabu-approved-", suffix=".png", delete=False) as target:
-            temporary_path = Path(target.name)
         try:
             from PySide6.QtGui import QImage
-
-            image = QImage(str(self.source))
-            if not image.isNull() and image.save(str(temporary_path)):
-                return temporary_path
         except ImportError:
-            pass
-        temporary_path.unlink(missing_ok=True)
-        with (
-            self.source.open("rb") as source,
-            NamedTemporaryFile(
-                prefix="rabu-approved-", suffix=self.source.suffix or ".screen", delete=False
-            ) as target,
-        ):
-            copyfileobj(source, target)
-            return Path(target.name)
+            return self.source.read_bytes()
+        image = QImage(str(self.source))
+        return self.source.read_bytes() if image.isNull() else _encode_png(image)
+
+
+def _encode_png(image: QImage | QPixmap) -> bytes:
+    from PySide6.QtCore import QBuffer, QIODevice
+    from PySide6.QtGui import QImage, QImageWriter
+
+    buffer = QBuffer()
+    try:
+        if not buffer.open(QIODevice.OpenModeFlag.WriteOnly):
+            raise RuntimeError("Image buffer could not be opened")
+        saved = (
+            QImageWriter(buffer, b"PNG").write(image)
+            if isinstance(image, QImage)
+            else image.save(buffer, "PNG")
+        )
+        if not saved:
+            raise RuntimeError("Image could not be encoded")
+        return bytes(buffer.data().data())
+    finally:
+        buffer.close()
 
 
 class FullScreenCapture:
@@ -98,7 +101,6 @@ class FullScreenCapture:
         )
 
     def capture(self) -> bytes:
-        from PySide6.QtCore import QBuffer, QIODevice
         from PySide6.QtGui import QGuiApplication
 
         screen = self.screen or QGuiApplication.primaryScreen()
@@ -127,13 +129,7 @@ class FullScreenCapture:
             ):
                 raise RuntimeError("Display scale changed. Select the region again.")
         self.extensions_target = extensions_icon(image) if self.region is None else None
-        buffer = QBuffer()
-        try:
-            if not buffer.open(QIODevice.OpenModeFlag.WriteOnly) or not image.save(buffer, "PNG"):
-                raise RuntimeError("Windows screen capture could not be encoded")
-            return bytes(buffer.data().data())
-        finally:
-            buffer.close()
+        return _encode_png(image)
 
 
 def normalized_rect(
