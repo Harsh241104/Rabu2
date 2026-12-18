@@ -12,6 +12,19 @@ def test_remote_provider_does_not_start_ollama(monkeypatch) -> None:
     OllamaRuntime().ensure(ProviderConfig("https://provider.test/analyze", api_key="key"))
 
 
+def test_local_server_does_not_inherit_provider_credentials(monkeypatch):
+    ready = iter([False, True])
+    monkeypatch.setattr("rabu.providers.ollama._is_ready", lambda _: next(ready))
+    monkeypatch.setattr("rabu.providers.ollama.shutil.which", lambda _: "ollama")
+    monkeypatch.setenv("RABU_PROVIDER_FALLBACK_API_KEY", "test-only")
+    launches = []
+    monkeypatch.setattr(
+        "rabu.providers.ollama.subprocess.Popen", lambda *a, **kw: launches.append(kw["env"])
+    )
+    OllamaRuntime().ensure(ProviderConfig("http://localhost:11434/api/chat"))
+    assert len(launches) == 1 and "RABU_PROVIDER_FALLBACK_API_KEY" not in launches[0]
+
+
 def test_local_provider_reports_missing_ollama(monkeypatch) -> None:
     monkeypatch.setattr("rabu.providers.ollama._is_ready", lambda _: False)
     monkeypatch.setattr("rabu.providers.ollama.shutil.which", lambda _: None)

@@ -9,29 +9,23 @@ _SECRET_PATTERNS = (
         r"(?is)-----BEGIN [^-\n]*PRIVATE KEY-----.*?(?:-----END [^-\n]*PRIVATE KEY-----|\Z)"
     ),
     re.compile(
-        r"""(?ix)["']?\b(?:api[ _-]?key|access[ _-]?token|refresh[ _-]?token|client[ _-]?secret|password|passwd|pwd|secret|token|student[ _-]?id|candidate[ _-]?id|registration[ _-]?(?:id|number))\b["']?\s*[:=]\s*(?:"[^"\n]*"|'[^'\n]*'|[^\s,;]+)"""
+        r"""(?ix)["']?\b(?:[\w-]+[_-])?(?:api[ _-]?key|access[ _-]?token|refresh[ _-]?token|client[ _-]?secret|password|passwd|pwd|secret|token|student[ _-]?id|candidate[ _-]?id|registration[ _-]?(?:id|number))\b["']?\s*[:=]\s*(?:"[^"\n]*"|'[^'\n]*'|[^\s,;]+)"""
     ),
     re.compile(
         r"(?i)\b(?:bearer\s+|authorization\s*[:=]|connection\s*string\s*[:=]|-----BEGIN [^-]*PRIVATE KEY).*"
     ),
     re.compile(r"(?i)\b(?:sk[-_]|github_pat_|gh[pousr]_|xox[baprs]-|AIza|AKIA)[a-z0-9_-]{10,}"),
     re.compile(r"(?i)\w+://[^\s/]+:[^\s/]+@[^\s]+"),
-    re.compile(r"(?i)(api[_-]?key|token|password|secret)(\s*[:=]\s*)[^\s,;]+"),
-    re.compile(r"\b(?:sk|ghp|xox[baprs])_[A-Za-z0-9_-]{10,}\b"),
+    re.compile(
+        r"""(?i)(?:api[_-]?key|token|password|secret)\s*[:=]\s*(?:"[^"\n]*"|'[^'\n]*'|[^\s,;]+)"""
+    ),
 )
 
 
 def redact_text(value: str) -> str:
     redacted = value
     for pattern in _SECRET_PATTERNS:
-        redacted = pattern.sub(
-            lambda match: (
-                f"{match.group(1)}[REDACTED]"
-                if match.lastindex and match.lastindex > 1
-                else "[REDACTED]"
-            ),
-            redacted,
-        )
+        redacted = pattern.sub("[REDACTED]", redacted)
     return redacted
 
 

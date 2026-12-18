@@ -9,8 +9,17 @@ build/
 Rabu.spec
 *.egg-info/
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
 .data/
 *.sqlite3
+*.sqlite
+*.sqlite*-wal
+*.sqlite*-shm
 demo/screenshots/*
 !demo/screenshots/.gitkeep
 coverage.xml

@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import os
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import ParseResult, urlparse
 
@@ -32,15 +32,43 @@ def load_environment(path: Path | None = None) -> None:
     except (OSError, UnicodeError):
         # Keep reminders and offline tools available even with a broken profile.
         return
+    settings: dict[str, str] = {}
     for raw_line in lines:
         line = raw_line.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, value = line.split("=", 1)
-        key = key.strip()
+        key = key.strip().upper()
         value = value.strip().strip('"').strip("'")
         if key.startswith("RABU_PROVIDER_") and key.isidentifier():
-            os.environ.setdefault(key, value)
+            settings.setdefault(key, value)
+
+    # A process override must never redirect a file credential, or vice versa.
+    for prefix in ("RABU_PROVIDER_", "RABU_PROVIDER_FALLBACK_"):
+        endpoint, secret = prefix + "ENDPOINT", prefix + "API_KEY"
+        if endpoint in os.environ:
+            if os.environ[endpoint].strip() != settings.get(endpoint):
+                settings.pop(secret, None)
+        elif os.environ.get(secret):
+            settings.pop(endpoint, None)
+    for key, value in settings.items():
+        os.environ.setdefault(key, value)
+
+
+def helper_environment() -> dict[str, str]:
+    """Keep provider settings out of OCR and local model child processes."""
+    return {k: v for k, v in os.environ.items() if not k.upper().startswith("RABU_PROVIDER_")}
+
+
+def _timeout(name: str, default: str) -> float:
+    try:
+        seconds = float(os.getenv(name, default))
+    except ValueError:
+        # Conversion errors include the raw environment value.
+        raise ValueError(f"{name} must be positive") from None
+    if not math.isfinite(seconds) or seconds <= 0:
+        raise ValueError(f"{name} must be positive")
+    return seconds
 
 
 def is_local_endpoint(endpoint: str) -> bool:
@@ -77,11 +105,11 @@ class ProviderConfig:
     """Settings for a provider-neutral JSON HTTP endpoint."""
 
     endpoint: str
-    api_key: str | None = None
+    api_key: str | None = field(default=None, repr=False)
     timeout_seconds: float = 30.0
     model: str | None = None
     fallback_endpoint: str | None = None
-    fallback_api_key: str | None = None
+    fallback_api_key: str | None = field(default=None, repr=False)
     fallback_model: str | None = None
     fallback_timeout_seconds: float = 30.0
 
@@ -92,25 +120,19 @@ class ProviderConfig:
         if endpoint:
             validate_endpoint(endpoint)
         default_timeout = "120" if is_local_endpoint(endpoint) else "30"
-        timeout = float(os.getenv("RABU_PROVIDER_TIMEOUT", default_timeout))
+        timeout = _timeout("RABU_PROVIDER_TIMEOUT", default_timeout)
         model = os.getenv("RABU_PROVIDER_MODEL", "").strip() or None
         fallback_endpoint = os.getenv("RABU_PROVIDER_FALLBACK_ENDPOINT", "").strip() or None
         if fallback_endpoint:
             validate_endpoint(fallback_endpoint)
         fallback_api_key = os.getenv("RABU_PROVIDER_FALLBACK_API_KEY", "").strip() or None
         fallback_model = os.getenv("RABU_PROVIDER_FALLBACK_MODEL", "").strip() or None
-        fallback_timeout = float(
-            os.getenv(
-                "RABU_PROVIDER_FALLBACK_TIMEOUT",
-                "120"
-                if fallback_endpoint and is_local_endpoint(fallback_endpoint)
-                else os.getenv("RABU_PROVIDER_TIMEOUT", "30"),
-            )
+        fallback_timeout = _timeout(
+            "RABU_PROVIDER_FALLBACK_TIMEOUT",
+            "120"
+            if fallback_endpoint and is_local_endpoint(fallback_endpoint)
+            else os.getenv("RABU_PROVIDER_TIMEOUT", "30"),
         )
-        if not math.isfinite(timeout) or timeout <= 0:
-            raise ValueError("RABU_PROVIDER_TIMEOUT must be positive")
-        if not math.isfinite(fallback_timeout) or fallback_timeout <= 0:
-            raise ValueError("RABU_PROVIDER_FALLBACK_TIMEOUT must be positive")
         if not endpoint:
             raise ValueError(
                 "Choose a provider in Settings before analyzing. Offline study tools are available."

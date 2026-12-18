@@ -9,7 +9,7 @@ from urllib.error import URLError
 from urllib.parse import urlparse
 from urllib.request import urlopen
 
-from rabu.config import ProviderConfig
+from rabu.config import ProviderConfig, helper_environment
 
 
 class OllamaStartupError(RuntimeError):
@@ -45,6 +45,7 @@ class OllamaRuntime:
         try:
             self._process = subprocess.Popen(
                 [executable, "serve"],
+                env=helper_environment(),
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
