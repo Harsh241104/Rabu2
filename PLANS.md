@@ -208,8 +208,9 @@ Run these checks when finishing the project, before public release. Keep develop
 
 ## Companion submission plan
 
-Design decisions for `feature/companion-home` as of 15 December 2026.
-These are proposals. The published v0.1.1 beta and the browser previews
+On 18 December 2026 the 0.1.2 working tree on `feature/companion-home` implements Home and one optional exam. Local simulated checks passed. The remaining release gates include a trusted signature and physical Windows acceptance with protections enabled. See [release evidence](docs/RELEASE_EVIDENCE.md).
+
+The following estimates are from 15 December. The published v0.1.1 beta and the browser previews
 are separate from the work below. Estimates assume one developer, existing
 assets and a working Windows build. They include focused tests. Stop at a
 passing gate if the submission window is short.
@@ -247,7 +248,7 @@ A passing hosted installer test does not resolve that distribution blocker.
   use minimal local feature data. No mandatory folder prompt or migration.
   See [Decision 037](docs/DECISIONS.md#decision-037---plan-user-controlled-companion-storage).
 
-### Next priority after UI approval
+### Exam Companion in the local candidate
 
 One optional editable exam. Ask for name and exact or approximate date
 when the user adds it. Show days for exact dates and mark estimates clearly.

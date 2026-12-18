@@ -223,7 +223,8 @@ def test_pet_animation_only_runs_during_visible_analysis(qtbot) -> None:
     assert not pet._timer.isActive()
 
 
-def test_pet_launcher_click_and_shortcuts_require_explicit_analysis(qtbot):
+def test_pet_launcher_click_and_shortcuts_require_explicit_analysis(qtbot, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
     window = RabuWindow(floating=True)
     qtbot.addWidget(window)
     window.show()
@@ -232,14 +233,17 @@ def test_pet_launcher_click_and_shortcuts_require_explicit_analysis(qtbot):
     assert not pet.sprite.pixmap().isNull()
     assert not window._card.isVisible()
     qtbot.mouseClick(pet, Qt.MouseButton.LeftButton)
+    assert window._home.isVisible() and not window._card.isVisible()
+    assert window._thread is None and window._service is None
+    window._home.reject()
+    qtbot.keyClick(pet, Qt.Key.Key_Return)
     assert window._card.isVisible() and not window._actions.isVisible()
     window._goal.setText("Keep my task")
     window._collapse.click()
     qtbot.keyClick(pet, Qt.Key.Key_Return)
     assert window._goal.text() == "Keep my task"
     window._collapse.click()
-    action = next(item for item in pet.menu.actions() if item.text() == "Analyze options")
-    action.trigger()
+    window._pet_action("Analyze options")
     assert window._actions.isVisible()
     assert window._capture.isVisible()
     assert window._service is None and window._thread is None

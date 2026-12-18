@@ -81,6 +81,9 @@ def test_reactions(qtbot):
     )
     qtbot.waitUntil(lambda: tile.look == 81, timeout=1200)
     qtbot.mouseClick(pet, Qt.MouseButton.LeftButton)
+    assert w._home.isVisible()
+    w._home.reject()
+    qtbot.keyClick(pet, Qt.Key.Key_Return)
     assert w._pet.pose == "play"
     for pose in ("curious", "stretch", "yawn"):
         w._pet.set_state(pose)
@@ -124,7 +127,7 @@ def test_review_planner_menu_and_demo_isolation(qtbot, monkeypatch, tmp_path):
             dialog.reject()
 
     QTimer.singleShot(30, start)
-    assert "Review planner" in [a.text() for a in window._floating.menu.actions()]
+    assert "Review planner" in window._tools
     window._pet_action("Review planner")
     assert window._floating.study.isActive()
     assert window._floating.focus_minutes == 45

@@ -7,7 +7,7 @@ The Windows desktop runs Fird and the tutor in one PySide6 process. A local mode
 
 | Responsibility | Location | Boundary |
 | --- | --- | --- |
-| Presentation | `desktop/window.py`, `desktop/floating.py`, `desktop/panels.py`, `__main__.py` | Request operations and render the current hint or step. |
+| Presentation | `desktop/window.py`, `desktop/home.py`, `desktop/floating.py`, `desktop/panels.py`, `__main__.py` | Request operations and render the current hint or step. |
 | Composition | `bootstrap.py` | Build the capture, OCR, provider, cache and history adapters. Own Ollama startup and shutdown. |
 | Application | `application/service.py` | Coordinate consent, analysis, validation, progress, highlights and summaries. |
 | Contracts | `application/ports.py` | Define the capture, provider, overlay, plan and session interfaces. Inject image masking as a callable. |
@@ -27,6 +27,8 @@ alias for `RabuApplication`. Dependency checks live in
 
 | Owner | Local state | Lifetime |
 | --- | --- | --- |
+| `CompanionHome` | Optional nickname, profile and pinned cards in `.data/companion.ini` | In memory for demo, persistent otherwise |
+| `reminders.Exam` via `Reminders` | One optional exam, countdown visibility and linked alerts in `.data/reminders.sqlite3` | Normal runs only, until confirmed removal |
 | `FloatingPet` | Size, position, quiet mode and sleep sound in `.data/companion.ini` | Normal runs only |
 | `reminders.Reminders` | Due time and plain text in `.data/reminders.sqlite3` | Pending until visible, deleted on dismissal |
 | `plans.gate.Notebook` via `bootstrap.py` | Topics, review intervals, results and completed minutes in `.data/gate.sqlite` | In memory for demo, persistent otherwise |

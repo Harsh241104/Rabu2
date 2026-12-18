@@ -142,15 +142,16 @@ Launch the interactive demo with `Rabu\Rabu.exe --demo-mode` and check focus ord
 Run these tests with the desktop and development dependencies installed.
 
 ```powershell
-python -m pytest -q tests/unit/test_reminders.py tests/unit/test_gate.py tests/unit/test_companion_study.py tests/unit/test_architecture.py
+python -m pytest -q tests/unit/test_companion_home.py tests/unit/test_reminders.py tests/unit/test_gate.py tests/unit/test_companion_study.py tests/unit/test_architecture.py
 ```
 
-The reminder tests exercise date rollover, the 15-minute threshold, persistence, single delivery, greeting variants, the popup and demo isolation. For manual checks, start the installed package from a fresh working folder with `python -m rabu.desktop_entry`. Use synthetic text only.
+The Home tests cover all eight card combinations after restart, zero-card recovery, skipped onboarding, demo isolation, saved work, consent, narrow layouts and exam controls. The reminder tests exercise date rollover, the 15-minute threshold, persistence, single delivery, greeting variants, the popup and demo isolation. For manual checks, start the installed package from a fresh working folder with `python -m rabu.desktop_entry`. Use synthetic text only.
 
 1. Add a reminder for two minutes ahead. Restart before it is due. Check for a popup and, with Fird idle and visible, a wave and bubble. Wait another polling interval to check for duplicates.
 2. Enable quiet mode and repeat with Rabu closed until after the due time. Reopen and expect a popup without a gesture or bubble.
 3. Restore from the Windows tray, cancel a focus timer and check that no minutes were credited. Complete a focus session, reopen the app and check the saved total.
-4. Launch with `--demo-mode` in the same folder. Verify the reminder menu entry is absent and the planner notebook starts empty. Check the saved topic again after returning to normal mode.
+4. In **Settings → Exam Companion**, set an exact exam date ten days ahead and enable reminders. Check the three upcoming times under **All tools → Reminders**. Hide the countdown and check reminders still exist. Disable reminders and verify only exam alerts disappear. Test an estimated date, then cancel and confirm removal.
+5. Launch with `--demo-mode` in the same folder. Verify the reminder and exam entries are absent and the planner notebook starts empty. Check the saved topic again after returning to normal mode.
 
 Record physical tray, display and timing results separately from offscreen checks in [release evidence](RELEASE_EVIDENCE.md).
 

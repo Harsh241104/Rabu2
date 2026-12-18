@@ -278,3 +278,24 @@ pointer. If a drive is absent or read-only, offer retry or explicit recovery.
 Never silently create a second empty profile. Test paths with spaces and
 Unicode, concurrent launches, interrupted migration, full disks, unavailable
 drives, deletion isolation and restart after reset with synthetic data.
+
+## Decision 038 - Companion Home and optional exam
+
+Left-click and the Home key open the dashboard. Enter and Space preserve
+direct tutor access. The smaller context menu moves study and reminder
+actions into Home. This adds a click for frequent users. Keep the current
+lesson reachable and retain the tutor shortcuts. Opening Home, Learn or
+Code never starts capture. Skip uses the Student defaults. Hiding a card
+preserves its data and All tools remains available.
+
+Save the nickname, profile and card choices in the existing companion
+preferences. Keep the same card order across profiles. Demo uses memory only for these settings. Normal mode
+uses a single optional exam in the reminder database. Save schedule edits
+atomically with the exam and reject stale edits from a second window.
+The countdown never implies precision for estimated dates. Reminders
+default off and use future local 09:00 slots at seven days, one day and
+the exam date. Disabling alerts clears only exam rows. An already visible
+popup may remain until dismissed. Removal requires confirmation. There
+is no background helper after exit. On restart, missed alerts may arrive
+together. Custom storage, startup registration and desktop widgets stay
+outside this submission.

@@ -1,6 +1,27 @@
 # Windows release evidence
 
-Updated 2026-12-14
+Updated 2026-12-18
+
+## Local 0.1.2 Companion Home candidate
+
+Built from the working tree on `feature/companion-home` based on
+`9b7b88b05fc99c5eaec521209f62f04d28be0330`. Windows 11 build 26300,
+Python 3.13.5, PySide6 6.12.1, PyInstaller 6.22.3 and WiX 3.14.1.
+Use `dist/companion-0.1.2-rc` for the two local test artifacts. Nothing
+was published. The first sandboxed MSI in `dist/companion-0.1.2` produced
+WiX LGHT1032 when resetting file permissions. The fresh build from the
+same verified ZIP completed without that warning.
+
+| Artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Rabu-Windows.zip | 49,547,000 | `a2a86a52d96f88ab2f3c8e7b49c46bd428e55fa003dbb67e2bb41f7288772129` |
+| Rabu-0.1.2.msi | 49,422,336 | `2c105e098b5beb4c54d3e4c93f241d90e689bcb9f0615aaca2c5cfa8f472a0bb` |
+
+- Ruff check and format passed for 91 files. Strict mypy passed for 60 source files. Final offscreen suite passed 268 tests. An earlier test assumed a click still opened the tutor. Another looked up the exam menu by its ellipsis instead of its accessible name. Both tests were corrected and rerun.
+- All 22 Home and desktop acceptance tests passed separately at 100%, 125%, 150% and 200% in offscreen Qt, and again with the virtual mixed-DPI pair. The native Windows display reported 1536 × 864 logical pixels at 125%. All 22 passed at native 125% and at effective 100%, 150% and 200% using process-only multipliers 0.8, 1.2 and 1.6. Qt reported ratios of 1.0, 1.5 and 2.0 respectively. Tray activation uses an automated signal.
+- Reviewed the [Home render](screenshots/companion-home.png) from a synthetic Qt widget. The 340 px layout elides long names. Checked keyboard navigation from the pet through Home and Learn to a demo hint.
+- Built with `build_windows.ps1 -Verify`. Archive integrity, private path exclusions and asset checks passed. Both demos in the extracted ZIP exited 0. The MSI was built with `build_installer.ps1` and the pinned WiX archive. Both SHA-256 sidecars matched. Administrative extraction of the MSI yielded 196 runtime files byte-identical to the ZIP. Both extracted MSI demos exited 0 in fresh working directories. Each produced only the local session database. These runs used no real screen capture or live provider.
+- **High severity distribution blocker.** No trusted code-signing certificate was available. Both artifacts are unsigned and Smart App Control may block them. Keep Windows protections on. Separate clean-PC install, upgrade, removal, interactive tray and physical mixed-monitor checks remain pending. Administrative extraction does not exercise registration or Start menu shortcuts.
 
 ## Codex Evidence Pack
 

@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import itertools
+import sqlite3
 from pathlib import Path
 from threading import Event
 from typing import cast
@@ -189,6 +190,7 @@ class RabuWindow:
         )
 
         from rabu.desktop.floating import EmotionPreview, FloatingPet, Mascot
+        from rabu.desktop.home import CompanionHome
         from rabu.desktop.panels import GateDialog, ToolsDialog, summary_text
         from rabu.desktop.selection import RegionDialog
 
@@ -526,6 +528,7 @@ class RabuWindow:
                 self._pet.quiet = self._floating.sprite.quiet
                 self._pet.set_avatar(self._floating.sprite.avatar)
                 self._floating.avatar_changed.connect(self._pet.set_avatar)
+                self._home: CompanionHome | None = None
                 self._floating.requested.connect(self._pet_action)
                 outer_layout.addWidget(self._floating)
                 self._floating.hide()
@@ -666,7 +669,35 @@ class RabuWindow:
                 else:
                     (self._quick_demo if self._quick_demo.isVisible() else self._analyze).setFocus()
 
+            def _resume_home(self, key: str) -> None:
+                self._switch_view(False)
+                if self._thread is not None:
+                    return
+                try:
+                    self._resume(key)
+                except (OSError, ValueError, sqlite3.Error):
+                    self._status.setText("Plan unavailable. Choose another in Saved plans.")
+
             def _pet_action(self, action: str) -> None:
+                if action in ("Home", "Home settings"):
+                    if self._thread is not None:
+                        self._switch_view(False)
+                        return
+                    if self._home is None:
+                        self._home = CompanionHome(self, self._floating, self._factory)
+                        self._home.navigate.connect(self._pet_action)
+                        self._home.resume.connect(self._resume_home)
+                    self._home.present(
+                        settings=action == "Home settings",
+                        active=self._run is not None and self._end.isEnabled(),
+                    )
+                    return
+                if action in ("Focus", "Pause"):
+                    if action == "Pause":
+                        self._floating.pause_focus()
+                    else:
+                        self._floating.toggle_study()
+                    return
                 if action == "Break due":
                     if self._floating.focus_topic:
                         self._floating.focus_topic = None
@@ -705,6 +736,8 @@ class RabuWindow:
                             [
                                 *lines,
                                 "Esc   Close actions or return to pet",
+                                "Home   Dashboard from pet",
+                                "Enter   Tutor from pet",
                                 "Shift+F10   Pet menu",
                                 "F1   Shortcuts",
                                 "Tab to Reveal and press Space for hint 4.",
@@ -726,12 +759,26 @@ class RabuWindow:
                     self.close()
                     return
                 self._switch_view(False)
-                if action == "Analyze options":
+                if action == "Resume guidance":
+                    if self._actions.isVisible():
+                        self._toggle_actions()
+                    self._next.setFocus()
+                    return
+                if action in ("Bug demo", "Workflow demo"):
+                    if self._demo_mode and self._thread is None:
+                        self._scenario.setCurrentIndex(int(action == "Workflow demo"))
+                        self._capture_and_analyze()
+                    return
+                if action in ("Analyze options", "Roadmap", "Debug"):
+                    if action == "Debug" and not self._goal.text().strip():
+                        self._goal.setText("Debug with hints")
+                    if action != "Analyze options":
+                        self._roadmap.setChecked(action == "Roadmap")
                     if self._analyze.isEnabled() and self._actions.isHidden():
                         self._toggle_actions()
                 elif action == "Open tutor" and self._pet.pose == "idle" and not self._pet.quiet:
                     self._pet.set_state("play")
-                elif action != "Open tutor":
+                elif action in self._tools or action == "Settings":
                     self._open_tool(action)
 
             def _open_tool(self, page: str) -> None:
@@ -911,6 +958,8 @@ class RabuWindow:
                     return
                 if self._overlay is not None:
                     self._overlay.clear()
+                if self._home:
+                    self._home.close()
                 self._floating.suspend_focus()
                 if self._floating.tray:
                     self._floating.tray.hide()
