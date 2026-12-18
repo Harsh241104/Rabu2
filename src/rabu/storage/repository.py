@@ -49,16 +49,7 @@ class SessionRepository:
             database.execute(
                 "UPDATE sessions SET ended_at = ? WHERE session_id = ?", (_now(), session_id)
             )
-            row = database.execute(
-                "SELECT * FROM sessions WHERE session_id = ?", (session_id,)
-            ).fetchone()
-            if row is None:
-                raise KeyError(f"unknown session: {session_id}")
-            events = database.execute(
-                "SELECT event_type, detail, progress FROM session_events WHERE session_id = ? ORDER BY sequence",
-                (session_id,),
-            ).fetchall()
-        return _record(row), tuple(SessionEvent(item[0], item[1], item[2]) for item in events)
+            return _load_session(database, session_id)
 
     def recent(self, query: str = "", mode: str = "") -> tuple[SessionRecord, ...]:
         if not self.path.is_file():
@@ -84,16 +75,20 @@ class SessionRepository:
 
     def get(self, session_id: str) -> tuple[SessionRecord, tuple[SessionEvent, ...]]:
         with connect(self.path) as database:
-            row = database.execute(
-                "SELECT * FROM sessions WHERE session_id = ?", (session_id,)
-            ).fetchone()
-            if row is None:
-                raise KeyError(f"unknown session: {session_id}")
-            events = database.execute(
-                "SELECT event_type, detail, progress FROM session_events WHERE session_id = ? ORDER BY sequence",
-                (session_id,),
-            ).fetchall()
-        return _record(row), tuple(SessionEvent(item[0], item[1], item[2]) for item in events)
+            return _load_session(database, session_id)
+
+
+def _load_session(
+    database: sqlite3.Connection, session_id: str
+) -> tuple[SessionRecord, tuple[SessionEvent, ...]]:
+    row = database.execute("SELECT * FROM sessions WHERE session_id = ?", (session_id,)).fetchone()
+    if row is None:
+        raise KeyError(f"unknown session: {session_id}")
+    events = database.execute(
+        "SELECT event_type, detail, progress FROM session_events WHERE session_id = ? ORDER BY sequence",
+        (session_id,),
+    ).fetchall()
+    return _record(row), tuple(SessionEvent(item[0], item[1], item[2]) for item in events)
 
 
 def _now() -> str:
