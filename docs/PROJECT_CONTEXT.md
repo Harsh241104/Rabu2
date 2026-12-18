@@ -4,11 +4,11 @@
 
 ## Product
 
-Rabu is a Windows-only, lightweight desktop learning and software-workflow companion. The user opens **Analyze**, reviews the destination and explicitly approves a screen or image action. Rabu redacts likely secrets locally, sends the approved input to a configured provider when online, and gives step-by-step guidance through a small PySide6 desk pet with locally rendered poses. On `feature/companion-home`, Fird combines the tutor, reminders and study tools in one PySide6 application. Start with [the feature matrix](../README.md#choose-a-mode) and [file map](FILE_MAP.md).
+Rabu is a Windows-only, lightweight desktop learning and software-workflow companion. The user opens **Analyze**, reviews the destination and explicitly approves a screen or image action. Rabu redacts likely secrets locally, sends the approved input to a configured provider when online, and gives step-by-step guidance through a small PySide6 desk pet with locally rendered poses. Since PR #10, Fird combines the tutor, reminders and study tools in one PySide6 application. Start with [the feature matrix](../README.md#choose-a-mode) and [file map](FILE_MAP.md).
 
 ## Local companion
 
-In the 0.1.2 working tree, left-click Fird for Companion Home. Enter goes straight to the tutor. Customize Learn, Code and Study or use All tools for hidden cards, reminders and the library. Settings includes one optional local exam with independent countdown and reminder controls. Demo skips exam storage and uses session-only Home preferences.
+In the 0.1.2 source preview, left-click Fird for Companion Home. Enter goes straight to the tutor. Customize Learn, Code and Study or use All tools for hidden cards, reminders and the library. Settings includes one optional local exam with independent countdown and reminder controls. Demo skips exam storage and uses session-only Home preferences.
 
 Normal runs support one-shot reminders, time-based text greetings, quiet mode, tray restoration and focus timers. The review planner tracks revision dates, completed focus time and practice results. Demo runs keep the planner in memory, skip reminder polling and use a fixed greeting. Demo history can still be written locally. Fetching one of six Python chapters, MDN JavaScript functions or SQLite SELECT needs a connection. History filters, custom practice, progress suggestions and paused focus recovery work locally. Approved region captures exclude control metadata. Saved practice plans replay offline.
 
