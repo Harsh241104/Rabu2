@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Meet Fird, Rabu’s Windows desktop companion. Try progressive Python hints, a guided Blender project and study tools with no sign-in.">
+  <title>Fird — Your desktop study buddy</title>
+  <link rel="icon" href="art/00.webp">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="lessons.js"></script>
+  <script defer src="fird.js"></script>
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="win" viewBox="0 0 20 20"><path fill="currentColor" d="M1 1h8v8H1zm10 0h8v8h-8zM1 11h8v8H1zm10 0h8v8h-8z"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4.7C6 3.2 7.6 2.3 9 3l12 7.3c1.3.8 1.3 2.6 0 3.4L9 21c-1.4.8-3-.2-3-1.7Z"/></symbol>
+  <symbol id="spark" viewBox="0 0 32 40"><path fill="currentColor" d="M14 2Q16-2 18 2Q19 15 30 18Q34 20 30 22Q19 24 18 38Q16 42 14 38Q13 24 2 22Q-2 20 2 18Q13 16 14 2"/></symbol>
+  <symbol id="cloud" viewBox="0 0 210 68"><path fill="white" d="M11 66Q-3 66 3 56Q10 44 31 45Q38 22 66 32C82-11 142-10 153 34Q182 25 192 49Q218 54 205 65Z"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+</svg>
+<a href="#demo" class="skip">Skip to demo</a>
+<main>
+  <div class="sky" id="top">
+    <header class="wrap">
+      <a href="#top" class="logo"><img src="art/00.webp" width="52" height="52" alt="">Fird</a>
+      <nav id="nav" aria-label="Main"><a href="#features">Features</a><a href="#demo">Live demo</a><a href="#how">How it works</a><a href="#faq">FAQ</a></nav>
+      <a href="#windows" class="btn solid download"><svg aria-hidden="true"><use href="#win"/></svg>Get for Windows</a>
+      <button class="menu" aria-controls="nav" aria-expanded="false" aria-label="Toggle navigation"><span></span><span></span></button>
+    </header>
+    <div class="scenery" aria-hidden="true">
+      <svg class="cloud a"><use href="#cloud"/></svg><svg class="cloud b"><use href="#cloud"/></svg><svg class="cloud c"><use href="#cloud"/></svg>
+      <svg class="birds" viewBox="0 0 106 51" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3"><path d="M3 15q10 0 14 9 2-11 15-14M46 36q8 0 12 8 3-9 11-10M81 4q6 0 11 7 2-6 10-9"/></svg>
+      <div class="land"></div>
+    </div>
+    <div class="intro wrap">
+      <div class="pitch">
+        <h1>Meet <span>Fird<svg viewBox="0 0 228 26" aria-hidden="true"><path fill="#ffbf36" d="M3 18Q86-9 215 9Q243 15 211 17Q111 8 10 25Q-5 27 3 18Z"/></svg></span>.</h1>
+        <h2>Your desktop study buddy.</h2>
+        <p>Debug code, learn new tools and stay focused with a little Windows companion who gives you one hint at a time.</p>
+        <div class="actions">
+          <a href="#demo" class="btn solid"><svg aria-hidden="true"><use href="#play"/></svg>Try the demo</a>
+          <a href="#features" class="btn outline">Explore features<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+      </div>
+    </div>
+    <div class="stage">
+      <button id="pet" aria-label="Play with Fird">
+        <img id="actor" src="art/02.webp" width="640" height="640" alt="Mint-green Fird with a teal backpack" fetchpriority="high">
+        <span class="scribble" aria-hidden="true">Click me!
+          <svg viewBox="0 0 90 65"><path d="M79 5C88 46 19 13 50 12Q84 14 17 53m7-18-9 19 23-1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.4"/></svg>
+        </span>
+      </button>
+      <svg class="star s1" aria-hidden="true"><use href="#spark"/></svg>
+      <svg class="star s2" aria-hidden="true"><use href="#spark"/></svg>
+      <svg class="star s3" aria-hidden="true"><use href="#spark"/></svg>
+    </div>
+    <button id="motion" aria-label="Pause animation" title="Pause animation">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M8 6v12M16 6v12"/></svg>
+      <svg hidden aria-hidden="true"><use href="#play"/></svg>
+    </button>
+  </div>
+
+  <section id="features" class="wrap">
+    <div class="heading"><p class="eyebrow">Features</p><h2>What can Fird help with?</h2></div>
+    <div class="cards">
+      <article><img loading="lazy" src="art/04.webp" alt="" width="120" height="120"><h3>Think through bugs</h3><p>Work from a nudge to a concept and a code clue. The full fix waits for Reveal. Check Python syntax locally without running the code.</p></article>
+      <article><img loading="lazy" src="art/08.webp" alt="" width="120" height="120"><h3>Learn a new tool</h3><p>Follow a 10–20 step plan. See one step at a time, what to skip and, when available, a highlight on the screen you approved.</p></article>
+      <article><img loading="lazy" src="art/06.webp" alt="" width="120" height="120"><h3>Build a study habit</h3><p>Set a focus timer, practice with quizzes and revisit topics on a spaced schedule. Add reminders or count down to your next exam.</p></article>
+    </div>
+    <details class="more"><summary>More inside the Windows app</summary>
+      <div class="extra">
+        <div><h3>Companion Home</h3><p>Pick your nickname and tools. Drag Fird to a new spot, switch between Classic and Golden, change size or turn on quiet mode. Hide to tray and restore when ready.</p></div>
+        <div><h3>Offline library</h3><p>Resume saved plans at the last step. Search session history, revisit summaries or delete finished sessions. The two sample lessons work from the first launch.</p></div>
+        <div><h3>Practice planner</h3><p>Fetch one of eight online outlines covering Python, JavaScript and SQL. Save practice plans locally, add your own topics and pause or resume focus sessions.</p></div>
+        <div><h3>Provider choices</h3><p>Connect a supported API or a compatible local model. Review the destination and any fallback before each request. Tutor mode leaves project files untouched.</p></div>
+        <div><h3>Optional patch review</h3><p>Co-Pilot is off by default. Review a single-file diff and explicitly confirm a change before it can be applied. A restore preview is available.</p></div>
+        <div><h3>Keyboard access</h3><p>With Fird focused, press Home for the dashboard or Enter for the tutor. Use Ctrl + Right for the next hint, Esc to go back and F1 for shortcuts.</p></div>
+      </div>
+    </details>
+  </section>
+
+  <section id="demo">
+    <div class="wrap">
+      <div class="heading"><p class="eyebrow">Live demo</p><h2>Try a lesson with Fird.</h2><p>Two built-in examples. No sign-in, screenshot or AI connection needed.</p></div>
+      <div class="picker" role="group" aria-label="Choose a lesson">
+        <button aria-pressed="true" data-mode="bug">Python bug</button>
+        <button aria-pressed="false" data-mode="workflow">Blender workflow</button>
+      </div>
+      <div class="lesson">
+        <div class="problem">
+          <div class="caption"><span></span><span></span><span></span><b id="file"></b></div>
+          <div id="problem"></div>
+          <pre id="code"></pre>
+          <div id="cube" hidden><div class="track"><i></i></div><div>Frame 1 <span>Frame 48</span></div></div>
+          <p id="omitted" hidden></p>
+        </div>
+        <div class="tutor">
+          <div class="guide"><img src="art/04.webp" alt="" width="76" height="76" id="coach"><strong>Fird</strong><span id="count"></span></div>
+          <progress max="4" value="1" aria-label="Lesson progress"></progress>
+          <div aria-live="polite" aria-atomic="true"><h3 id="hint"></h3><p id="lessonText"></p></div>
+          <div class="lessonActions"><button id="next" class="btn solid">Next hint</button><button id="restart" class="textBtn">Start over</button></div>
+        </div>
+      </div>
+      <noscript>Enable JavaScript to play these examples.</noscript>
+    </div>
+  </section>
+  <section class="wrap" id="how">
+    <div class="heading"><p class="eyebrow">How it works</p><h2>Your first session with Fird.</h2></div>
+    <div class="steps">
+      <ol>
+        <li><h3>Click Fird on your desktop</h3><p>Choose Learn for a task or Study for practice. In the offline demo, start with “Try a bug hint”.</p></li>
+        <li><h3>Decide what to share</h3><p>For your own task, open Analyze and check the provider. Approve one screen, region or image. Fird never watches continuously.</p></li>
+        <li><h3>Go at your pace</h3><p>Try the suggestion, repeat it or move on. Come back to a saved roadmap later, even without Wi-Fi.</p></li>
+      </ol>
+      <figure><img loading="lazy" width="540" height="493" src="art/home.png" alt="Companion Home with Learn and Study selected as the default tools"><figcaption>Companion Home · Windows preview</figcaption></figure>
+    </div>
+  </section>
+  <section class="wrap" id="faq">
+    <div class="heading"><p class="eyebrow">FAQ</p><h2>Curious about Fird?</h2></div>
+    <details><summary>What’s the difference between Rabu and Fird?</summary><p>Rabu is the Windows app. Fird is the animated tutor who lives on your desktop, waves hello and guides you through coding, software workflows and study sessions.</p></details>
+    <details><summary>Does Fird see everything on my screen?</summary><p>No. Opening Analyze only shows choices. Capture needs a separate approval each time. Before cloud analysis, Rabu masks likely secrets locally and lets you review the image. Masking can miss sensitive details, so inspect the preview and cancel if needed. Local history can include guidance text.</p></details>
+    <details><summary>What works without internet?</summary><p>Fird, practice, reminders, saved roadmaps, history and the two demos work locally. New AI guidance needs a configured provider or a local vision model you have already installed. New chapter outlines need a connection.</p></details>
+    <details><summary>Do I need an API key?</summary><p>No key is needed for the examples or local study tools. A cloud provider may require its own key and charge for usage. A chat subscription does not include API access by default.</p></details>
+    <details><summary>Can I use it on my phone or Mac?</summary><p>Play the examples on this page in a modern browser. The desktop companion runs on Windows only.</p></details>
+  </section>
+  <section id="windows" class="wrap">
+    <img src="art/02.webp" width="170" height="170" alt="" loading="lazy">
+    <div><h2>Bring Fird to your desktop.</h2>
+      <p>Try Companion Home and study tools in the unsigned Windows beta.</p>
+      <div class="actions"><a class="btn solid" href="https://github.com/Harsh241104/Rabu2/releases/download/v0.1.2/Rabu-Windows.zip"><svg aria-hidden="true"><use href="#win"/></svg>Beta ZIP · v0.1.2</a>
+      <a class="btn outline" href="https://github.com/Harsh241104/Rabu2#quick-start">Source guide <span aria-hidden="true">↗</span></a></div>
+      <small>Extract the whole ZIP. Check the <a href="https://github.com/Harsh241104/Rabu2/releases/tag/v0.1.2">release notes and checksum</a>. Keep Windows protections enabled.</small>
+    </div>
+  </section>
+</main>
+<aside id="companion" aria-label="Fird companion" hidden>
+  <button id="buddy" aria-label="Fird shortcuts" aria-controls="shortcuts" aria-expanded="false" title="Click for shortcuts or drag to the other corner">
+    <img src="art/02.webp" width="100" height="100" alt="" draggable="false">
+  </button>
+  <div id="shortcuts" hidden>
+    <strong>Hi, I’m Fird!</strong>
+    <button id="closeBuddy" aria-label="Close shortcuts">×</button>
+    <a href="#demo">Try a lesson</a>
+    <a href="#windows">Get for Windows</a>
+    <div><button id="side">Move left</button><button id="quiet">Pause motion</button></div>
+  </div>
+</aside>
+<footer class="wrap"><a class="logo" href="#top"><img src="art/00.webp" width="42" height="42" alt="">Fird</a><span>Part of Project Rabu</span><a href="https://github.com/Harsh241104/Rabu2">GitHub ↗</a><a href="#top">Back to top ↑</a></footer>
+</body>
+</html>

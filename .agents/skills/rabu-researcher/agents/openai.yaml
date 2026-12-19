@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rabu Researcher"
+  short_description: "Answer Rabu questions with project evidence and sources"
+  default_prompt: "Use $rabu-researcher to explain which Fird features work offline and show the evidence."

@@ -90,7 +90,7 @@ Validation: exact commands, expected results and outstanding manual checks
 Use `docs/TESTING.md` from the project root with the environment activated. For behavior changes, run the affected tests and both demo scenarios. For planning or pitch work, cite dated `docs/RELEASE_EVIDENCE.md` results and distinguish proposed checks from executed checks.
 
 ```powershell
-python -m pytest -q tests/unit/test_reminders.py tests/unit/test_gate.py tests/unit/test_companion_study.py tests/unit/test_architecture.py
+python -m pytest -q tests/reminders/test_reminders.py tests/analyze/test_gate.py tests/study/test_companion_study.py tests/unit/test_architecture.py
 ```
 
 Use this packaged check with a fresh directory per scenario. Resolve the actual build first. Report missing binaries or nonzero exits. Label older builds separately from current source.

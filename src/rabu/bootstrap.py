@@ -126,7 +126,7 @@ class ApplicationFactory:
 
     def destination(self) -> str:
         if self.demo_mode:
-            return "Offline demo  /  No image leaves this device"
+            return "Offline demo  ·  No screen capture or API key"
         try:
             config = self._config()
             endpoints = [config.endpoint]

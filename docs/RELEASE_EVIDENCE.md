@@ -1,6 +1,22 @@
 # Windows release evidence
 
-Updated 2026-12-18
+Updated 2026-12-19
+
+## Fird hackathon preview
+
+Local working tree on `feature/rabu2-3d-model`, based on `444eadf`. Windows 11 build 26300, Python 3.13.5, PySide6 6.12.1, PyInstaller 6.22.3. Nothing was published.
+
+- Ruff lint and formatting passed for 92 files. Strict mypy passed for all 60 application files. All 287 tests passed in an isolated working directory with offscreen Qt. An earlier run checked a new page before Qt showed its children. The regression now waits for the focus button to appear.
+- All 27 selected tests passed separately at 100%, 125%, 150% and 200% and on the virtual mixed-scale pair. These covered Home, the planner, demo sessions, the synthetic overlay and the desktop acceptance tests. The offscreen restore path is not a physical tray click.
+- The build under `dist/fird-stage` passed archive validation and both extracted demo checks. Both checks also exited 0 in the extracted presentation kit with separate working directories. Each created only the local session database. The demos use public fixture data, with no provider calls or screen capture.
+- The static site occupies 521,766 bytes across 24 local files. With Chrome offline, the extracted site passed both walkthroughs at 1440 and 390 px, including the explicit reveal, restart, switching lessons, restoring progress, animation pause and mobile navigation. Checked document width at 13 sizes between 320 and 1920 px. These checks cover layout and behavior. No claim of improved CPU or RAM usage is made.
+- The local ZIP is unsigned. Windows may block it. Public distribution, clean-machine installation, physical mixed-scale monitors, native tray activation, live-provider quality and genuine outage recovery remain unverified for this build.
+
+| Local artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Rabu-Windows.zip | 49,549,337 | `356e67393afb5501ddb4e9595bfca7bcbdc5d6747eb96116ab9c553521c0faa2` |
+| Fird-Website.zip | 489,623 | `4231375732757c8a576d43a731737986474e702cae014b921404eb45a3fac701` |
+| Fird-Hackathon.zip | 50,040,504 | `5f10a5ade5b65738ee674d4924faa72c0cb239d4f56cf8d8f2a8f0dc5f0cc3a8` |
 
 ## Companion Home cleanup verification
 
@@ -60,8 +76,8 @@ requires the session record described below.
 | 1 · Understand | Define the learner's problem and acceptance criteria | [Idea](IDEA.md), [user stories](USER_STORIES.md), [PRD](PRD.md). User interviews remain unverified. |
 | 2 · Plan | Prioritize consent and offline demos | [Plan](../PLANS.md), [agent rules](../AGENTS.md), [workflow](WORKFLOW.md) |
 | 3 · Build | Encode approved captures in memory and recover reminders | `35814fb` and `0026559`, [capture](../src/rabu/desktop/capture.py), [reminders](../src/rabu/reminders.py) |
-| 4 · Test | Exercise hints, recovery and offline scenarios | [Bug ladder](../tests/unit/test_bug_guidance.py), [recovery](../tests/unit/test_guidance_recovery.py), [demo tests](../tests/unit/test_demo_application.py), [rerun](#independent-local-checks) |
-| 5 · Review | Check cancellation, consent boundaries and confirmed edits | `e72802c` and `5c82f52`, [security rules](SECURITY.md), [patch tests](../tests/unit/test_patch_engine.py). No independent reviewer is claimed. |
+| 4 · Test | Exercise hints, recovery and offline scenarios | [Bug ladder](../tests/tutor/test_bug_guidance.py), [recovery](../tests/tutor/test_guidance_recovery.py), [demo tests](../tests/demo/test_demo_application.py), [rerun](#independent-local-checks) |
+| 5 · Review | Check cancellation, consent boundaries and confirmed edits | `e72802c` and `5c82f52`, [security rules](SECURITY.md), [patch tests](../tests/copilot/test_patch_engine.py). No independent reviewer is claimed. |
 | 6 · Document | Explain capture boundaries and record design choices in `719b81b` and `14e802d` | [Architecture](ARCHITECTURE.md), [decisions](DECISIONS.md), [tutor screenshot](screenshots/tutor.png). The image shows layout only. |
 | 7 · Ship | Package and replay both Windows demos | [Build script](../scripts/build_windows.ps1), [demo script](DEMO_SCRIPT.md), [archive check](#independent-local-checks). [Published ZIP](#windows-release-v010). |
 | 8 · Automate | Repeat quality checks and measure resource use | [Quality script](../scripts/check_quality.ps1), [resource script](../scripts/measure_resources.ps1), [test commands](TESTING.md). [Workflow](../.github/workflows/windows.yml) and [successful master run](https://github.com/Harsh241104/Rabu2/actions/runs/49270545206). |

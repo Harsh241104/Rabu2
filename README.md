@@ -1,14 +1,22 @@
 # Rabu
 
-A Windows study companion that helps you debug with questions and work through a task one step at a time. Try both lessons offline without a screenshot, account or API key.
+Rabu is a Windows study companion. Fird, the animated tutor, helps you debug with questions, follow a software workflow and plan your next review.
 
-[Download stable v0.1.0 for Windows](https://github.com/Harsh241104/Rabu2/releases/download/v0.1.0/Rabu-Windows.zip) · [Checksum and release notes](https://github.com/Harsh241104/Rabu2/releases/tag/v0.1.0) · [Run from source](#quick-start)
+[Meet Fird](https://meet-fird.vercel.app) · [Try the browser demo](https://meet-fird.vercel.app/#demo) · [One-minute walkthrough](docs/DEMO_SCRIPT.md) · [What works offline](#choose-a-mode)
 
-**Companion Home preview · 0.1.2 candidate**
+[**Try v0.1.2 beta**](https://github.com/Harsh241104/Rabu2/releases/tag/v0.1.2) · [Browse features and tests](tests/README.md) · [Download stable v0.1.0 for Windows](https://github.com/Harsh241104/Rabu2/releases/download/v0.1.0/Rabu-Windows.zip) · [Checksum and release notes](https://github.com/Harsh241104/Rabu2/releases/tag/v0.1.0) · [Run from source](#quick-start)
+
+## Meet Fird
+
+**On a phone or computer**, choose **Try the demo**. Predict whether a score of 50 passes, then use **Next hint** and **Reveal fix**. Switch to the Blender lesson to animate a cube in 12 steps. Scroll down to find Fird in the corner. Tap for shortcuts or drag to the other side.
+
+Both lessons use fixed examples. No sign-in, screenshot or AI key is required. For an offline presentation, download the repository and open [website/index.html](website/index.html) with its neighboring files intact. The full desktop companion requires Windows.
+
+**Companion Home preview · 0.1.2 beta**
 
 The dashboard below is available from source. The stable ZIP has the earlier tutor interface.
 
-![In Companion Home, select Learn, try a bug hint and press Next to get a clue about Boolean logic.](docs/screenshots/companion-home.gif)
+![Fird’s dashboard opens directly to Learn and Study.](website/art/home.png)
 
 [Read the walkthrough](docs/DEMO_SCRIPT.md) · [View a still image](docs/screenshots/companion-home.png) · [Watch the stable version tour](https://github.com/Harsh241104/Rabu2/releases/download/v0.1.0/Rabu-tour.mp4)
 
@@ -18,7 +26,7 @@ The dashboard below is available from source. The stable ZIP has the earlier tut
 | --- | --- |
 | **Stable 0.1.0** | [Download the portable ZIP](https://github.com/Harsh241104/Rabu2/releases/download/v0.1.0/Rabu-Windows.zip). Extract the entire archive, open PowerShell in the folder containing `Rabu` and run `.\Rabu\Rabu.exe --demo-mode`. No Python installation needed. |
 | **Beta 0.1.1** | [Public prerelease](https://github.com/Harsh241104/Rabu2/releases/tag/v0.1.1) with a per-user Windows installer. Open **Analyze** to choose a demo. |
-| **Candidate 0.1.2** | [Run the source](#quick-start) for Companion Home and study tools. The local ZIP and MSI are test builds. There is no public 0.1.2 release. |
+| **Beta 0.1.2** | [Portable ZIP](https://github.com/Harsh241104/Rabu2/releases/download/v0.1.2/Rabu-Windows.zip) or [per-user MSI](https://github.com/Harsh241104/Rabu2/releases/download/v0.1.2/Rabu-0.1.2.msi) with Companion Home and study tools. Both are unsigned. Keep Windows protections enabled. |
 
 The installer creates **Rabu** and **Rabu Offline Demo** Start menu entries.
 Launching from those entries uses `%LOCALAPPDATA%\Rabu` for study data and settings.
@@ -28,6 +36,16 @@ See [Windows build checks](docs/TESTING.md#windows-installer).
 ## Build with Codex
 
 The [Codex Evidence Pack](docs/RELEASE_EVIDENCE.md#codex-evidence-pack) covers development, verification and remaining checks. [Windows CI](https://github.com/Harsh241104/Rabu2/actions/workflows/windows.yml) builds the package and exercises the offline demos.
+
+### Ask the project researcher
+
+In Codex, open this repository and use [`$rabu-researcher`](.agents/skills/rabu-researcher/SKILL.md) for answers backed by code, tests and release evidence. It distinguishes the browser demo, the source preview and the downloadable Windows build.
+
+- `$rabu-researcher What can I demonstrate without Wi-Fi?`
+- `$rabu-researcher What happens to a screenshot after I click Analyze?`
+- `$rabu-researcher Which claims about Fird can we prove to a hackathon judge?`
+
+This skill runs in the development workspace. The website and desktop app do not need Codex to run their sample lessons.
 
 [Quick start](#quick-start) · [Modes](#choose-a-mode) · [Shortcuts](#keyboard-shortcuts) · [Provider setup](#online-provider-setup) · [Privacy](#privacy-and-scope)
 
@@ -60,13 +78,12 @@ Start with **Demo** to try a lesson. For your own work, launch normally. You can
 - **Check step** records your own assessment. **Verify Python** checks syntax only. Neither action confirms that a program produces the expected result.
 - **End Session** shows a summary and progress diagram. **History** lists the latest 100 sessions. Keep the working folder private because it contains local study data.
 
-## Meet Fird
+## Using Companion Home
 
 [Preview Home with a sample exam](docs/screenshots/companion-home.png)
 
-In the 0.1.2 candidate, click Fird or press **Home** while the pet has focus.
-Choose a nickname, role and up to three cards, or select **Skip all** for Learn and Study.
-Use **Customize** to change them. **All tools** stays available even with no cards.
+In the 0.1.2 beta, click Fird or press **Home** while the pet has focus.
+Home opens with Learn and Study. Use **Customize** to choose a nickname, role and up to three cards. **All tools** stays available even with no cards.
 The current lesson takes priority over a saved offline plan. **Learn** opens
 analysis choices and requires a separate approval for each input. In demo mode
 it offers the two built-in lessons. Demo preferences last until exit.
@@ -153,7 +170,7 @@ For screen-based workflows, select **Request a 10-step roadmap** before choosing
 
 ## Quick start
 
-For the **0.1.2 source preview**, use Windows, Git and Python 3.11 or newer.
+For the **0.1.2 source build**, use Windows, Git and Python 3.11 or newer.
 Open PowerShell. Skip the first two commands if you are already in the repository root.
 
 ```powershell
@@ -253,6 +270,12 @@ python -m rabu --offline-plan first-analysis
 
 ## Packaging and measurements
 
+### Website
+
+Vercel serves the static [website](website/) directory at [meet-fird.vercel.app](https://meet-fird.vercel.app). The project uses a manual deployment with no build command. Publish only that directory. If either lesson changes, run `python scripts/export_web_lessons.py` in the project environment and [test the offline site](docs/TESTING.md#offline-website) before redeploying.
+
+### Windows app
+
 Build a standalone Windows desktop package:
 
 ```powershell
@@ -266,7 +289,7 @@ The build script produces `dist\Rabu`, a verified ZIP and a SHA-256 file. Choose
 .\dist\Rabu\Rabu.exe --demo-mode --scenario workflow
 ```
 
-In the source build, use **Choose a lesson**, select the scenario and click **Start lesson**. Use **Next** to advance, **Reveal** to request the full bug resolution, and **End Session** to read the local summary. Replace `--demo-mode` with `--verify-demo` for an automated check that exits with code 0 on success and writes demo history under the working directory.
+In the source build, click **Try a bug hint**, or use **Switch lesson**, select Blender and click **Start lesson**. Use **Next** to advance, **Reveal** to request the full bug resolution, and **End Session** to read the local summary. Replace `--demo-mode` with `--verify-demo` for an automated check that exits with code 0 on success and writes demo history under the working directory.
 
 If the executable fails to start, extract the full archive including `_internal`. If cloud analysis stops at the OCR check, verify that Windows has an OCR language installed for your profile. Local-only providers and offline demos do not require OCR. OCR can miss sensitive text. Crop or obscure private information before approving an image.
 

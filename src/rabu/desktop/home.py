@@ -33,9 +33,9 @@ from rabu.desktop.floating import FloatingPet, Mascot
 from rabu.reminders import Exam
 
 GROUPS = {
-    "Learn": ("Learn", "Analyze a screen, region or image", "\ue721"),
-    "Code": ("Code", "Debug and check Python", "\ue943"),
-    "Study": ("Study", "Focus, practice and review", "\ue82d"),
+    "Learn": ("Learn", "Get hints or follow a step-by-step plan", "\ue721"),
+    "Code": ("Code", "Debug code or check Python syntax", "\ue943"),
+    "Study": ("Study", "Start a focus timer, practice or review", "\ue82d"),
     "Reminders": ("Reminders", "Plan your next break", "\uea8f"),
     "Library": ("My Library", "Saved plans and history", "\ue8b7"),
 }
@@ -140,7 +140,7 @@ class CompanionHome(QDialog):
         self.setWindowModality(Qt.WindowModality.WindowModal)
         self.active = False
         self.setMinimumWidth(340)
-        self.resize(540, 690)
+        self.resize(540, 620)
         self.scroller = QScrollArea()
         self.scroller.setWidgetResizable(True)
         self.scroller.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -151,7 +151,6 @@ class CompanionHome(QDialog):
         self.user = ""
         self.available = [k for k in GROUPS if k != "Reminders" or not pet.demo]
         self.selected = list(PROFILES[self.profile])
-        self.first = not pet.demo
         prefs = pet.prefs
         if prefs is not None and prefs.contains("home/cards"):
             self.user = str(prefs.value("home/name", ""))[:28]
@@ -159,7 +158,6 @@ class CompanionHome(QDialog):
             self.profile = profile if profile in PROFILES else "Student"
             choices = str(prefs.value("home/cards", "")).split("|")
             self.selected = [k for k in CARDS if k in choices]
-            self.first = False
         hints = QGuiApplication.styleHints()
         self.setStyleSheet(theme(hints.colorScheme() == Qt.ColorScheme.Dark))
         hints.colorSchemeChanged.connect(self._retheme)
@@ -170,11 +168,9 @@ class CompanionHome(QDialog):
     def present(self, *, settings: bool = False, active: bool = False) -> None:
         self.active = active
         area = self.pet.screen().availableGeometry()
-        self.resize(min(540, area.width() - 32), min(690, area.height() - 82))
+        self.resize(min(540, area.width() - 32), min(660, area.height() - 82))
         if settings:
             self.settings()
-        elif self.first:
-            self.setup()
         else:
             self.home()
         self.move(area.center() - self.rect().center())
@@ -194,15 +190,15 @@ class CompanionHome(QDialog):
         box.setSpacing(10)
         top = QHBoxLayout()
         if back:
-            top.addWidget(button("‹  Home", self.setup if self.first else self.home, "link"))
+            top.addWidget(button("‹  Home", self.home, "link"))
         else:
             top.addWidget(label("Rabu", "brand"))
         top.addStretch()
         top.addWidget(label(title, "muted"))
-        if not back and not self.first:
+        if not back:
             top.addWidget(button("Settings", self.settings, "link"))
         else:
-            top.addWidget(button("Pet", self.hide, "link"))
+            top.addWidget(button("Close", self.hide, "link"))
         box.addLayout(top)
         self.scroller.setWidget(page)
         self.scroller.verticalScrollBar().setValue(0)
@@ -229,7 +225,7 @@ class CompanionHome(QDialog):
         return frame
 
     def setup(self) -> None:
-        box = self.page("Welcome" if self.first else "Customize home", not self.first)
+        box = self.page("Customize home")
         box.addWidget(self.hero("Hi, I'm Fird!", "Pick your tools. You can change them anytime."))
         form = QGridLayout()
         name = QLineEdit(self.user)
@@ -261,12 +257,10 @@ class CompanionHome(QDialog):
 
         role.currentTextChanged.connect(suggest)
 
-        def finish(skip: bool = False) -> None:
-            if not skip:
-                self.user = name.text().strip()
-                self.profile = role.currentText()
-                self.selected = [k for k, c in choices.items() if c.isChecked()]
-            self.first = False
+        def finish() -> None:
+            self.user = name.text().strip()
+            self.profile = role.currentText()
+            self.selected = [k for k, c in choices.items() if c.isChecked()]
             self.save()
             self.home()
 
@@ -279,19 +273,14 @@ class CompanionHome(QDialog):
             )
         )
         row = QHBoxLayout()
-        if self.first:
-            row.addWidget(button("Skip all", lambda: finish(True), "link"))
-        else:
 
-            def reset() -> None:
-                role.setCurrentText("Student")
-                suggest("Student")
+        def reset() -> None:
+            role.setCurrentText("Student")
+            suggest("Student")
 
-            row.addWidget(button("Reset cards", reset, "link"))
+        row.addWidget(button("Reset cards", reset, "link"))
         row.addStretch()
-        row.addWidget(
-            button("Open Rabu" if self.first else "Save changes", lambda: finish(), "primary")
-        )
+        row.addWidget(button("Save changes", finish, "primary"))
         box.addLayout(row)
         box.addStretch()
         name.setFocus()
@@ -533,7 +522,9 @@ class CompanionHome(QDialog):
                     "Hey, " + self.user + "!" if self.user else "Hi, I'm Fird!",
                     "Try a lesson without sharing your screen."
                     if self.pet.demo
-                    else "What shall we work on today?",
+                    else "Choose Learn for help with a task, or Study to practice offline."
+                    if self.selected == ["Learn", "Study"]
+                    else "What would you like to do today?",
                 )
             )
             self.continue_work(box)
@@ -547,10 +538,13 @@ class CompanionHome(QDialog):
         for key in keys:
             title, desc, glyph = GROUPS[key]
             if self.pet.demo and key == "Learn":
-                desc = "Two offline lessons"
+                desc = "Debug Python or animate a cube in Blender"
             if self.pet.demo and key == "Code":
                 desc = "Check Python syntax"
-            box.addWidget(self.tile(title, desc, glyph, self.go_to(key)))
+            tile = self.tile(title, desc, glyph, self.go_to(key))
+            box.addWidget(tile)
+            if key == keys[0] and not self.active:
+                tile.setFocus()
         if not keys:
             box.addWidget(label("Pick a card in Customize or browse All tools."))
         if not all_tools:
@@ -558,9 +552,13 @@ class CompanionHome(QDialog):
             row.addWidget(button("All tools  →", lambda: self.home(True), "link"))
             row.addStretch()
             if not self.active:
-                row.addWidget(button("Open tutor", self.send("Open tutor"), "primary"))
+                row.addWidget(button("Open tutor", self.send("Open tutor"), "link"))
             box.addLayout(row)
         box.addStretch()
+        if not all_tools:
+            box.activate()
+            area = self.pet.screen().availableGeometry()
+            self.resize(self.width(), min(area.height() - 82, box.sizeHint().height() + 8))
 
     def continue_work(self, box: QVBoxLayout) -> None:
         if self.active:
@@ -626,8 +624,10 @@ class CompanionHome(QDialog):
                 actions.insert(0, ("Debug with hints", "Debug"))
         elif key == "Study":
             if not demo:
-                box.addWidget(button("Exam Companion", self.edit_exam))
-                actions.append(("Start learning", "Study"))
+                box.addWidget(
+                    label("Pick a chapter online or practice a saved topic offline.", "muted")
+                )
+                actions.append(("Browse study chapters", "Study"))
             actions.append(("Practice and review", "Review planner"))
             actions.append((self.pet.focus_action.text(), "Focus"))
             if self.pet.pause_action.isVisible():
@@ -649,6 +649,8 @@ class CompanionHome(QDialog):
                 box.addWidget(label("Could not read local reminders."))
         for i, (title, action) in enumerate(actions):
             box.addWidget(button(title, self.send(action), "primary" if i == 0 else ""))
+        if key == "Study" and not demo:
+            box.addWidget(button("Exam Companion", self.edit_exam))
         box.addStretch()
 
     def add_reminder(self) -> None:

@@ -15,6 +15,7 @@ Load the chosen instructions from `../<skill-name>/SKILL.md` relative to this fi
 
 | Requested outcome | Primary skill |
 | --- | --- |
+| Answer a question about Rabu or Fird, fact-check a judge's claim, compare current capabilities or costs | `rabu-researcher` |
 | Feature ideas, what to add or avoid, PRDs, UX flows, prioritization | `rabu-product-manager` |
 | Positioning, pitch decks, demo narratives, pricing, unit economics, market angles | [optional pitch guide](../../reference/rabu-startup-strategist/SKILL.md) |
 | System design, module boundaries, refactors, SQLite, storage or desktop performance | `rabu-architect` |

@@ -1,6 +1,17 @@
 # Rabu desktop demonstration
 
-Extract the complete Windows ZIP to a writable folder. Run `Demo-bug.cmd` or `Demo-workflow.cmd`. For a source launch, activate the project environment and run one of these commands from the repository root.
+## One-minute hackathon walkthrough
+
+1. **First 10 seconds** — Open `website/index.html` in a browser and click Fird. “This is Fird, the study buddy in Rabu. When I get stuck, Fird gives me one question to think about.”
+2. **Next 20 seconds** — Open **Try the demo**. Ask the audience whether a score of 50 passes. Click **Next hint** twice, pause at the boundary clue and choose **Reveal fix**. “I decide when to see the answer.”
+3. **Next 15 seconds** — Pick **Blender workflow**. Advance one step. “Here Fird breaks a project into 12 steps. I see one at a time, with advanced features left out.”
+4. **Last 15 seconds** — In the Windows demo, choose **Home → Study → Practice and review → Practice**. Answer one question. “These examples and quizzes run offline. For a new task, I choose a provider and approve exactly what to share.”
+
+Keep the Windows demo open before presenting. If Windows blocks the unsigned build, leave protections enabled and stay in the browser. Expand **More inside the Windows app** to show offline study tools. Both lessons are fixed examples. Live AI, real highlights and a remote outage are separate tests.
+
+## Windows launch
+
+In the presentation kit, extract everything into a writable folder and double-click `Start Fird Demo.cmd`. For the Windows-only ZIP, open PowerShell in the extracted folder and run `.\Rabu\Rabu.exe --demo-mode`. For a source launch, activate the project environment and run one of these commands from the repository root.
 
 ```powershell
 python -m rabu --desktop --demo-mode --scenario bug
@@ -15,7 +26,7 @@ Click the pet or press Home for the dashboard. Select **Learn** for the two offl
 
 The source demo opens directly in the tutor. If collapsed, press Enter on Fird to reopen it or choose **Resume guidance** on Home during a lesson. For v0.1.1, use **Analyze** and **Run selected demo** instead of the new lesson buttons.
 
-1. Click **Try a bug hint** or open **Choose a lesson**, select **Simple/Bug demo** and click **Start lesson**.
+1. Click **Try a bug hint** or open **Switch lesson**, select **Python · Find the bug** and click **Start lesson**.
 2. Read the first nudge. Click **Repeat** and show that the level stays the same.
 3. Use **Next** twice to reach the structural clue. Confirm Next is now disabled.
 4. Click **Reveal** to request level 4. Tutor Mode leaves project files untouched.
@@ -23,8 +34,8 @@ The source demo opens directly in the tutor. If collapsed, press Enter on Fird t
 
 ## Complex Workflow
 
-1. Open **Choose a lesson**, select **Complex Workflow demo** and click **Start lesson**.
-2. Show the first step of the 12-step Blender fixture, its highlight and the ignored features.
+1. Open **Switch lesson** (or **Choose a lesson** after a summary), select **Blender · Animate a cube** and click **Start lesson**.
+2. Show the first of 12 steps and the ignored features. Screen highlights require a real approved capture with a valid target.
 3. Advance with **Next** and show the changing progress bar. These fixture steps demonstrate navigation and do not control Blender.
 4. Click **End Session**. Show the native flow diagram, then open **History** to review the session.
 5. Open **Verify Python** and check `if True` for a syntax error. The checker does not execute code.
