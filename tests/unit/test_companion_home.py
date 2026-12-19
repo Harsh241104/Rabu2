@@ -48,6 +48,7 @@ def control(home, name):
 @pytest.mark.parametrize("mask", range(8))
 def test_cards_restart_and_recovery(qtbot, mask):
     w, h = open_home(qtbot)
+    control(h, "Customize").click()
     page = h.scroller.widget()
     page.findChild(QLineEdit).setText("Sam")
     page.findChild(QComboBox).setCurrentText("Developer")
@@ -55,12 +56,12 @@ def test_cards_restart_and_recovery(qtbot, mask):
     assert len(checks) == 3 and all(c.isChecked() for c in checks)
     for i, check in enumerate(checks):
         check.setChecked(bool(mask & (1 << i)))
-    control(h, "Open Rabu").click()
+    control(h, "Save changes").click()
     expected = [k for i, k in enumerate(CARDS) if mask & (1 << i)]
     assert h.selected == expected
     w.close()
     _, other = open_home(qtbot)
-    assert not other.first and other.user == "Sam" and other.profile == "Developer"
+    assert other.user == "Sam" and other.profile == "Developer"
     assert [
         b.accessibleName() for b in other.scroller.widget().findChildren(QPushButton, "tile")
     ] == expected
@@ -83,8 +84,6 @@ def test_cards_restart_and_recovery(qtbot, mask):
 )
 def test_navigation_cannot_capture(qtbot, name, action, roadmap):
     w, h = open_home(qtbot)
-    h.scroller.widget().findChild(QLineEdit).setText("Ignore")
-    control(h, "Skip all").click()
     assert not h.user
     control(h, "All tools  →").click()
     control(h, name).click()
@@ -118,7 +117,6 @@ def test_demo_lessons_and_resume(qtbot, mode, tmp_path):
 
 def test_focus_settings_and_reminders(qtbot):
     w, h = open_home(qtbot)
-    control(h, "Skip all").click()
     control(h, "Study").click()
     control(h, "Start 25-minute focus").click()
     assert w._floating.study.isActive()
@@ -151,7 +149,6 @@ def test_continue_saved_work(qtbot, tmp_path):
     plan = chapter_plan("Modules", "".join(f"<h2>Section {i}</h2>" for i in range(8)))
     cache.save("module", plan, progress=4)
     w, h = open_home(qtbot)
-    control(h, "Skip all").click()
     control(h, "Continue offline").click()
     assert w._offline and w._run.current.position == 5
     assert w._thread is None and w._controls.isVisible()
@@ -160,7 +157,7 @@ def test_continue_saved_work(qtbot, tmp_path):
 def test_missing_plan_recovery(qtbot, monkeypatch):
     w, h = open_home(qtbot)
     monkeypatch.setattr(w._factory, "plans", lambda: [("gone", "1/10 synthetic")])
-    control(h, "Skip all").click()
+    h.home()
     control(h, "Continue offline").click()
     assert "unavailable" in w._status.text() and w._thread is None
 
@@ -180,7 +177,6 @@ def test_narrow_layout(qtbot, demo, dark):
 
 def test_exam_ui(qtbot, monkeypatch):
     w, h = open_home(qtbot)
-    control(h, "Skip all").click()
     control(h, "Settings").click()
     control(h, "Exam Companion").click()
     page = h.scroller.widget()
@@ -225,3 +221,28 @@ def test_demo_isolated_from_exam(qtbot, tmp_path):
     assert all(
         "exam" not in b.text().lower() for b in h.scroller.widget().findChildren(QPushButton)
     )
+
+
+def test_first_click_goes_directly_to_tools(qtbot):
+    w, h = open_home(qtbot)
+    assert "Click me" in w._floating.bubble.text()
+    assert h.scroller.widget().findChild(QLineEdit) is None
+    assert control(h, "Learn").isVisible() and control(h, "Study").isVisible()
+    assert not w._floating.prefs.contains("home/cards")
+    control(h, "Customize").click()
+    h.scroller.widget().findChild(QLineEdit).setText("Discard")
+    control(h, "‹  Home").click()
+    assert not h.user and not w._floating.prefs.contains("home/cards")
+    assert w._thread is None and w._service is None
+
+
+def test_tutor_home_button_opens_offline_tools(qtbot):
+    w = RabuWindow(demo_mode=True)
+    qtbot.addWidget(w)
+    w.show()
+    w._home_button.click()
+    h = w._home
+    assert h.isVisible() and control(h, "Study").isVisible()
+    control(h, "Study").click()
+    qtbot.waitUntil(control(h, "Start 25-minute focus").isVisible)
+    assert w._service is None and w._thread is None

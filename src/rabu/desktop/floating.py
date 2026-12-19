@@ -451,6 +451,7 @@ class FloatingPet(QWidget):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setMouseTracking(True)
         self._gesture = 0
+        self._welcomed = False
         self._press: QPoint | None = None
         self._offset = QPoint()
         self._dragging = False
@@ -818,9 +819,17 @@ class FloatingPet(QWidget):
         if state in ("idle", "play"):
             self._gesture = 0
             if not self.sprite.quiet:
-                self.say(
-                    "Hi, I'm Fird! Click to open" if self.demo else greeting(datetime.now().hour)
-                )
+                if self.demo:
+                    self.say("Hi, I'm Fird! Click to open")
+                elif (
+                    not self._welcomed
+                    and self.prefs is not None
+                    and not self.prefs.contains("position")
+                ):
+                    self._welcomed = True
+                    self.say("Click me to get started")
+                else:
+                    self.say(greeting(datetime.now().hour))
                 self.adjust_bag.start(9000)
                 self.rest.start(90000)
                 self.sprite.set_state("wave")

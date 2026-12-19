@@ -30,18 +30,24 @@ from rabu.bootstrap import ApplicationFactory, Card
 from rabu.verification.patch_engine import PatchEngine, PatchPreview
 
 _STYLE = """
-QDialog { background: #081228; }
+QDialog { background: #111e2b; }
+QLabel, QLineEdit, QListWidget, QComboBox, QPushButton, QTabBar, QDateEdit { font-family: "Segoe UI"; }
+QCheckBox { color:#e7f7ff; }
 QLabel, QLineEdit, QPlainTextEdit, QListWidget, QComboBox { color: #e7f7ff; font-size: 13px; }
 QLabel#heading { font-size: 19px; font-weight: 700; color: #9ffff0; }
 QLineEdit, QPlainTextEdit, QListWidget, QComboBox {
-    background: #0d2637; border: 1px solid #285268; border-radius: 8px; padding: 8px;
+    background: #203341; border: 1px solid #285268; border-radius: 8px; padding: 8px;
     selection-background-color: #18596a; selection-color: white;
 }
 QListWidget::item { padding: 9px; border-bottom: 1px solid #285268; }
 QListWidget::item:selected { background: #18596a; }
-QPushButton { padding: 9px; background: #19d9a5; color: #06151b; border-radius: 8px; font-weight: 700; }
-QPushButton:disabled { background: #466175; }
-QPushButton:hover { background: #78f5d1; }
+QPushButton { padding: 9px; background: #83f1cf; color: #06151b; border-radius: 8px; font-weight: 700; }
+QPushButton:hover { background: #a5f9e4; }
+QPushButton[secondary="true"] { background:#203341; color:#e7f7ff; border:1px solid #557388; }
+QPushButton[secondary="true"]:hover { background:#285268; }
+QPushButton:disabled, QPushButton[secondary="true"]:disabled { background:#314654; color:#b2c8d6; }
+QPushButton:focus, QPushButton[secondary="true"]:focus, QComboBox:focus, QDateEdit:focus,
+QLineEdit:focus, QListWidget:focus, QPlainTextEdit:focus { border:2px solid #ffbd68; }
 """
 
 
@@ -399,7 +405,7 @@ class GateDialog(QDialog):
             + """
         QTabWidget::pane {border:0}
         QTabBar::tab {background:#103244;color:#c0deee;padding:10px 18px}
-        QTabBar::tab:selected {background:#19d9a5;color:#081228}
+        QTabBar::tab:selected {background:#83f1cf;color:#081228}
         QDateEdit {background:#e7f7ff;color:#102738;padding:6px;border-radius:6px}
         """
         )
@@ -411,12 +417,12 @@ class GateDialog(QDialog):
         self.card: Card | None = None
         root = QVBoxLayout(self)
         root.setContentsMargins(18, 18, 18, 18)
-        head = QLabel("Review planner   /   Study with Fird")
+        head = QLabel("Review planner")
         head.setObjectName("heading")
         root.addWidget(head)
         root.addWidget(
             QLabel(
-                "Demo progress lasts until exit."
+                "Offline demo  ·  Practice resets when you close Rabu."
                 if factory.demo_mode
                 else "Saved on this device. No screen or network access."
             )
@@ -440,6 +446,7 @@ class GateDialog(QDialog):
         box.setSpacing(10)
         box.addWidget(QLabel("Choose a topic or type your own"))
         self.topic = QComboBox()
+        self.topic.setAccessibleName("Topic to review")
         self.topic.setEditable(True)
         if (editor := self.topic.lineEdit()) is not None:
             editor.setMaxLength(64)
@@ -455,7 +462,9 @@ class GateDialog(QDialog):
         self.due.setCalendarPopup(True)
         self.due.setDate(QDate.fromString(self.today().isoformat(), Qt.DateFormat.ISODate))
         row.addWidget(self.due)
+        self.due.setAccessibleName("Review date")
         self.duration = QComboBox()
+        self.duration.setAccessibleName("Focus duration")
         for n in (15, 25, 45, 60):
             self.duration.addItem(f"{n} min", n)
         self.duration.setCurrentIndex(self.duration.findData(minutes))
@@ -469,7 +478,15 @@ class GateDialog(QDialog):
         self.focus = QPushButton("Cancel active focus" if pet.has_focus() else "Start focus")
         self.focus.clicked.connect(self.start_focus)
         buttons.addWidget(self.focus)
+        self.empty_plan = QLabel("No reviews yet. Save a topic above or open Practice for a quiz.")
+        self.empty_plan.setWordWrap(True)
+        self.empty_plan.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.empty_plan.setStyleSheet(
+            "background:#203341;color:#c6ddea;border-radius:12px;padding:16px;"
+        )
+        box.addWidget(self.empty_plan, 1)
         self.listing = QListWidget()
+        self.listing.setAccessibleName("Saved review topics")
         self.listing.itemClicked.connect(self.select_topic)
         self.listing.itemActivated.connect(self.select_topic)
         self.listing.setWordWrap(True)
@@ -479,6 +496,9 @@ class GateDialog(QDialog):
         box.addWidget(self.add_question)
         self.review = QPushButton("I revised the selected topic")
         self.review.clicked.connect(self.revise)
+        self.listing.currentItemChanged.connect(
+            lambda item, _: self.review.setEnabled(item is not None)
+        )
         box.addWidget(self.review)
         self.note = QLabel("Start small. Try one problem before reading the solution.")
         self.note.setWordWrap(True)
@@ -488,6 +508,7 @@ class GateDialog(QDialog):
         practice.setSpacing(10)
         practice.addWidget(QLabel("Practice by topic"))
         self.subject = QComboBox()
+        self.subject.setAccessibleName("Quiz topic")
         self.subject.addItems([t for t in self.book.topics if self.book.next_card(t)])
         self.subject.setCurrentText(name)
         practice.addWidget(self.subject)
@@ -510,6 +531,8 @@ class GateDialog(QDialog):
         self.advance = QPushButton("Next question")
         self.advance.clicked.connect(self.ask)
         practice.addWidget(self.advance)
+        for button in (self.focus, self.add_question, self.review, *self.options):
+            button.setProperty("secondary", True)
         self.subject.currentIndexChanged.connect(self.ask)
         self.refresh()
         if self.listing.currentItem():
@@ -583,6 +606,10 @@ class GateDialog(QDialog):
             self.listing.addItem(item)
             if name == self.topic.currentText().strip():
                 self.listing.setCurrentItem(item)
+        empty = self.listing.count() == 0
+        self.empty_plan.setVisible(empty)
+        self.listing.setVisible(not empty)
+        self.review.setEnabled(self.listing.currentItem() is not None)
         summary = "\n\n".join(self.book.insights(self.today()))
         self.suggest.setEnabled(bool(self.book.recommended_topic(self.today())))
         scores = self.book.scores()

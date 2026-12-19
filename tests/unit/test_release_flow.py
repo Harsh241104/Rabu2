@@ -27,20 +27,24 @@ def test_desktop_demo_to_summary(mode, qtbot, monkeypatch, tmp_path):
     assert window._next.isVisible()
     window._repeat.click()
     if mode == GuidanceMode.BUG:
+        assert "return score > 50" in window._summary.text()
+        assert not window._overlay.isVisible()
         window._next.click()
         window._next.click()
         assert not window._next.isEnabled()
         assert window._guidance.text().startswith("Hint 3")
+        assert ">=" not in window._guidance.text()
         window._reveal.click()
+        assert "return score >= 50" in window._guidance.text()
         assert window._guidance.text().startswith("Hint 4")
     else:
         assert "Ignoring:" in window._guidance.text()
-        assert window._overlay.isVisible()
+        assert not window._overlay.isVisible()
         for _ in window._run.response.steps[1:]:
             window._next.click()
         assert window._run.session.is_complete
     window._end.click()
-    assert window._status.text() == "Session ended locally"
+    assert window._status.text() == "Session summary"
     assert window._summary.isVisible()
     assert not window._overlay.isVisible()
     assert not Path(".data/plans/latest.json").exists()

@@ -53,7 +53,7 @@ def verify_demo(mode: GuidanceMode) -> int:
             return 6
     else:
         for _ in window._run.response.steps[1:]:
-            if not window._overlay.isVisible() or not window._next.isEnabled():
+            if window._overlay.isVisible() or not window._next.isEnabled():
                 return 7
             window._next.click()
             app.processEvents()

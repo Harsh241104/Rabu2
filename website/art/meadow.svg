@@ -1,0 +1,81 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1440 390" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="far" x2="0" y2="1">
+      <stop stop-color="#8ad9c0"/><stop offset="1" stop-color="#d2efbb"/>
+    </linearGradient>
+    <linearGradient id="field" x2=".25" y2="1">
+      <stop stop-color="#dbf494"/><stop offset=".47" stop-color="#a8e393"/><stop offset="1" stop-color="#69ccb0"/>
+    </linearGradient>
+    <linearGradient id="bush" x2="0" y2="1">
+      <stop stop-color="#62c48b"/><stop offset="1" stop-color="#2c9e87"/>
+    </linearGradient>
+    <g id="pine" fill="currentColor"><path d="M0 0Q-7 28-18 43L-10 41Q-16 58-26 68L-15 65Q-23 83-36 95Q0 108 36 95Q22 81 15 65L26 68Q17 58 10 41L18 43Q7 28 0 0"/><path d="M-3 87h6v32h-6z"/></g>
+    <g id="grove">
+      <use xlink:href="#pine" transform="translate(0 17) scale(.56)"/>
+      <use xlink:href="#pine" transform="translate(20 0) scale(.79)"/>
+      <use xlink:href="#pine" transform="translate(47 22) scale(.6)"/>
+      <use xlink:href="#pine" transform="translate(68 9) scale(.72)"/>
+      <use xlink:href="#pine" transform="translate(94 25) scale(.54)"/>
+    </g>
+    <g id="tuft" fill="currentColor">
+      <path d="M0 0q-1-9-9-14Q1-13 3-4q2-13 10-15Q7-9 6 0Z"/>
+    </g>
+    <g id="flower">
+      <path d="M1 29Q4 8 0 0" stroke="#268978" stroke-width="2.5" fill="none"/>
+      <path d="M3 25Q6 14 17 14Q14 23 3 25M2 22Q-8 21-10 12Q1 14 2 22" fill="#329b71"/>
+      <g fill="#fffff5"><ellipse cy="-6" rx="4" ry="7"/><ellipse cy="6" rx="4" ry="7"/><ellipse cy="-6" rx="4" ry="7" transform="rotate(60)"/><ellipse cy="6" rx="4" ry="7" transform="rotate(60)"/><ellipse cy="-6" rx="4" ry="7" transform="rotate(120)"/><ellipse cy="6" rx="4" ry="7" transform="rotate(120)"/></g>
+      <circle r="4.6" fill="#ffb331"/>
+    </g>
+    <g id="patch">
+      <use xlink:href="#tuft" x="2" y="1" color="#71bf78"/>
+      <use xlink:href="#tuft" transform="translate(24 -4) scale(.55)" color="#71bf78"/>
+      <ellipse cx="49" cy="7" rx="9" ry="3" fill="#eaffb0"/>
+      <ellipse cx="68" cy="5" rx="4" ry="2.5" fill="#eaffb0"/>
+    </g>
+    <g id="sprig" fill="currentColor"><path d="M0 0Q-61-8-68-41Q-20-40-5-10Q-41-80-15-93Q9-83 3-17Q12-69 41-67Q57-40 7-5Z"/></g>
+  </defs>
+  <path fill="#cfedda" d="M0 115Q68 148 112 221Q158 225 235 286C422 263 502 274 605 235S706 150 819 157Q892 115 975 146Q1039 177 1172 111T1440 16V390H0Z"/>
+  <path fill="#b2e6d4" d="M0 160C109 190 130 255 270 286C513 326 571 209 765 214C922 215 940 131 1063 148C1225 168 1249 49 1440 85V390H0Z"/>
+  <g color="#99dcca">
+    <use xlink:href="#grove" transform="translate(575 200) scale(.53)"/>
+    <use xlink:href="#grove" transform="translate(630 186) scale(.57)"/>
+    <use xlink:href="#grove" transform="translate(683 188) scale(.47)"/>
+    <use xlink:href="#grove" transform="translate(1249 114) scale(.68)"/>
+  </g>
+  <path fill="url(#far)" d="M0 240C112 208 279 260 391 276C539 296 575 227 697 217S924 304 1090 246S1287 102 1440 115V390H0Z"/>
+  <g color="#67c6b3">
+    <use xlink:href="#grove" transform="translate(689 209) scale(.93)"/>
+    <use xlink:href="#grove" transform="translate(757 176) scale(1.2)"/>
+    <use xlink:href="#grove" transform="translate(1280 97) scale(1.3)"/>
+    <use xlink:href="#pine" transform="translate(1414 15) scale(2.15)"/>
+    <use xlink:href="#pine" transform="translate(40 139) scale(1.63)"/>
+    <use xlink:href="#pine" transform="translate(91 210) scale(.87)"/>
+  </g>
+  <path fill="#75ccb1" d="M0 292Q251 254 375 281C517 312 640 269 741 260Q889 232 1092 283Q1300 161 1440 191V390H0Z"/>
+  <path fill="#abdf93" d="M0 230Q122 254 231 295T634 317L846 390H0Z"/>
+  <path fill="#fff3b4" d="M288 390Q375 326 548 315C663 307 658 278 556 279Q711 269 648 311T569 390Z"/>
+  <path fill="url(#field)" d="M410 390C640 360 730 224 965 213C1147 204 1250 225 1440 265V390Z"/>
+  <path fill="#e5faad" opacity=".7" d="M655 319Q887 173 1221 237Q901 195 655 319"/>
+  <use xlink:href="#patch" transform="translate(110 283) scale(.77)"/>
+  <use xlink:href="#patch" transform="translate(286 332) scale(.62)"/>
+  <use xlink:href="#patch" transform="translate(742 307) scale(.78)"/>
+  <use xlink:href="#patch" transform="translate(906 344) scale(.93)"/>
+  <use xlink:href="#patch" transform="translate(1204 284) scale(.7)"/>
+  <use xlink:href="#patch" transform="translate(1080 319) scale(.67)"/>
+  <use xlink:href="#patch" transform="translate(864 255) scale(.6)"/>
+  <path fill="url(#bush)" d="M0 268Q51 249 61 302Q89 271 125 323Q213 300 244 355Q295 335 320 374Q381 354 429 390H0ZM1440 207Q1375 190 1379 267Q1290 241 1305 319Q1257 303 1228 343Q1171 325 1143 373Q1060 350 1022 390H1440Z"/>
+  <use xlink:href="#sprig" transform="translate(119 367) rotate(-23)" color="#208f73"/>
+  <use xlink:href="#sprig" transform="translate(1323 348) rotate(34)" color="#2aa878"/>
+  <use xlink:href="#flower" transform="translate(814 262) rotate(-12) scale(.8)"/>
+  <use xlink:href="#flower" transform="translate(839 272) rotate(14) scale(.58)"/>
+  <use xlink:href="#flower" transform="translate(1247 247) rotate(-12) scale(1.05)"/>
+  <use xlink:href="#flower" transform="translate(1276 260) rotate(14) scale(.72)"/>
+  <use xlink:href="#flower" transform="translate(713 329) rotate(-8) scale(.52)"/>
+  <g fill="#238f79"><path d="M0 306Q42 268 65 362Q146 317 172 370Q203 349 256 390H0ZM1440 287Q1392 250 1361 349Q1302 301 1271 369Q1231 349 1191 390H1440Z"/></g>
+  <use xlink:href="#flower" transform="translate(152 341) rotate(-19) scale(1.33)"/>
+  <use xlink:href="#flower" transform="translate(194 349) rotate(14)"/>
+  <use xlink:href="#flower" transform="translate(1345 330) rotate(12) scale(1.19)"/>
+  <use xlink:href="#flower" transform="translate(1313 353) rotate(-15) scale(.85)"/>
+  <use xlink:href="#sprig" transform="translate(26 411) rotate(21) scale(1.27)" color="#157b6c"/>
+  <use xlink:href="#sprig" transform="translate(1413 414) rotate(-9) scale(1.25)" color="#187966"/>
+</svg>

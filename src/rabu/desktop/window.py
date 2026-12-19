@@ -29,8 +29,9 @@ def _default_image_directory() -> str:
 
 
 _COMPANION_STYLESHEET = """
+QLabel, QPushButton, QLineEdit, QComboBox, QCheckBox { font-family: "Segoe UI"; }
 QFrame#companionCard {
-    background-color: #081228;
+    background-color: #111e2b;
     border: 1px solid #1e4b61;
     border-radius: 18px;
 }
@@ -51,12 +52,6 @@ QPushButton#toolBtn { color: #9ddedb; background: transparent; padding: 5px 4px;
     border-radius: 5px; font-size: 12px; font-weight: 600; }
 QPushButton#toolBtn:hover { background: #133549; color: white; }
 QPushButton#toolBtn:disabled { color: #507480; }
-QLabel#brandLabel {
-    color: #6fffd2;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 1px;
-}
 QLabel#stateBadge {
     color: #9ffff0;
     background-color: #0d2637;
@@ -68,12 +63,12 @@ QLabel#stateBadge {
 }
 QLabel#statusLabel {
     color: #f0f8ff;
-    font-size: 17px;
+    font-size: 18px;
     font-weight: 600;
 }
 QLabel#summaryLabel {
-    color: #b7d8e6;
-    font-size: 12px;
+    color: #c6ddea;
+    font-size: 13px;
 }
 QFrame#guidanceBox {
     background-color: transparent;
@@ -82,14 +77,14 @@ QFrame#guidanceBox {
 }
 QLabel#guidanceLabel {
     background: #e1fbf2; color: #102c38; border-radius: 14px; border-top-left-radius: 2px; padding: 9px;
-    font-size: 14px;
+    font-size: 15px;
 }
 QPushButton#nextBtn, QPushButton#primaryBtn {
-    background-color: #19d9a5;
+    background-color: #83f1cf;
     color: #06151b;
     border: none;
     border-radius: 10px;
-    padding: 9px 14px;
+    padding: 10px 13px;
     font-weight: 700;
     font-size: 12px;
 }
@@ -110,7 +105,7 @@ QPushButton#secondaryBtn {
     font-size: 12px;
 }
 QPushButton#secondaryBtn:hover {
-    border-color: #19d9a5;
+    border-color: #83f1cf;
     color: #6fffd2;
 }
 QPushButton#secondaryBtn:disabled {
@@ -256,8 +251,11 @@ class RabuWindow:
 
                 header = QHBoxLayout()
                 header.setContentsMargins(0, 0, 0, 0)
-                brand = QLabel("Rabu  /  Fird")
-                brand.setObjectName("brandLabel")
+                brand = QPushButton("Home")
+                self._home_button = brand
+                brand.setAccessibleName("Open Fird Home")
+                brand.clicked.connect(lambda: self._pet_action("Home"))
+                brand.setObjectName("toolBtn")
                 self._state_badge = QLabel("IDLE")
                 self._state_badge.setObjectName("stateBadge")
                 minimize_btn = QPushButton("—")
@@ -338,7 +336,7 @@ class RabuWindow:
                 self._guidance = QLabel(
                     "I'll give you one hint at a time. You decide when to see the answer."
                     if demo_mode
-                    else "I'm Fird. Choose Analyze to share this display or a single image. We'll take it one step at a time."
+                    else "Choose Analyze to review where your image will go. Nothing is shared until you approve."
                 )
                 self._guidance.setObjectName("guidanceLabel")
                 self._guidance.setWordWrap(True)
@@ -362,11 +360,11 @@ class RabuWindow:
                     self._quick_demo.setObjectName("primaryBtn")
                     self._quick_demo.clicked.connect(self._capture_and_analyze)
                     self._analyze.setObjectName("secondaryBtn")
-                    self._analyze.setText("Choose a lesson")
+                    self._analyze.setText("Switch lesson")
                     self._capture.setText("Start lesson")
                     self._status.setText("Hi, I'm Fird!")
-                    self._mode.setText("Let's practice together.")
-                    self._route.setText("Offline demo  ·  No screen capture or API key")
+                    self._mode.setText("Your desktop study buddy")
+
                 self._capture.setObjectName("primaryBtn" if demo_mode else "secondaryBtn")
                 self._capture.setToolTip(
                     "Use local demo data"
@@ -387,8 +385,8 @@ class RabuWindow:
 
                 self._scenario = QComboBox()
                 self._scenario.setAccessibleName("Demo scenario")
-                self._scenario.addItem("Simple/Bug demo", GuidanceMode.BUG)
-                self._scenario.addItem("Complex Workflow demo", GuidanceMode.WORKFLOW)
+                self._scenario.addItem("Python  ·  Find the bug", GuidanceMode.BUG)
+                self._scenario.addItem("Blender  ·  Animate a cube", GuidanceMode.WORKFLOW)
                 self._scenario.setCurrentIndex(0 if scenario is GuidanceMode.BUG else 1)
                 self._scenario.setVisible(demo_mode)
                 if demo_mode:
@@ -535,6 +533,7 @@ class RabuWindow:
                 self.setCentralWidget(outer)
 
                 order = [
+                    brand,
                     self._settings,
                     self._collapse,
                     minimize_btn,
@@ -823,6 +822,12 @@ class RabuWindow:
                 QTimer.singleShot(0, self, self._fit_content)
 
             def _update_demo_label(self) -> None:
+                if self._demo_welcome:
+                    self._guidance.setText(
+                        "Can you spot the Python bug? Start with a hint. Reveal shows the full fix."
+                        if self._scenario.currentData() == GuidanceMode.BUG
+                        else "Animate a cube in Blender. I’ll guide you through 12 steps, one at a time."
+                    )
                 self._quick_demo.setText(
                     "Try a bug hint"
                     if self._scenario.currentData() == GuidanceMode.BUG
@@ -833,9 +838,17 @@ class RabuWindow:
                 self._analyze.setText("Close actions" if visible else "Analyze")
                 if self._demo_mode:
                     self._quick_demo.setVisible(self._demo_welcome and not visible)
-                    self._analyze.setText("Close lessons" if visible else "Choose a lesson")
+                    self._analyze.setText(
+                        "Back"
+                        if visible
+                        else "Switch lesson"
+                        if self._demo_welcome or self._end.isEnabled()
+                        else "Choose a lesson"
+                    )
                     self._analyze.setObjectName(
-                        "secondaryBtn" if visible or self._demo_welcome else "primaryBtn"
+                        "secondaryBtn"
+                        if visible or self._demo_welcome or self._end.isEnabled()
+                        else "primaryBtn"
                     )
                     self._analyze.style().unpolish(self._analyze)
                     self._analyze.style().polish(self._analyze)
@@ -1125,7 +1138,7 @@ class RabuWindow:
                     else "Tutor Mode - Analysis approved"
                 )
                 self._set_pet_state("analyzing")
-                for tool in [self._settings, *self._tools.values()]:
+                for tool in [self._home_button, self._settings, *self._tools.values()]:
                     tool.setEnabled(False)
                 self._analyze.setEnabled(False)
                 self._capture.setEnabled(False)
@@ -1227,8 +1240,16 @@ class RabuWindow:
                 source = "Offline demo" if self._demo_mode else "Screenshot approved"
                 if self._offline:
                     source = "Offline replay"
-                self._mode.setText(f"Tutor Mode - {mode_name} - {source}")
-                for tool in [self._settings, *self._tools.values()]:
+                self._mode.setText(
+                    (
+                        "Python  ·  4 hints"
+                        if run.response.mode == GuidanceMode.BUG
+                        else f"Blender  ·  {len(run.response.steps)} steps"
+                    )
+                    if self._demo_mode and not self._offline
+                    else f"Tutor Mode - {mode_name} - {source}"
+                )
+                for tool in [self._home_button, self._settings, *self._tools.values()]:
                     tool.setEnabled(True)
                 self._analyze.setEnabled(True)
                 self._capture.setEnabled(True)
@@ -1237,18 +1258,26 @@ class RabuWindow:
                 self._retry.hide()
                 self._repeat.setEnabled(True)
                 self._end.setEnabled(True)
+                if self._demo_mode:
+                    self._style_analyze(False)
                 self._flow.hide()
                 self._guidance_box.show()
                 self._session_controls(True)
+                self._summary.setStyleSheet(
+                    'font:14px "Consolas"; color:#dcfff5; background:#203341; border-radius:9px; padding:9px;'
+                    if self._demo_mode and run.response.mode == GuidanceMode.BUG
+                    else ""
+                )
                 self._summary.setText(run.response.summary)
                 self._summary_scroll.setFixedHeight(
-                    max(30, min(74, self._summary.heightForWidth(305) + 8))
+                    max(30, min(110, self._summary.heightForWidth(305) + 8))
                 )
                 self._summary_scroll.verticalScrollBar().setValue(0)
                 self._summary.setVisible(bool(run.response.summary.strip()))
                 self._summary_scroll.setVisible(bool(run.response.summary.strip()))
                 self._set_pet_state("guiding")
                 self._render_current()
+                self._next.setFocus()
 
             def _analysis_failed(self, message: str) -> None:
                 if message in ("Workflow cancelled", "Sharing cancelled. No image sent."):
@@ -1274,7 +1303,7 @@ class RabuWindow:
                 self._instruction_scroll.verticalScrollBar().setValue(0)
                 self.adjustSize()
                 self._mode.setText("Tutor Mode - No result saved")
-                for tool in [self._settings, *self._tools.values()]:
+                for tool in [self._home_button, self._settings, *self._tools.values()]:
                     tool.setEnabled(True)
                 self._analyze.setEnabled(True)
                 self._capture.setEnabled(True)
@@ -1302,19 +1331,22 @@ class RabuWindow:
                 self._flow.show()
                 self._summary_scroll.setFixedHeight(164)
                 QTimer.singleShot(0, self, self._fit_content)
+                self._summary.setStyleSheet("")
                 self._summary.setText(summary_text(summary, include_flow=False))
                 self._summary.setVisible(True)
                 self._summary_scroll.show()
                 self._summary_scroll.verticalScrollBar().setValue(0)
-                self._status.setText("Session ended locally")
+                self._status.setText("Session summary")
                 self._status.setAccessibleDescription("")
                 self.adjustSize()
-                self._mode.setText("Tutor Mode - Summary saved locally")
+                self._mode.setText("Saved on this device in History")
                 self._end.setEnabled(False)
                 self._next.setEnabled(False)
                 self._repeat.setEnabled(False)
                 self._reveal.setEnabled(False)
                 self._set_pet_state("completed")
+                if self._demo_mode:
+                    self._style_analyze(False)
 
             def _render_current(self) -> None:
                 if self._run is None:
@@ -1401,7 +1433,7 @@ class RabuWindow:
                 self._guidance.setMinimumHeight(0)
                 required = max(74, self._guidance.heightForWidth(295) + 12)
                 self._guidance.setMinimumHeight(required)
-                self._instruction_scroll.setFixedHeight(min(132, required))
+                self._instruction_scroll.setFixedHeight(min(202, required))
                 if self._floating.isVisible() and not view.complete:
                     self._floating.sprite.set_state(self._pet.pose)
                     self._floating.say(

@@ -1,8 +1,27 @@
 {
-  "id": "bug-case-001",
   "mode": "bug",
   "title": "Broken Python function",
-  "description": "A small Python function returns the wrong result because of an incorrect condition.",
-  "expected_hint_levels": 4,
-  "highlight_target": {"x": 120, "y": 240, "width": 480, "height": 42}
+  "summary": "A score of 50 should pass.\n\ndef passed(score):\n    return score > 50",
+  "hints": [
+    {
+      "level": 1,
+      "title": "Inspect the condition",
+      "text": "What does passed(50) return? Is that what you expect?"
+    },
+    {
+      "level": 2,
+      "title": "Boolean logic",
+      "text": "A comparison gives True or False. Try 49, 50 and 51. Which result surprises you?"
+    },
+    {
+      "level": 3,
+      "title": "Check the boundary",
+      "text": "Look at the > operator. Does it include a value exactly equal to the pass mark?"
+    },
+    {
+      "level": 4,
+      "title": "Resolution",
+      "text": "Use return score >= 50. That includes 50 itself. Check that 49 still fails and 51 still passes."
+    }
+  ]
 }

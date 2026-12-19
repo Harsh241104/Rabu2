@@ -315,3 +315,19 @@ This avoids temporary files but may increase peak memory during PNG encoding.
 The 15-second admission limit, one-shot approval and cloud review stay in place.
 Regression tests cover both routes, child environments, file preservation and
 archive exclusions. Physical Windows acceptance remains separate.
+
+## Decision 040 - Give the first click a purpose
+
+Show Learn and Study immediately on a fresh Home. Keep nickname, role and card selection in Customize. Existing choices stay intact. The tutor links back to Home and the planner explains how to start when there are no saved reviews. This removes a setup screen but makes personalization less prominent.
+
+The desktop and browser use the same two deterministic examples. Validate the JSON with AnalysisResponse and export it to a local script so the static site works from disk. Do not add a server or browser runtime to the Windows app. Reuse the project's Blender poses as compressed web frames and stop playback while hidden. A test detects a stale lesson export.
+
+A fixture has no connection to the user's desktop coordinates. Remove synthetic screen rectangles from both demos. Continue testing actual overlay drawing separately and preserve one-shot live highlighting. A stage demo now demonstrates guidance without implying that Rabu located a real control.
+
+## Decision 041 - Keep the web companion inside the page
+
+Publish only the static website. Use the existing animation loop for either the large Fird or the floating corner companion, with shared pause and reduced-motion settings. Offer an explicit move button alongside drag, and close shortcuts on Escape. Side selection stays in the page. The companion cannot see other apps or capture the screen.
+
+## Decision 042 - Publish the static demo on Vercel
+
+Use the Vercel Hobby project `meet-fird` for the public hackathon link. Deploy only the contents of `website/`. The existing ChatGPT Sites link remains available for previously shared invitations. Manual deployment keeps the desktop repository and private stores outside the host, but future site changes require a separate upload. Reassess the plan before commercial use.

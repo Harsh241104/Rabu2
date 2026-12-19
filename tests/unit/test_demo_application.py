@@ -7,6 +7,7 @@ from rabu.desktop.capture import DemoCapture
 from rabu.desktop.overlay import InMemoryOverlay
 from rabu.domain.enums import GuidanceMode
 from rabu.providers.demo import DemoProvider
+from scripts.export_web_lessons import lesson_script
 
 FIXTURES = Path(__file__).parents[2] / "demo" / "fixtures"
 
@@ -22,14 +23,15 @@ def make_application(mode: GuidanceMode) -> tuple[DemoApplication, InMemoryOverl
     return application, overlay
 
 
-def test_demo_application_analyze_updates_overlay_for_bug() -> None:
+def test_demo_application_shows_bug_without_marking_unrelated_windows() -> None:
     application, overlay = make_application(GuidanceMode.BUG)
 
     run = application.analyze()
 
     assert run.session.current_hint.level == 1
-    assert overlay.current is not None
-    assert overlay.current.instruction
+    assert "return score > 50" in run.response.summary
+    assert "passed(50)" in run.session.current_hint.text
+    assert overlay.current is None
 
 
 def test_demo_application_next_updates_workflow_progress() -> None:
@@ -40,8 +42,9 @@ def test_demo_application_next_updates_workflow_progress() -> None:
 
     assert application.run is not None
     assert application.run.session.current_step.number == 2
-    assert overlay.current is not None
-    assert overlay.current.instruction == "Complete this basic setup step."
+    assert "Timeline" in application.run.session.current_step.explanation
+    assert len({step.explanation for step in application.run.response.steps}) == 12
+    assert overlay.current is None
 
 
 def test_demo_application_reveal_is_explicit_for_bug() -> None:
@@ -50,4 +53,12 @@ def test_demo_application_reveal_is_explicit_for_bug() -> None:
     application.next()
     application.next()
 
-    assert application.reveal().level == 4
+    assert application.run is not None
+    hints = application.run.response.hints
+    assert all(">=" not in hint.text for hint in hints[:3])
+    assert "return score >= 50" in application.reveal().text
+
+
+def test_offline_website_matches_validated_desktop_lessons() -> None:
+    export = FIXTURES.parents[1] / "website" / "lessons.js"
+    assert export.read_text(encoding="utf-8") == lesson_script()

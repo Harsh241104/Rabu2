@@ -4,6 +4,12 @@
 
 The quality script runs Ruff, strict mypy on `src/rabu` and pytest. GitHub CodeQL runs separately from Windows checks. Dependabot version updates do not enable repository security alerts by themselves.
 
+### Offline website
+
+Open `website/index.html` directly with the browser offline. The page should show Fird without a local server. Play and pause the animation, enable reduced motion, then try both lessons. Check that Next hint stops at the third clue, Reveal fix is explicit, all 12 steps are available and switching examples preserves each position until reload. Check 320 px and desktop widths. Scroll beyond the large Fird. Tap the small Fird to open shortcuts, switch sides, pause motion, press Escape and drag back to the first side. Check both links and return to the top. The corner Fird should disappear. Outbound release and repository links require a connection.
+
+After editing a fixture, run `.\.venv\Scripts\python scripts/export_web_lessons.py` from the project root and commit the updated `website/lessons.js`. The fixture consistency test in `tests/unit/test_demo_application.py` catches stale exports. The website uses the existing Classic model's expression sequence from `assets/rabu3d/blender_motion.py`, rendered at 640 px with a 1.14 orthographic scale and zero horizontal shift. Local font licenses are in `website/art`. Only the contents of `website` are needed on a static host.
+
 ### Windows installer
 
 From the repo root, build the verified ZIP first, then run the MSI builder.

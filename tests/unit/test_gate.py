@@ -34,9 +34,14 @@ def test_planner_and_focus(qtbot):
     pet = w._floating
     dialog = GateDialog(w, w._factory, pet)
     qtbot.addWidget(dialog)
+    dialog.show()
+    assert dialog.empty_plan.isVisible() and not dialog.listing.isVisible()
+    assert not dialog.review.isEnabled()
     dialog.topic.setCurrentText("My review topic")
     dialog.duration.setCurrentIndex(0)
     dialog.save.click()
+    assert dialog.listing.isVisible() and not dialog.empty_plan.isVisible()
+    assert dialog.review.isEnabled()
     dialog.review.click()
     dialog.focus.click()
     assert pet.study.interval() == 900000

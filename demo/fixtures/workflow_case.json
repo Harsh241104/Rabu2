@@ -1,8 +1,73 @@
 {
-  "id": "workflow-case-001",
   "mode": "workflow",
-  "title": "Basic Blender animation setup",
-  "step_count": 12,
-  "ignored_features": ["advanced rigging", "custom shader nodes", "physics simulation", "render optimization"],
-  "highlight_target": {"x": 760, "y": 180, "width": 200, "height": 120}
+  "title": "Animate a cube in Blender",
+  "summary": "Move a cube from left to right using two keyframes.",
+  "ignored_features": [
+    "rigging",
+    "shaders",
+    "physics",
+    "rendering"
+  ],
+  "steps": [
+    {
+      "number": 1,
+      "title": "Find the cube",
+      "explanation": "In a new Blender General scene, click the default cube. Look for an orange outline."
+    },
+    {
+      "number": 2,
+      "title": "Set the start time",
+      "explanation": "In the Timeline at the bottom, set the current frame to 1."
+    },
+    {
+      "number": 3,
+      "title": "Open the transform panel",
+      "explanation": "Hover over the 3D viewport and press N if the sidebar is closed. Choose Item."
+    },
+    {
+      "number": 4,
+      "title": "Choose the start position",
+      "explanation": "Under Transform, set Location X to -3 and press Enter."
+    },
+    {
+      "number": 5,
+      "title": "Save the first pose",
+      "explanation": "Right-click Location X and choose Insert Single Keyframe. The field should turn yellow."
+    },
+    {
+      "number": 6,
+      "title": "Move forward in time",
+      "explanation": "Set the current frame to 48 in the Timeline. Keep the cube selected."
+    },
+    {
+      "number": 7,
+      "title": "Move the cube",
+      "explanation": "Change Location X to 3 and press Enter. Watch the cube move to the other side."
+    },
+    {
+      "number": 8,
+      "title": "Save the second pose",
+      "explanation": "Right-click Location X and choose Insert Single Keyframe again. Look for a key at frame 48."
+    },
+    {
+      "number": 9,
+      "title": "Check the motion",
+      "explanation": "Drag the Timeline playhead between frames 1 and 48. Does the cube travel between both positions?"
+    },
+    {
+      "number": 10,
+      "title": "Trim the preview",
+      "explanation": "In the Timeline, set End to 48 so the preview loops as soon as the cube arrives."
+    },
+    {
+      "number": 11,
+      "title": "Play the animation",
+      "explanation": "Return to frame 1 and click Play in the Timeline. Pause after one loop."
+    },
+    {
+      "number": 12,
+      "title": "Save your work",
+      "explanation": "Choose File > Save As. Give the scene a new name and save the .blend file in your own folder."
+    }
+  ]
 }

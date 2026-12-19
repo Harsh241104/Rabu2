@@ -1,6 +1,22 @@
 # Windows release evidence
 
-Updated 2026-12-18
+Updated 2026-12-19
+
+## Fird hackathon preview
+
+Local working tree on `feature/rabu2-3d-model`, based on `444eadf`. Windows 11 build 26300, Python 3.13.5, PySide6 6.12.1, PyInstaller 6.22.3. Nothing was published.
+
+- Ruff lint and formatting passed for 92 files. Strict mypy passed for all 60 application files. All 287 tests passed in an isolated working directory with offscreen Qt. An earlier run checked a new page before Qt showed its children. The regression now waits for the focus button to appear.
+- All 27 selected tests passed separately at 100%, 125%, 150% and 200% and on the virtual mixed-scale pair. These covered Home, the planner, demo sessions, the synthetic overlay and the desktop acceptance tests. The offscreen restore path is not a physical tray click.
+- The build under `dist/fird-stage` passed archive validation and both extracted demo checks. Both checks also exited 0 in the extracted presentation kit with separate working directories. Each created only the local session database. The demos use public fixture data, with no provider calls or screen capture.
+- The static site occupies 521,766 bytes across 24 local files. With Chrome offline, the extracted site passed both walkthroughs at 1440 and 390 px, including the explicit reveal, restart, switching lessons, restoring progress, animation pause and mobile navigation. Checked document width at 13 sizes between 320 and 1920 px. These checks cover layout and behavior. No claim of improved CPU or RAM usage is made.
+- The local ZIP is unsigned. Windows may block it. Public distribution, clean-machine installation, physical mixed-scale monitors, native tray activation, live-provider quality and genuine outage recovery remain unverified for this build.
+
+| Local artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Rabu-Windows.zip | 49,549,337 | `356e67393afb5501ddb4e9595bfca7bcbdc5d6747eb96116ab9c553521c0faa2` |
+| Fird-Website.zip | 489,623 | `4231375732757c8a576d43a731737986474e702cae014b921404eb45a3fac701` |
+| Fird-Hackathon.zip | 50,040,504 | `5f10a5ade5b65738ee674d4924faa72c0cb239d4f56cf8d8f2a8f0dc5f0cc3a8` |
 
 ## Companion Home cleanup verification
 
