@@ -110,7 +110,7 @@ progress::-moz-progress-bar{background:var(--accent)}
 .steps ol{list-style:none;counter-reset:num;padding:0}
 .steps li{padding-left:64px;position:relative;counter-increment:num}
 .steps li+li{margin-top:34px}
-.steps li:before{position:absolute;left:0;content:counter(num);font:900 21px/44px Nunito;text-align:center;width:44px;border-radius:50%;background:#d9f5df}
+.steps li:before{position:absolute;left:0;content:counter(num);font:900 21px/44px Nunito, sans-serif;text-align:center;width:44px;border-radius:50%;background:#d9f5df}
 figure{text-align:center}
 figure img{width:100%;max-width:480px;height:auto;border-radius:22px;box-shadow:0 15px 40px #07382f24}
 figcaption,small{font-size:14px;color:var(--body);display:block;margin-top:16px}
