@@ -8,7 +8,7 @@ The quality script runs Ruff, strict mypy on `src/rabu` and pytest. GitHub CodeQ
 
 Open `website/index.html` directly with the browser offline. The page should show Fird without a local server. Play and pause the animation, enable reduced motion, then try both lessons. Check that Next hint stops at the third clue, Reveal fix is explicit, all 12 steps are available and switching examples preserves each position until reload. Check 320 px and desktop widths. Scroll beyond the large Fird. Tap the small Fird to open shortcuts, switch sides, pause motion, press Escape and drag back to the first side. Check both links and return to the top. The corner Fird should disappear. Outbound release and repository links require a connection.
 
-After editing a fixture, run `.\.venv\Scripts\python scripts/export_web_lessons.py` from the project root and commit the updated `website/lessons.js`. The fixture consistency test in `tests/unit/test_demo_application.py` catches stale exports. The website uses the existing Classic model's expression sequence from `assets/rabu3d/blender_motion.py`, rendered at 640 px with a 1.14 orthographic scale and zero horizontal shift. Local font licenses are in `website/art`. Only the contents of `website` are needed on a static host.
+After editing a fixture, run `.\.venv\Scripts\python scripts/export_web_lessons.py` from the project root and commit the updated `website/lessons.js`. The fixture consistency test in `tests/demo/test_demo_application.py` catches stale exports. The website uses the existing Classic model's expression sequence from `assets/rabu3d/blender_motion.py`, rendered at 640 px with a 1.14 orthographic scale and zero horizontal shift. Local font licenses are in `website/art`. Only the contents of `website` are needed on a static host.
 
 ### Windows installer
 
@@ -125,9 +125,9 @@ Run the following from the repository root in a fresh PowerShell session. The na
 
 ```powershell
 $env:QT_QPA_PLATFORM = 'windows'
-.venv/Scripts/python.exe -m pytest -q tests/unit/test_desktop_acceptance.py
+.venv/Scripts/python.exe -m pytest -q tests/desktop/test_desktop_acceptance.py
 $env:QT_QPA_PLATFORM = 'offscreen:configfile=tests/fixtures/two-displays.json'
-.venv/Scripts/python.exe -m pytest -q tests/unit/test_desktop_acceptance.py
+.venv/Scripts/python.exe -m pytest -q tests/desktop/test_desktop_acceptance.py
 ```
 
 The fixture uses two virtual displays at 125% and 150% with a negative horizontal origin. On physical hardware repeat the native test with both displays attached. Move the tutor between screens with only synthetic content visible. Use Analyze explicitly for each capture and check that the target is on the selected display.
@@ -148,7 +148,7 @@ Launch the interactive demo with `Rabu\Rabu.exe --demo-mode` and check focus ord
 Run these tests with the desktop and development dependencies installed.
 
 ```powershell
-python -m pytest -q tests/unit/test_companion_home.py tests/unit/test_reminders.py tests/unit/test_gate.py tests/unit/test_companion_study.py tests/unit/test_architecture.py
+python -m pytest -q tests/home/test_companion_home.py tests/reminders/test_reminders.py tests/analyze/test_gate.py tests/study/test_companion_study.py tests/unit/test_architecture.py
 ```
 
 The Home tests cover all eight card combinations after restart, zero-card recovery, skipped onboarding, demo isolation, saved work, consent, narrow layouts and exam controls. The reminder tests exercise date rollover, the 15-minute threshold, persistence, single delivery, greeting variants, the popup and demo isolation. For manual checks, start the installed package from a fresh working folder with `python -m rabu.desktop_entry`. Use synthetic text only.
@@ -168,7 +168,7 @@ Use the project environment from the repository root. Choose a new temporary dir
 ```powershell
 $env:QT_QPA_PLATFORM = 'offscreen'
 python -m pytest -q tests/ --basetemp=".tmp/qt-$([guid]::NewGuid())"
-python tests/unit/test_capture_memory.py
+python tests/analyze/test_capture_memory.py
 python scripts/evaluate_guidance.py
 ```
 

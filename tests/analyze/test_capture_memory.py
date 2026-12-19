@@ -1,6 +1,6 @@
 """Synthetic, isolated Windows capture benchmark.
 
-Run `python tests/unit/test_capture_memory.py` for all sizes. Pytest uses
+Run `python tests/analyze/test_capture_memory.py` for all sizes. Pytest uses
 only a small smoke case. No desktop, real OCR, model, network or saved images.
 """
 

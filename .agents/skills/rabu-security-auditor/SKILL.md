@@ -27,7 +27,7 @@ Create paired synthetic positive and negative cases for API keys, bearer tokens,
 
 ```powershell
 python -m pytest -q tests/unit/test_phase1_foundation.py tests/unit/test_architecture.py
-python -m pytest -q tests/unit/test_reminders.py tests/unit/test_patch_engine.py
+python -m pytest -q tests/reminders/test_reminders.py tests/copilot/test_patch_engine.py
 ```
 
 Inspect all archive paths before extraction. Substitute the candidate archive path. Reject forbidden entries, absolute paths and parent traversal. Inspect any unexpected non-runtime files manually.

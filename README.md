@@ -4,7 +4,7 @@ Rabu is a Windows study companion. Fird, the animated tutor, helps you debug wit
 
 [Meet Fird](https://meet-fird.vercel.app) · [Try the browser demo](https://meet-fird.vercel.app/#demo) · [One-minute walkthrough](docs/DEMO_SCRIPT.md) · [What works offline](#choose-a-mode)
 
-[Download stable v0.1.0 for Windows](https://github.com/Harsh241104/Rabu2/releases/download/v0.1.0/Rabu-Windows.zip) · [Checksum and release notes](https://github.com/Harsh241104/Rabu2/releases/tag/v0.1.0) · [Run from source](#quick-start)
+[**Try v0.1.2 beta**](https://github.com/Harsh241104/Rabu2/releases/tag/v0.1.2) · [Browse features and tests](tests/README.md) · [Download stable v0.1.0 for Windows](https://github.com/Harsh241104/Rabu2/releases/download/v0.1.0/Rabu-Windows.zip) · [Checksum and release notes](https://github.com/Harsh241104/Rabu2/releases/tag/v0.1.0) · [Run from source](#quick-start)
 
 ## Meet Fird
 
@@ -12,7 +12,7 @@ Rabu is a Windows study companion. Fird, the animated tutor, helps you debug wit
 
 Both lessons use fixed examples. No sign-in, screenshot or AI key is required. For an offline presentation, download the repository and open [website/index.html](website/index.html) with its neighboring files intact. The full desktop companion requires Windows.
 
-**Companion Home preview · 0.1.2 candidate**
+**Companion Home preview · 0.1.2 beta**
 
 The dashboard below is available from source. The stable ZIP has the earlier tutor interface.
 
@@ -26,7 +26,7 @@ The dashboard below is available from source. The stable ZIP has the earlier tut
 | --- | --- |
 | **Stable 0.1.0** | [Download the portable ZIP](https://github.com/Harsh241104/Rabu2/releases/download/v0.1.0/Rabu-Windows.zip). Extract the entire archive, open PowerShell in the folder containing `Rabu` and run `.\Rabu\Rabu.exe --demo-mode`. No Python installation needed. |
 | **Beta 0.1.1** | [Public prerelease](https://github.com/Harsh241104/Rabu2/releases/tag/v0.1.1) with a per-user Windows installer. Open **Analyze** to choose a demo. |
-| **Candidate 0.1.2** | [Run the source](#quick-start) for Companion Home and study tools. The local ZIP and MSI are test builds. There is no public 0.1.2 release. |
+| **Beta 0.1.2** | [Portable ZIP](https://github.com/Harsh241104/Rabu2/releases/download/v0.1.2/Rabu-Windows.zip) or [per-user MSI](https://github.com/Harsh241104/Rabu2/releases/download/v0.1.2/Rabu-0.1.2.msi) with Companion Home and study tools. Both are unsigned. Keep Windows protections enabled. |
 
 The installer creates **Rabu** and **Rabu Offline Demo** Start menu entries.
 Launching from those entries uses `%LOCALAPPDATA%\Rabu` for study data and settings.
@@ -82,7 +82,7 @@ Start with **Demo** to try a lesson. For your own work, launch normally. You can
 
 [Preview Home with a sample exam](docs/screenshots/companion-home.png)
 
-In the 0.1.2 candidate, click Fird or press **Home** while the pet has focus.
+In the 0.1.2 beta, click Fird or press **Home** while the pet has focus.
 Home opens with Learn and Study. Use **Customize** to choose a nickname, role and up to three cards. **All tools** stays available even with no cards.
 The current lesson takes priority over a saved offline plan. **Learn** opens
 analysis choices and requires a separate approval for each input. In demo mode
@@ -170,7 +170,7 @@ For screen-based workflows, select **Request a 10-step roadmap** before choosing
 
 ## Quick start
 
-For the **0.1.2 source preview**, use Windows, Git and Python 3.11 or newer.
+For the **0.1.2 source build**, use Windows, Git and Python 3.11 or newer.
 Open PowerShell. Skip the first two commands if you are already in the repository root.
 
 ```powershell

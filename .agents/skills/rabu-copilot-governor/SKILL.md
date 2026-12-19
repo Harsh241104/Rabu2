@@ -28,7 +28,7 @@ Trace `src/rabu/desktop/panels.py` from Verify Python to the separate patch dial
 ```powershell
 python -m ruff check src tests
 python -m ruff format --check src tests
-python -m pytest -q tests/unit/test_patch_engine.py tests/unit/test_architecture.py
+python -m pytest -q tests/copilot/test_patch_engine.py tests/unit/test_architecture.py
 python -m pytest -q
 ```
 

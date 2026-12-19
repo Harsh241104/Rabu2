@@ -17,7 +17,7 @@ Start with `docs/PROJECT_CONTEXT.md` from the project root. Identify the product
 | What can judges actually see? | Follow `docs/DEMO_SCRIPT.md`. Trace the two examples from `demo/fixtures/` to `src/rabu/providers/demo.py` and `website/lessons.js`. Check browser behavior in `website/fird.js` and desktop behavior in `src/rabu/desktop/`. |
 | What needs internet or AI? | Trace `src/rabu/bootstrap.py`, `application/service.py`, `providers/online.py` and `plans/` under `src/rabu/`. Distinguish fixed lessons, replaying saved work, fetching chapters and creating fresh guidance. |
 | What leaves the device? | Follow one approved action from the UI through consent, redaction, OCR, provider routing and local storage. Use `docs/FILE_MAP.md` and `docs/SECURITY.md` to locate the relevant code. Check cancellation, failure and fallback when relevant. |
-| What is the evidence for quality or performance? | Match the claim to a named test in `tests/unit/` or a dated measurement. Identify the build, input and test environment. A simulated outage or display does not establish physical acceptance. |
+| What is the evidence for quality or performance? | Match the claim to a named test in `tests/` or a dated measurement. Identify the build, input and test environment. A simulated outage or display does not establish physical acceptance. |
 
 Use a narrow search for symbols and inspect the matching code before drawing conclusions. When sources disagree, report the discrepancy. An uncommitted implementation can explain local behavior but cannot prove what shipped. Never infer an overall completion percentage, learning improvement or user demand from test counts.
 

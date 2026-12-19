@@ -28,7 +28,7 @@ Keep Tutor read-only and demo offline. Use synthetic inputs in a fresh working d
 Use `demo/fixtures/bug_case.json` and `demo/fixtures/workflow_case.json`. Generate blank 320x180 and 800x450 inputs and a synthetic 1280x720 syntax error. Pair each with direct, ambiguous and contradictory goals. Use stubs for CI. Run real endpoint evaluations only when authorized. Do not send personal screenshots.
 
 ```powershell
-python -m pytest -q tests/unit/test_bug_guidance.py tests/unit/test_guidance_recovery.py
+python -m pytest -q tests/tutor/test_bug_guidance.py tests/tutor/test_guidance_recovery.py
 python -m ruff check src tests
 ```
 

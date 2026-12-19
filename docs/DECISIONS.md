@@ -331,3 +331,7 @@ Publish only the static website. Use the existing animation loop for either the 
 ## Decision 042 - Publish the static demo on Vercel
 
 Use the Vercel Hobby project `meet-fird` for the public hackathon link. Deploy only the contents of `website/`. The existing ChatGPT Sites link remains available for previously shared invitations. Manual deployment keeps the desktop repository and private stores outside the host, but future site changes require a separate upload. Reassess the plan before commercial use.
+
+## 2026-12-19 — Feature navigation
+
+Group focused tests by feature and link to their implementation from [the feature guide](../tests/README.md). Shared capture, privacy, provider and storage code keeps its existing import paths. Scripts that call individual tests must use the new paths. Full discovery still starts at `tests`.
