@@ -4,7 +4,7 @@
 
 ## Product
 
-Rabu is a Windows-only, lightweight desktop learning and software-workflow companion. The user opens **Analyze**, reviews the destination and explicitly approves a screen or image action. Rabu redacts likely secrets locally, sends the approved input to a configured provider when online, and gives step-by-step guidance through a small PySide6 desk pet with locally rendered poses. Since PR #10, Fird combines the tutor, reminders and study tools in one PySide6 application. Start with [the feature matrix](../README.md#choose-a-mode) and [file map](FILE_MAP.md).
+Rabu is a Windows-only, lightweight desktop learning and software-workflow companion. The user opens **Analyze**, reviews the destination and explicitly approves a screen or image action. Rabu redacts likely secrets locally, sends the approved input to a configured provider when online, and gives step-by-step guidance through a small PySide6 desk pet with locally rendered poses. Since PR #10, Fird combines the tutor, reminders and study tools in one PySide6 application. Start with [the source feature inventory](../src/rabu/features/README.md), [the feature matrix](../README.md#choose-a-mode) and [file map](FILE_MAP.md).
 
 ## Local companion
 

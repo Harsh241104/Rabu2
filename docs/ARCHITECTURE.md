@@ -7,14 +7,14 @@ The Windows desktop runs Fird and the tutor in one PySide6 process. A local mode
 
 | Responsibility | Location | Boundary |
 | --- | --- | --- |
-| Presentation | `desktop/window.py`, `desktop/home.py`, `desktop/floating.py`, `desktop/panels.py`, `__main__.py` | Request operations and render the current hint or step. |
+| Presentation | `features/learning/tutor.py`, `features/fird/home.py`, `features/fird/floating.py`, `desktop/panels.py`, `__main__.py` | Request operations and render the current hint or step. |
 | Composition | `bootstrap.py` | Build the capture, OCR, provider, cache and history adapters. Own Ollama startup and shutdown. |
 | Application | `application/service.py` | Coordinate consent, analysis, validation, progress, highlights and summaries. |
 | Contracts | `application/ports.py` | Define the capture, provider, overlay, plan and session interfaces. Inject image masking as a callable. |
-| Domain | `domain/`, `guidance/` | Define validated responses, session records and guidance state machines. |
+| Domain | `domain/`, `features/learning/guidance/` | Define validated responses, session records and guidance state machines. |
 | Privacy | `privacy/consent.py`, `privacy/redaction.py` | Enforce one-shot approval and text redaction. |
 | Adapters | `desktop/capture.py`, `desktop/uia.py`, `privacy/windows_ocr.py`, `providers/`, `plans/`, `storage/` | Implement platform, network and disk access. |
-| Summary | `summary/renderer.py` | Render domain records independently of SQLite. |
+| Summary | `features/history/renderer.py` | Render domain records independently of SQLite. |
 
 The application imports no concrete desktop, network, database or OCR adapter.
 `app.py` preserves previous import paths, including `DemoApplication` as an
@@ -23,18 +23,18 @@ alias for `RabuApplication`. Dependency checks live in
 
 ## Fird and local study tools
 
-`desktop_entry.py` launches the desktop. `desktop/window.py` switches between the tutor and `FloatingPet` without ending the session. The pet, tutor and emotion gallery share the decoded `companion.png` atlas. Blender generates assets during authoring. Runtime animation uses Qt timers and local frames.
+`desktop_entry.py` launches the desktop. `features/learning/tutor.py` switches between the tutor and `FloatingPet` without ending the session. The pet, tutor and emotion gallery share the decoded `companion.png` atlas. Blender generates assets during authoring. Runtime animation uses Qt timers and local frames.
 
 | Owner | Local state | Lifetime |
 | --- | --- | --- |
 | `CompanionHome` | Optional nickname, profile and pinned cards in `.data/companion.ini` | In memory for demo, persistent otherwise |
-| `reminders.Exam` via `Reminders` | One optional exam, countdown visibility and linked alerts in `.data/reminders.sqlite3` | Normal runs only, until confirmed removal |
+| `features.learning.exam.Exam` via `Reminders` | One optional exam, countdown visibility and linked alerts in `.data/reminders.sqlite3` | Normal runs only, until confirmed removal |
 | `FloatingPet` | Size, position, quiet mode and sleep sound in `.data/companion.ini` | Normal runs only |
-| `reminders.Reminders` | Due time and plain text in `.data/reminders.sqlite3` | Pending until visible, deleted on dismissal |
-| `plans.gate.Notebook` via `bootstrap.py` | Topics, review intervals, results and completed minutes in `.data/gate.sqlite` | In memory for demo, persistent otherwise |
+| `features.reminders.store.Reminders` | Due time and plain text in `.data/reminders.sqlite3` | Pending until visible, deleted on dismissal |
+| `features.learning.notebook.Notebook` via `bootstrap.py` | Topics, review intervals, results and completed minutes in `.data/gate.sqlite` | In memory for demo, persistent otherwise |
 | Qt focus timer | Countdown checkpoint in gate.sqlite | Resume manually after exit, credit once on completion |
 
-The floating UI imports `rabu.reminders` directly for local scheduling. Every five seconds it checks for due messages, including missed times after restart. A visible popup moves pending rows to delivered. Dismissal acknowledges them. Reopening the store recovers any unacknowledged rows. Quiet mode preserves the popup. This path uses neither capture nor a provider.
+The floating UI imports `rabu.features.reminders.store` directly for local scheduling. Every five seconds it checks for due messages, including missed times after restart. A visible popup moves pending rows to delivered. Dismissal acknowledges them. Reopening the store recovers any unacknowledged rows. Quiet mode preserves the popup. This path uses neither capture nor a provider.
 
 **Study** fetches an explicitly selected Python, JavaScript or SQL outline. Its practice plan uses the existing validated plan cache. The review planner uses built-in questions independently of that fetch.
 

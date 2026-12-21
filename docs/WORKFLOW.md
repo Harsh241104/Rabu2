@@ -48,7 +48,7 @@ Owns architecture, task slicing, integration, tests, and final decisions. It is 
 
 ### Guidance agent
 
-Owns `src/rabu/guidance/` and its focused tests. It must not edit UI, providers, or storage.
+Owns `src/rabu/features/learning/guidance/` and its focused tests. It must not edit UI, providers, or storage.
 
 ### Privacy agent
 

@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 from PySide6.QtWidgets import QFileDialog, QMessageBox, QWidget
 
-from rabu.desktop.panels import PatchDialog
-from rabu.verification.patch_engine import PatchEngine
+from rabu.features.copilot.dialog import PatchDialog
+from rabu.features.copilot.patch_engine import PatchEngine
 
 DIFF = """--- a/test.py
 +++ b/test.py

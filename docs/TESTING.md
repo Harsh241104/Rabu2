@@ -4,7 +4,13 @@
 
 The quality script runs Ruff, strict mypy on `src/rabu` and pytest. GitHub CodeQL runs separately from Windows checks. Dependabot version updates do not enable repository security alerts by themselves.
 
-### Offline website
+### Feature checks
+
+Use the [source inventory](../src/rabu/features/README.md) to find a feature and the [test index](../tests/README.md) for targeted commands. The planner and workflow cases live in `tests/learning`. Companion Home lives in `tests/fird`.
+
+On Windows, run `python -m scripts.check_windows_ocr` from the activated project environment. It renders synthetic labels with native Qt fonts in memory, checks the masked pixels and verifies rejection of a blank image. It captures no desktop pixels and contacts no provider. The separate PowerShell fixture in `tests/analyze/test_local_reliability.py` checks known OCR substitutions deterministically.
+
+## Offline website
 
 Open `website/index.html` directly with the browser offline. The page should show Fird without a local server. Play and pause the animation, enable reduced motion, then try both lessons. Check that Next hint stops at the third clue, Reveal fix is explicit, all 12 steps are available and switching examples preserves each position until reload. Check 320 px and desktop widths. Scroll beyond the large Fird. Tap the small Fird to open shortcuts, switch sides, pause motion, press Escape and drag back to the first side. Check both links and return to the top. The corner Fird should disappear. Outbound release and repository links require a connection.
 
@@ -148,7 +154,7 @@ Launch the interactive demo with `Rabu\Rabu.exe --demo-mode` and check focus ord
 Run these tests with the desktop and development dependencies installed.
 
 ```powershell
-python -m pytest -q tests/home/test_companion_home.py tests/reminders/test_reminders.py tests/analyze/test_gate.py tests/study/test_companion_study.py tests/unit/test_architecture.py
+python -m pytest -q tests/fird/test_companion_home.py tests/reminders/test_reminders.py tests/learning/test_planner.py tests/learning/test_companion_study.py tests/unit/test_architecture.py
 ```
 
 The Home tests cover all eight card combinations after restart, zero-card recovery, skipped onboarding, demo isolation, saved work, consent, narrow layouts and exam controls. The reminder tests exercise date rollover, the 15-minute threshold, persistence, single delivery, greeting variants, the popup and demo isolation. For manual checks, start the installed package from a fresh working folder with `python -m rabu.desktop_entry`. Use synthetic text only.

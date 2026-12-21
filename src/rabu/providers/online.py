@@ -24,8 +24,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from rabu.config import ProviderConfig, is_local_endpoint
 from rabu.domain.models import AnalysisRequest, AnalysisResponse, RoadmapStep
+from rabu.features.settings.config import ProviderConfig, is_local_endpoint
 from rabu.privacy.redaction import redact_text
 from rabu.providers.guidance import GuidanceError, first_step, parse_guidance
 

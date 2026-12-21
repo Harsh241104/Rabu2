@@ -5,8 +5,8 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon
 
 from rabu.desktop.overlay import ScreenHighlightOverlay
-from rabu.desktop.window import RabuWindow
 from rabu.domain.models import HighlightTarget
+from rabu.features.learning.tutor import RabuWindow
 
 
 def test_rendered_highlight_on_attached_displays(qtbot):

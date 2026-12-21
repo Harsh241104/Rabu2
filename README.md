@@ -4,7 +4,7 @@ Rabu is a Windows study companion. Fird, the animated tutor, helps you debug wit
 
 [Meet Fird](https://meet-fird.vercel.app) · [Try the browser demo](https://meet-fird.vercel.app/#demo) · [One-minute walkthrough](docs/DEMO_SCRIPT.md) · [What works offline](#choose-a-mode)
 
-[**Try v0.1.2 beta**](https://github.com/Harsh241104/Rabu2/releases/tag/v0.1.2) · [Browse features and tests](tests/README.md) · [Download stable v0.1.0 for Windows](https://github.com/Harsh241104/Rabu2/releases/download/v0.1.0/Rabu-Windows.zip) · [Checksum and release notes](https://github.com/Harsh241104/Rabu2/releases/tag/v0.1.0) · [Run from source](#quick-start)
+[**Try v0.1.2 beta**](https://github.com/Harsh241104/Rabu2/releases/tag/v0.1.2) · [What we built](src/rabu/features/README.md) · [Test index](tests/README.md) · [Download stable v0.1.0 for Windows](https://github.com/Harsh241104/Rabu2/releases/download/v0.1.0/Rabu-Windows.zip) · [Checksum and release notes](https://github.com/Harsh241104/Rabu2/releases/tag/v0.1.0) · [Run from source](#quick-start)
 
 ## Meet Fird
 

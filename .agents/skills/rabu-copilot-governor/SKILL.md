@@ -17,7 +17,7 @@ Trace `src/rabu/desktop/panels.py` from Verify Python to the separate patch dial
 
 ## Patch proposal and verification pipeline
 
-1. Check `src/rabu/verification/patch_engine.py` against the selected local working directory. Reject traversal, absolute diff paths, aliases, links, junctions, hard-linked files, device names, alternate streams, `.git` and `.data` targets. Check backup ancestors too. Restrict tests to a disposable workspace.
+1. Check `src/rabu/features/copilot/patch_engine.py` against the selected local working directory. Reject traversal, absolute diff paths, aliases, links, junctions, hard-linked files, device names, alternate streams, `.git` and `.data` targets. Check backup ancestors too. Restrict tests to a disposable workspace.
 2. Generate or accept one unified diff for an existing approved UTF-8 file only. Preserve line endings. Enforce the 256 KiB file limit, 64 KiB patch limit and 1,000 diff lines. Require exact headers, ordered non-overlapping hunks, context and counts. Reject binary content, extra files and ambiguous changes.
 3. Use `src/rabu/verification/python_checks.py` for AST verification of the proposed Python text before preview. Never execute, import, install or shell out to untrusted code. Invalidate the previous `src/rabu/domain/models.py` preview on any input change.
 4. Show the exact approved path, plain-text before and after, and backup implications. Default confirmation to No. Recheck file identity and current bytes before replacing. A cancellation, failed check or stale preview must leave the original intact.

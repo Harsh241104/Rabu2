@@ -10,7 +10,7 @@ Analyze opens the action menu. Capture Screen + Analyze, approval of a selected 
 
 Before cloud analysis, detect and mask common API keys, bearer tokens, passwords, private keys, and connection strings. Redaction must be treated as best-effort, not a guarantee.
 
-If either configured destination can be remote, run Windows OCR locally before submission. Mask likely sensitive rows and stop when the check fails. Redact optional task text locally. Keep desktop control labels local and omit them entirely for region requests. A separately approved local control check never captures an image or advances a step. OCR and text patterns can miss secrets. Crop or obscure private information before approval.
+If either configured destination can be remote, run Windows OCR locally before submission. Mask likely sensitive rows and stop when the check fails. Redact optional task text locally. Keep desktop control labels local and omit them entirely for region requests. A separately approved local control check never captures an image or advances a step. For student, candidate and registration IDs, the image mask also recognizes a missing or misread I before D when the label ends or a separator or digit follows. OCR and text patterns can miss secrets. Crop or obscure private information before approval.
 
 Use a trusted provider. The automatic route can send approved input to a fallback if the primary fails. A bounded correction may send a redacted text draft to the same provider without attaching the image again. Analysis requests block HTTP redirects.
 

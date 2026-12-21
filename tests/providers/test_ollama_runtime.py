@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from rabu.config import ProviderConfig
+from rabu.features.settings.config import ProviderConfig
 from rabu.providers.ollama import OllamaRuntime, OllamaStartupError
 
 

@@ -4,8 +4,8 @@ import pytest
 
 from rabu.app import DemoApplication
 from rabu.desktop.capture import DemoCapture
-from rabu.desktop.window import RabuWindow
 from rabu.domain.enums import GuidanceMode
+from rabu.features.learning.tutor import RabuWindow
 from rabu.plans.cache import PlanCache
 from rabu.providers.demo import DemoProvider
 
@@ -84,7 +84,7 @@ def test_packaged_acceptance_runner(mode, tmp_path, monkeypatch, qapp):
 
 
 def test_cloud_fallback_requires_mask_before_transport():
-    from rabu.config import ProviderConfig
+    from rabu.features.settings.config import ProviderConfig
     from rabu.providers.online import OnlineProvider
 
     provider = OnlineProvider(

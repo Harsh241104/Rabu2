@@ -2,10 +2,10 @@
 
 import pytest
 
-from rabu.desktop.avatars import CLIPS, DIRECTIONS, golden_frame
-from rabu.desktop.floating import EmotionPreview, FloatingPet, Mascot
 from rabu.desktop.panels import ToolsDialog
-from rabu.desktop.window import RabuWindow
+from rabu.features.fird.avatars import CLIPS, DIRECTIONS, golden_frame
+from rabu.features.fird.floating import EmotionPreview, FloatingPet, Mascot
+from rabu.features.learning.tutor import RabuWindow
 
 
 def test_demo_switch_keeps_state_and_does_not_persist(qtbot, tmp_path, monkeypatch):

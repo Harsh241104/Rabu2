@@ -6,8 +6,8 @@ from typing import Any
 from PySide6.QtWidgets import QApplication, QPushButton
 
 from rabu.desktop.panels import ToolsDialog
-from rabu.desktop.window import RabuWindow
 from rabu.domain.enums import GuidanceMode
+from rabu.features.learning.tutor import RabuWindow
 
 
 def verify_demo(mode: GuidanceMode) -> int:

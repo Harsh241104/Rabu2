@@ -8,10 +8,10 @@ from PySide6.QtWidgets import QFileDialog, QWidget
 
 from rabu.bootstrap import ApplicationFactory
 from rabu.desktop.capture import ApprovedFileCapture
-from rabu.desktop.pet import create_pet_widget
-from rabu.desktop.window import RabuWindow, _default_image_directory
 from rabu.domain.enums import GuidanceMode
 from rabu.domain.models import AnalysisResponse, HighlightTarget, Hint, RoadmapStep
+from rabu.features.fird.pet import create_pet_widget
+from rabu.features.learning.tutor import RabuWindow, _default_image_directory
 
 
 def test_default_image_directory_points_to_existing_local_directory() -> None:

@@ -9,7 +9,7 @@ from urllib.error import URLError
 from urllib.parse import urlparse
 from urllib.request import urlopen
 
-from rabu.config import ProviderConfig, helper_environment
+from rabu.features.settings.config import ProviderConfig, helper_environment
 
 
 class OllamaStartupError(RuntimeError):

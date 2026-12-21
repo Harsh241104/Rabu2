@@ -18,8 +18,8 @@ Consult `docs/IDEA.md`, `docs/SECURITY.md` and the relevant `docs/DECISIONS.md` 
 - Require explicit Analyze approval per attempt. Opening the menu grants nothing. Consume `src/rabu/privacy/consent.py` approval on the GUI thread before capture. Reject queued input aged 15 seconds or more since preparation began. Never monitor continuously.
 - Keep live capture entirely in memory. Delete disposable copies immediately after reading, including on failure. Preserve user-selected originals. Keep raw images, keys and raw prompts out of SQLite, logs and cached plans. Never claim secure SSD erasure.
 - Redact task text and control metadata locally (`src/rabu/privacy/redaction.py`). If either endpoint may be remote, mask sensitive rows with `src/rabu/privacy/windows_ocr.py` before submission. Fail closed on missing or failed OCR. Block redirects. Masking can miss secrets.
-- Keep `src/rabu/desktop/window.py`, `src/rabu/desktop/floating.py` and `src/rabu/desktop/panels.py` free of direct provider calls. `src/rabu/application/service.py` owns guidance state without concrete Qt, network, SQLite or OCR adapters. Validate untrusted `AnalysisResponse` before use.
-- Preserve `src/rabu/guidance/bug_mode.py` progression from nudge to concept to structural clue. Only explicit **Reveal** unlocks level 4. In `src/rabu/guidance/workflow_mode.py`, show one of 10-20 steps at a time, disclose ignored features and use optional normalized 0..1000 highlights. Omit invalid targets.
+- Keep `src/rabu/features/learning/tutor.py`, `src/rabu/features/fird/floating.py` and `src/rabu/desktop/panels.py` free of direct provider calls. `src/rabu/application/service.py` owns guidance state without concrete Qt, network, SQLite or OCR adapters. Validate untrusted `AnalysisResponse` before use.
+- Preserve `src/rabu/features/learning/guidance/bug_mode.py` progression from nudge to concept to structural clue. Only explicit **Reveal** unlocks level 4. In `src/rabu/features/learning/guidance/workflow_mode.py`, show one of 10-20 steps at a time, disclose ignored features and use optional normalized 0..1000 highlights. Omit invalid targets.
 - Tutor never edits projects. Keep Co-Pilot off by default and require a reviewed, confirmed diff for each write. Keep `--demo-mode` and `--verify-demo` deterministic with the same response contract and no network. Run in fresh working directories. Never use personal `.data/reminders.sqlite3`, `.data/gate.sqlite`, `.data/companion.ini` or `.data/plans/`. Demo history can write to scratch storage.
 
 ## Real-World Feature Evaluation & Anti-Bloat Gate
@@ -68,9 +68,9 @@ For release notes, use `Change | who benefits | how to try | data impact | known
 
 ## Companion & study UX standards
 
-- Keep `src/rabu/plans/gate.py` review intervals at 1, 3, 7 and then 14 days. Count only completed 15/25/45/60-minute focus sessions. Cancellation earns zero. Store normal progress in `.data/gate.sqlite`. Use an in-memory demo notebook.
-- Use the six currently allowlisted technical chapters in `src/rabu/plans/study.py`. Treat additional sources as separate proposals. Fetch one requested outline, save validated practice steps in `.data/plans/` and resume offline. Do not promise arbitrary URL ingestion.
-- Use Pointing for highlighted workflow steps and Reaching for unanchored steps. Quiet mode preserves due popups while suppressing gestures and bubbles. Store preferences in `.data/companion.ini` and pending reminders in `.data/reminders.sqlite3`. Test rollover and overdue delivery via `src/rabu/reminders.py`.
+- Keep `src/rabu/features/learning/notebook.py` review intervals at 1, 3, 7 and then 14 days. Count only completed 15/25/45/60-minute focus sessions. Cancellation earns zero. Store normal progress in `.data/gate.sqlite`. Use an in-memory demo notebook.
+- Use the six currently allowlisted technical chapters in `src/rabu/features/learning/study.py`. Treat additional sources as separate proposals. Fetch one requested outline, save validated practice steps in `.data/plans/` and resume offline. Do not promise arbitrary URL ingestion.
+- Use Pointing for highlighted workflow steps and Reaching for unanchored steps. Quiet mode preserves due popups while suppressing gestures and bubbles. Store preferences in `.data/companion.ini` and pending reminders in `.data/reminders.sqlite3`. Test rollover and overdue delivery via `src/rabu/features/reminders/store.py`.
 
 ## Codex slicing handoff
 
@@ -90,7 +90,7 @@ Validation: exact commands, expected results and outstanding manual checks
 Use `docs/TESTING.md` from the project root with the environment activated. For behavior changes, run the affected tests and both demo scenarios. For planning or pitch work, cite dated `docs/RELEASE_EVIDENCE.md` results and distinguish proposed checks from executed checks.
 
 ```powershell
-python -m pytest -q tests/reminders/test_reminders.py tests/analyze/test_gate.py tests/study/test_companion_study.py tests/unit/test_architecture.py
+python -m pytest -q tests/reminders/test_reminders.py tests/learning/test_planner.py tests/learning/test_companion_study.py tests/unit/test_architecture.py
 ```
 
 Use this packaged check with a fresh directory per scenario. Resolve the actual build first. Report missing binaries or nonzero exits. Label older builds separately from current source.

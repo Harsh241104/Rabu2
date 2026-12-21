@@ -11,12 +11,12 @@ from typing import Any
 from rabu.application.ports import AnalysisProvider, Overlay, PlanStore, ScreenCapture, SessionStore
 from rabu.domain.models import AnalysisRequest, AnalysisResponse, HighlightTarget, Hint, RoadmapStep
 from rabu.domain.sessions import SessionEvent, SessionRecord
-from rabu.guidance.bug_mode import BugGuidanceSession
-from rabu.guidance.engine import GuidanceEngine
-from rabu.guidance.workflow_mode import WorkflowGuidanceSession
+from rabu.features.history.renderer import render_summary
+from rabu.features.learning.guidance.bug_mode import BugGuidanceSession
+from rabu.features.learning.guidance.engine import GuidanceEngine
+from rabu.features.learning.guidance.workflow_mode import WorkflowGuidanceSession
 from rabu.privacy.consent import AnalyzeConsent, ConsentManager
 from rabu.privacy.redaction import redact_bytes, redact_text
-from rabu.summary.renderer import render_summary
 
 
 @dataclass(frozen=True, slots=True)

@@ -12,21 +12,26 @@ from functools import cached_property
 from uuid import uuid4
 
 from rabu.application.service import AnalysisRun, RabuApplication
-from rabu.config import ProviderConfig, is_local_endpoint, load_environment, validate_endpoint
 from rabu.desktop.capture import ApprovedFileCapture, DemoCapture, FullScreenCapture
 from rabu.desktop.uia import snapshot_interactive_controls
 from rabu.domain.enums import GuidanceMode
 from rabu.domain.sessions import SessionRecord
-from rabu.guidance.engine import GuidanceEngine
+from rabu.features.history.renderer import render_summary
+from rabu.features.learning.guidance.engine import GuidanceEngine
+from rabu.features.learning.notebook import Card, Notebook
+from rabu.features.learning.study import CHAPTERS, fetch_chapter
+from rabu.features.settings.config import (
+    ProviderConfig,
+    is_local_endpoint,
+    load_environment,
+    validate_endpoint,
+)
 from rabu.plans.cache import DesktopPlanCache, PlanCache
-from rabu.plans.gate import Card, Notebook
-from rabu.plans.study import CHAPTERS, fetch_chapter
 from rabu.privacy.windows_ocr import mask_cloud_image
 from rabu.providers.demo import DemoProvider
 from rabu.providers.ollama import OllamaRuntime, OllamaStartupError
 from rabu.providers.online import OnlineProvider, ProviderError
 from rabu.storage.repository import SessionRepository
-from rabu.summary.renderer import render_summary
 from rabu.verification.python_checks import verify_python_source
 
 __all__ = ["ApplicationFactory", "Card", "FullScreenCapture", "replay"]

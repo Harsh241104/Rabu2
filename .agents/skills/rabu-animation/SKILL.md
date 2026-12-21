@@ -5,7 +5,7 @@ description: Design, bake, review and test animation for Fird, the Rabu desktop 
 
 # Rabu animation
 
-Read docs/PROJECT_CONTEXT.md and the current branch state first. Trace the requested gesture from the tutor or floating pet into src/rabu/desktop/floating.py. The web prototype is archived. Work on character motion only unless asked for other changes.
+Read docs/PROJECT_CONTEXT.md and the current branch state first. Trace the requested gesture from the tutor or floating pet into src/rabu/features/fird/floating.py. The web prototype is archived. Work on character motion only unless asked for other changes.
 
 ## Plan the acting
 

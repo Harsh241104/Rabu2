@@ -4,8 +4,8 @@ import pytest
 
 from rabu import bootstrap
 from rabu.desktop.panels import ToolsDialog
-from rabu.desktop.window import RabuWindow
 from rabu.domain.enums import GuidanceMode
+from rabu.features.learning.tutor import RabuWindow
 from rabu.plans.cache import DesktopPlanCache, PlanCache
 from rabu.providers.demo import DemoProvider
 

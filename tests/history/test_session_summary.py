@@ -5,9 +5,9 @@ from pathlib import Path
 from rabu.app import DemoApplication
 from rabu.desktop.capture import DemoCapture
 from rabu.domain.enums import GuidanceMode
+from rabu.features.history.renderer import render_summary
 from rabu.providers.demo import DemoProvider
 from rabu.storage.repository import SessionEvent, SessionRepository
-from rabu.summary.renderer import render_summary
 
 FIXTURES = Path(__file__).parents[2] / "demo" / "fixtures"
 

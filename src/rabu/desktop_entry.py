@@ -2,8 +2,8 @@
 
 import argparse
 
-from rabu.desktop.window import launch_desktop
 from rabu.domain.enums import GuidanceMode
+from rabu.features.learning.tutor import launch_desktop
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
@@ -15,7 +15,7 @@ if __name__ == "__main__":
     if args.preview_emotions:
         from PySide6.QtWidgets import QApplication
 
-        from rabu.desktop.floating import EmotionPreview
+        from rabu.features.fird.floating import EmotionPreview
 
         app = QApplication([])
         preview = EmotionPreview()

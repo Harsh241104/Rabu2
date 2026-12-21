@@ -34,43 +34,59 @@ def imports(path):
     "layer,allowed",
     [
         ("domain", ("domain",)),
-        ("guidance", ("domain", "guidance")),
-        ("summary", ("domain", "summary")),
+        ("features/learning/guidance", ("domain", "features.learning.guidance")),
+        ("features/history", ("domain", "features.history")),
         (
             "application",
             (
                 "application",
                 "domain",
-                "guidance",
-                "summary",
+                "features.learning.guidance",
+                "features.history",
                 "privacy.consent",
                 "privacy.redaction",
             ),
         ),
         (
-            "desktop/window.py",
+            "features/learning/tutor.py",
             (
                 "application",
                 "domain",
                 "bootstrap",
-                "desktop.pet",
-                "desktop.floating",
-                "desktop.home",
+                "features.fird.pet",
+                "features.fird.floating",
+                "features.fird.home",
                 "desktop.overlay",
                 "desktop.selection",
                 "desktop.uia",
                 "desktop.panels",
+                "features.learning.planner",
             ),
         ),
-        ("desktop/home.py", ("bootstrap", "desktop.floating", "reminders")),
-        ("desktop/avatars.py", ()),
-        ("desktop/floating.py", ("reminders", "desktop.avatars")),
-        ("desktop/panels.py", ("bootstrap", "verification.patch_engine", "desktop.avatars")),
-        ("__main__.py", ("bootstrap", "domain", "desktop.window")),
+        (
+            "features/fird/home.py",
+            ("bootstrap", "features.fird.floating", "features.learning.exam"),
+        ),
+        ("features/fird/avatars.py", ("desktop.ASSET_DIR",)),
+        (
+            "features/fird/floating.py",
+            ("features.reminders.store", "features.fird.avatars", "desktop.ASSET_DIR"),
+        ),
+        (
+            "desktop/panels.py",
+            ("bootstrap", "features.copilot.dialog", "features.fird.avatars", "desktop.style"),
+        ),
+        ("features/copilot/dialog.py", ("features.copilot.patch_engine", "desktop.style")),
+        ("features/learning/planner.py", ("bootstrap", "desktop.style")),
+        ("features/learning/notebook.py", ("features.learning.focus",)),
+        ("features/learning/exam.py", ()),
+        ("features/learning/focus.py", ()),
+        ("__main__.py", ("bootstrap", "domain", "features.learning.tutor")),
     ],
 )
 def test_dependencies_point_inward(layer, allowed):
     base = PACKAGE / layer
+    assert base.exists(), layer
     for path in [base] if base.is_file() else base.rglob("*.py"):
         for module in imports(path):
             if module.startswith("rabu."):
@@ -78,7 +94,7 @@ def test_dependencies_point_inward(layer, allowed):
                     module == "rabu." + name or module.startswith(f"rabu.{name}.")
                     for name in allowed
                 ), (path, module)
-            if layer in {"domain", "application", "guidance", "summary"}:
+            if layer in {"domain", "application", "features/learning/guidance", "features/history"}:
                 assert module.split(".")[0] not in {"PySide6", "sqlite3", "urllib", "subprocess"}, (
                     path
                 )

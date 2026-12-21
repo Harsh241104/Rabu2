@@ -75,8 +75,8 @@ requires the session record described below.
 | --- | --- | --- |
 | 1 · Understand | Define the learner's problem and acceptance criteria | [Idea](IDEA.md), [user stories](USER_STORIES.md), [PRD](PRD.md). User interviews remain unverified. |
 | 2 · Plan | Prioritize consent and offline demos | [Plan](../PLANS.md), [agent rules](../AGENTS.md), [workflow](WORKFLOW.md) |
-| 3 · Build | Encode approved captures in memory and recover reminders | `35814fb` and `0026559`, [capture](../src/rabu/desktop/capture.py), [reminders](../src/rabu/reminders.py) |
-| 4 · Test | Exercise hints, recovery and offline scenarios | [Bug ladder](../tests/tutor/test_bug_guidance.py), [recovery](../tests/tutor/test_guidance_recovery.py), [demo tests](../tests/demo/test_demo_application.py), [rerun](#independent-local-checks) |
+| 3 · Build | Encode approved captures in memory and recover reminders | `35814fb` and `0026559`, [capture](../src/rabu/desktop/capture.py), [reminders](../src/rabu/features/reminders/store.py) |
+| 4 · Test | Exercise hints, recovery and offline scenarios | [Bug ladder](../tests/learning/test_bug_guidance.py), [recovery](../tests/learning/test_guidance_recovery.py), [demo tests](../tests/demo/test_demo_application.py), [rerun](#independent-local-checks) |
 | 5 · Review | Check cancellation, consent boundaries and confirmed edits | `e72802c` and `5c82f52`, [security rules](SECURITY.md), [patch tests](../tests/copilot/test_patch_engine.py). No independent reviewer is claimed. |
 | 6 · Document | Explain capture boundaries and record design choices in `719b81b` and `14e802d` | [Architecture](ARCHITECTURE.md), [decisions](DECISIONS.md), [tutor screenshot](screenshots/tutor.png). The image shows layout only. |
 | 7 · Ship | Package and replay both Windows demos | [Build script](../scripts/build_windows.ps1), [demo script](DEMO_SCRIPT.md), [archive check](#independent-local-checks). [Published ZIP](#windows-release-v010). |

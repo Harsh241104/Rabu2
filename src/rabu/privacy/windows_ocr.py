@@ -5,7 +5,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from rabu.config import helper_environment
+from rabu.features.settings.config import helper_environment
 
 # Only the static script appears in the command line. Image data travels via stdin.
 _OCR = r"""
@@ -33,7 +33,10 @@ $bands = @()
 foreach ($line in $result.Lines) {
     $compact = $line.Text -replace '\s',''
     if ($compact -match 'privatekey') { throw 'Private key material' }
-    if ($compact -match '(?:student|candidate)[-_]?[i1l]d|registration[-_]?([i1l]d|number)|password|passwd|pwd[:=]|apikey|api[-_]key|token|secret|bearer|authorization|connectionstring|sk[-_]|gh[pousr]_|github_pat_|xox[baprs]-|AIza|AKIA|://[^/]+:[^/]+@') {
+    # Windows OCR sometimes drops the I in ID or reads it as an apostrophe.
+    # Bound the shortened label to avoid hiding ordinary words like studentDetails.
+    $shortId = $compact -match "(?:student|candidate|registration)[-_]?['\u2018\u2019|]?d(?=$|[:=#\d-])"
+    if ($shortId -or $compact -match '(?:student|candidate)[-_]?[i1l]d|registration[-_]?([i1l]d|number)|password|passwd|pwd[:=]|apikey|api[-_]key|token|secret|bearer|authorization|connectionstring|sk[-_]|gh[pousr]_|github_pat_|xox[baprs]-|AIza|AKIA|://[^/]+:[^/]+@') {
         foreach ($word in $line.Words) {
             $box = $word.BoundingRect
             $bands += ,@([int]$box.Y, [int]$box.Height)

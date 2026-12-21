@@ -46,7 +46,7 @@ def main() -> int:
             return 1
     elif args.desktop:
         try:
-            from rabu.desktop.window import launch_desktop
+            from rabu.features.learning.tutor import launch_desktop
         except ImportError as exc:
             print("Desktop mode requires the optional 'desktop' dependencies: PySide6.")
             print(exc)

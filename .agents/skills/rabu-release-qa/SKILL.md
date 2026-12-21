@@ -80,7 +80,7 @@ $env:QT_SCALE_FACTOR=$null
 $env:QT_QPA_PLATFORM='offscreen:configfile=tests/fixtures/two-displays.json'
 python -m pytest -q tests/desktop/test_desktop_acceptance.py
 $env:QT_QPA_PLATFORM='offscreen'
-python -m pytest -q tests/reminders/test_reminders.py tests/analyze/test_gate.py tests/study/test_companion_study.py
+python -m pytest -q tests/reminders/test_reminders.py tests/learning/test_planner.py tests/learning/test_companion_study.py
 ```
 
 Record native device ratios and effective scaling. Adjust the multiplier for a host already scaled above 100%. Check the negative-origin virtual pair, overlay center and borders, actual tray restore, reminder acknowledgement, quiet mode and completed-only focus credits separately.

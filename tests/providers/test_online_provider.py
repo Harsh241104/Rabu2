@@ -8,8 +8,8 @@ from urllib.request import Request
 
 import pytest
 
-from rabu.config import ProviderConfig
 from rabu.domain.models import AnalysisRequest
+from rabu.features.settings.config import ProviderConfig
 from rabu.providers.online import RESPONSE_SCHEMA, OnlineProvider, ProviderError
 
 
