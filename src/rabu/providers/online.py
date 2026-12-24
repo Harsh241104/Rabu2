@@ -50,6 +50,22 @@ _WALKTHROUGH = re.compile(
 )
 
 
+def _check_requested_guidance(request: AnalysisRequest, document: object) -> AnalysisResponse:
+    """Apply the same checks to the initial draft and its one allowed correction."""
+    result = parse_guidance(document)
+    if request.roadmap:
+        if len(result.steps) != 10:
+            raise GuidanceError("Expected exactly 10 roadmap steps.")
+        # Small local models can loop over an entire sequence to fill the schema.
+        instructions = [" ".join(step.explanation.casefold().split()) for step in result.steps]
+        triples = [tuple(instructions[i : i + 3]) for i in range(len(instructions) - 2)]
+        if any(len(set(block)) == 3 and block in triples[:i] for i, block in enumerate(triples)):
+            raise GuidanceError("Replace the repeated sequence of instructions with new steps.")
+    elif _wants_hints(request) and all(h.text.endswith("?") for h in result.hints):
+        raise GuidanceError("Four questions leave the bug unresolved. Give a fix at level 4.")
+    return result
+
+
 def _wants_hints(request: AnalysisRequest) -> bool:
     if request.roadmap:
         return False
@@ -383,10 +399,7 @@ class OnlineProvider:
         if _wants_hints(request) and isinstance(document, dict) and document.get("mode") != "bug":
             raise ProviderError("Requested hints but received another guidance mode.")
         try:
-            result = parse_guidance(document)
-            if request.roadmap and len(result.steps) != 10:
-                raise GuidanceError("Expected exactly 10 roadmap steps.")
-            return result
+            return _check_requested_guidance(request, document)
         except GuidanceError as exc:
             if not isinstance(document, dict) or document.get("mode") not in ("bug", "workflow"):
                 raise ProviderError(f"Invalid guidance: {exc}") from exc
@@ -415,10 +428,7 @@ class OnlineProvider:
             try:
                 if not isinstance(corrected, dict) or corrected.get("mode") != document["mode"]:
                     raise GuidanceError("The correction changed the guidance mode.")
-                result = parse_guidance(corrected)
-                if request.roadmap and len(result.steps) != 10:
-                    raise GuidanceError("Expected exactly 10 roadmap steps.")
-                return result
+                return _check_requested_guidance(request, corrected)
             except GuidanceError as invalid:
                 raise ProviderError(f"Invalid guidance: {invalid}") from invalid
 

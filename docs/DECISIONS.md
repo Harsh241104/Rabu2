@@ -335,3 +335,9 @@ Use the Vercel Hobby project `meet-fird` for the public hackathon link. Deploy o
 ## 2026-12-19 — Feature navigation
 
 Group focused tests by feature and link to their implementation from [the feature guide](../tests/README.md). Shared capture, privacy, provider and storage code keeps its existing import paths. Scripts that call individual tests must use the new paths. Full discovery still starts at `tests`.
+
+## Decision 043 - Check keyboard access and incomplete guidance before submission
+
+On 25 December 2026, synthetic requests exposed two ways a structurally valid answer could leave a learner stuck. For explicit hints, four texts ending in question marks trigger the existing one-correction path. For an explicit ten-step roadmap, the same applies to a repeated block of three distinct explanations after case and whitespace normalization. Recheck the correction before accepting it. These narrow checks can reject intentional repetition and add latency within the provider timeout. They cannot establish factual accuracy. Keep the existing model-neutral prompt and never run suggested commands.
+
+The packaged checks now send Qt key events inside the demo window, including Tab, explicit Reveal, Escape and return to the same step. No system-wide key injection or QtTest runtime dependency is needed. Let the tutor's scroll area handle long errors. A fixed 120-pixel label clipped the recovery instructions.

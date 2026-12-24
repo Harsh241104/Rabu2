@@ -75,7 +75,7 @@ foreach ($scenario in 'bug', 'workflow') {
 }
 ```
 
-The packaged checks exercise Qt controls with local fixtures. They do not verify cloud availability or clean-machine layout. See [release evidence](RELEASE_EVIDENCE.md) for actual results and [the demo script](DEMO_SCRIPT.md) for interactive steps.
+The packaged checks use local fixtures and send Qt key events from Fird through Home to the session summary. They advance to the second item, collapse with Escape and resume with Enter. Bug mode must stop at the third hint and reach Reveal by Tab. The checks also open History and Verify Python programmatically. They do not verify cloud availability or clean-machine layout. See [release evidence](RELEASE_EVIDENCE.md) for actual results and [the demo script](DEMO_SCRIPT.md) for interactive steps.
 
 ## Unit tests
 

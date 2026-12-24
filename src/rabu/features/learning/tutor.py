@@ -292,7 +292,6 @@ class RabuWindow:
                 self._status = QLabel("What are you working on?")
                 self._status.setObjectName("statusLabel")
                 self._status.setWordWrap(True)
-                self._status.setMaximumHeight(120)
                 self._status.setMinimumWidth(0)
                 self._status.setTextFormat(Qt.TextFormat.PlainText)
                 self._status.setAlignment(

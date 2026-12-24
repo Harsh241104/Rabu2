@@ -155,6 +155,45 @@ def test_one_text_only_repair_at_original_endpoint(path):
     assert RESPONSE_SCHEMA["properties"]["steps"]["maxItems"] == 20
 
 
+@pytest.mark.parametrize("roadmap", [True, False])
+@pytest.mark.parametrize("repairs", [True, False])
+def test_repetitive_drafts_get_one_text_only_correction(roadmap, repairs):
+    calls = []
+
+    def transport(request, timeout):
+        calls.append(json.loads(request.data))
+        fixed = repairs and len(calls) == 2
+        if roadmap:
+            draft = workflow()
+            for i, step in enumerate(draft["steps"]):
+                step["explanation"] = f"Check value {i if fixed else i % 3}"
+        else:
+            draft = {
+                "mode": "bug",
+                "title": "Debug a loop",
+                "summary": "Inspect the boundary",
+                "hints": [
+                    {"level": i, "title": "Loop", "text": f"What happens at {i}?"}
+                    for i in range(1, 5)
+                ],
+            }
+            if fixed:
+                draft["hints"][-1]["text"] = "Use range(5) to include 4."
+        return json.dumps({"message": {"content": json.dumps(draft)}}).encode()
+
+    provider = OnlineProvider(ProviderConfig("http://localhost/api/chat", model="test"), transport)
+    request = AnalysisRequest(IMAGE, goal="Help me debug a loop", roadmap=roadmap)
+    if repairs:
+        response = provider.analyze(request)
+        assert len(response.steps) == 10 if roadmap else len(response.hints) == 4
+    else:
+        with pytest.raises(ProviderError, match="repeated sequence|Four questions"):
+            provider.analyze(request)
+    assert len(calls) == 2
+    assert "images" not in calls[1]["messages"][0]
+    assert request.goal not in json.dumps(calls[1])
+
+
 def test_invalid_correction_stops_and_reports_only_safe_reason():
     calls = []
 
