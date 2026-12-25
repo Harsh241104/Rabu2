@@ -1,6 +1,47 @@
 # Windows release evidence
 
-Updated 2026-12-19
+Updated 2026-12-25
+
+## Submission checks on 2026-12-25
+
+The source passed all 301 tests with offscreen Qt, Ruff lint and formatting for 134 files and strict mypy for 71 application files. The keyboard, desktop acceptance and demo verification cases passed ten checks per configuration at effective 100%, 125%, 150% and 200% on one Windows display, then on the virtual mixed-scale pair. A narrow-window regression test exposed a 120-pixel cap on the status label. Removing that cap let the tutor scroll through the complete error. Opening Analyze by keyboard starts no service or capture. Escape preserves the task field and the second guidance item. Separate tests cover text entry, modal dialogs and focus in an unrelated Qt window.
+
+Local Ollama `qwen2.5vl:3b` on the native loopback route received an 800 × 450 synthetic Python division error and a blank image paired with a Windows virtual environment goal. Two baseline runs returned four questions without a concrete fix in 14.3 and 24.6 seconds. Two workflow runs showed first steps at 41.5 and 3.9 seconds and completed in 77.1 and 37.2 seconds with repeated instructions. Trials overlapped other checks. A candidate prompt gave incorrect advice and was discarded. [Decision 043](DECISIONS.md#decision-043---check-keyboard-access-and-incomplete-guidance-before-submission) records the validation change. Use the fixed demo lessons for a predictable presentation. Live guidance still needs human review.
+
+## Windows 0.1.2 verification on 2026-12-24
+
+Tested commit `68fcc584fc34197bbb4e6036109f778f6ae61ce8` on Windows 11 Home
+build 26300, Python 3.13.5, PySide6 6.12.1, PyInstaller 6.22.3 and WiX 3.14.1.
+Local test packages are in `dist/qa-1224-68fcc58`. Both SHA-256 sidecars matched.
+
+| Local artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Rabu-Windows.zip | 49,555,053 | `aa2edb81aac27f8ff0fa44a34a4002761a972d99853a5794a0bcbb7dd29f8c51` |
+| Rabu-0.1.2.msi | 49,430,528 | `9b1d21969b48435dbc9e2903809f0fe83bb3f3d7cc402621cea4ea4259621253` |
+
+- **Source.** Ruff lint and formatting passed for 134 files, strict mypy passed for 71 application files and all 294 offscreen tests passed. The first isolated pytest invocation could not import `scripts`. Adding the checkout root to the test process's `PYTHONPATH` fixed collection. Packaged checks cleared that variable.
+- **Local packaging.** The PowerShell wrapper stopped on redirected PyInstaller diagnostics after collection. Resumed the verification block of `build_windows.ps1 -Verify` against the collected files. Archive integrity, required assets, private path exclusions and the pinned WiX check passed. Windows Installer administrative extraction returned 1619 from the workspace. A hash-verified copy extracted successfully under the Windows temp folder. All 196 runtime files matched the extracted ZIP by SHA-256. Bug and workflow self-checks exited 0 from both extractions. Each wrote only `.data/sessions.sqlite3` in its fresh working directory.
+- **Fresh Windows runner.** [Windows checks](https://github.com/Harsh241104/Rabu2/actions/runs/51546162952) independently built this commit, checked the ZIP and built the MSI. A second runner verified the CI installer digest, installed per user, passed both installed demo checks and uninstalled successfully. CI built its own artifacts. The hosted image includes development tools and network access.
+- **Display and tray.** Both desktop acceptance tests passed on one native 125% screen at effective 100%, 125%, 150% and 200% using Qt multipliers 0.8, 1, 1.2 and 1.6. An absolute Windows path in the offscreen platform option failed. The relative fixture path loaded two verified screens at 125% and 150%, with the left screen at (−1920, 120). Both tests passed there, including the transparent center and all four highlight edges. Separately, Windows UI Automation invoked the actual Rabu notification icon in the hidden icons panel. The source demo restored the same session and reopened at Hint 2.
+- **Privacy.** Native Windows OCR masked seven synthetic sensitive rows across two images, preserved three ordinary rows and rejected a blank image. The suite verified that an OCR failure stops cloud fallback before transport. No desktop pixels were captured or sent.
+- **Local provider fallback.** A bound, non-listening loopback port refused the primary connection. Live local Ollama `qwen2.5vl:3b` received a generated white 320 × 180 PNG and a request for ten steps to use a Python virtual environment on Windows. Each route used a 120-second fallback budget and returned ten validated steps with ignored features. Both previews matched their final first step. One trial per route in the order below, without controlling model warmth. Elapsed times include primary failure. These trials establish schema recovery only.
+
+| Local route | First preview | Complete | Ignored features |
+| --- | ---: | ---: | ---: |
+| `/api/chat` | 68.50 s | 82.64 s | 3 |
+| `/v1/chat/completions` | 33.26 s | 46.37 s | 2 |
+
+The extracted offscreen demo loaded Qt6Core.dll in PID 30428. After six seconds
+of warm-up, 16 samples over 75.3 seconds showed 65.9–69.9 MiB working set,
+39.2–43.3 MiB private memory and 0.266 CPU seconds consumed. Memory settled
+near 69.8 MiB working set. This idle sample excludes inference.
+
+**Release decision.** Keep these unsigned artifacts for testing. Missing code
+signing is a high distribution risk because Windows may block launch. No
+current signing certificate was found. The long wait for a preview is a medium
+usability concern. Physical mixed-scale capture, a clean offline PC without
+development tools, a genuine primary outage and the originally reported
+workflow with fresh Analyze approval remain open. No release was published.
 
 ## Fird hackathon preview
 
@@ -57,11 +98,12 @@ same verified ZIP completed without that warning.
 
 ## Codex Evidence Pack
 
-**Submission status — partial.** The [public repository](https://github.com/Harsh241104/Rabu2)
-includes [agent instructions](../AGENTS.md) and [commit history](https://github.com/Harsh241104/Rabu2/commits/master/).
-The current desktop changes are in [614b83a](https://github.com/Harsh241104/Rabu2/commit/614b83a)
-and the Windows checks in [4640aa6](https://github.com/Harsh241104/Rabu2/commit/4640aa6).
-The earlier [b95a8f4 review](https://github.com/Harsh241104/Rabu2/blob/b408fac/docs/RELEASE_EVIDENCE.md) predates avatar selection.
+Start with the [live demo](https://meet-fird.vercel.app/#demo) or the
+[Windows v0.1.2 beta](https://github.com/Harsh241104/Rabu2/releases/tag/v0.1.2).
+The [public repository](https://github.com/Harsh241104/Rabu2) includes
+[agent instructions](../AGENTS.md), [commit history](https://github.com/Harsh241104/Rabu2/commits/master/),
+[tests](../tests/README.md) and [setup instructions](../README.md#run-on-windows).
+The latest source includes checks added after the downloadable beta.
 
 ### Lifecycle evidence index
 

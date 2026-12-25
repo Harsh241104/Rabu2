@@ -4,7 +4,7 @@
 
 ## Product
 
-Rabu is a Windows-only, lightweight desktop learning and software-workflow companion. The user opens **Analyze**, reviews the destination and explicitly approves a screen or image action. Rabu redacts likely secrets locally, sends the approved input to a configured provider when online, and gives step-by-step guidance through a small PySide6 desk pet with locally rendered poses. Since PR #10, Fird combines the tutor, reminders and study tools in one PySide6 application. Start with [the source feature inventory](../src/rabu/features/README.md), [the feature matrix](../README.md#choose-a-mode) and [file map](FILE_MAP.md).
+Rabu is a Windows-only, lightweight desktop learning and software-workflow companion. The user opens **Analyze**, reviews the destination and explicitly approves a screen or image action. Rabu redacts likely secrets locally, sends the approved input to a configured provider when online, and gives step-by-step guidance through a small PySide6 desk pet with locally rendered poses. Since PR #10, Fird combines the tutor, reminders and study tools in one PySide6 application. Start with [the source feature inventory](../src/rabu/features/README.md), [the feature matrix](GUIDE.md#choose-a-mode) and [file map](FILE_MAP.md).
 
 ## Local companion
 
@@ -53,7 +53,7 @@ After an online plan is cached, offline mode can replay the roadmap, preserve pr
 - `bootstrap.py` wires adapters to the shared services in `application/`. Dependency and privacy checks live in `tests/unit/test_architecture.py`.
 - The desktop supports optional task context, session-only provider settings, progress, offline resume, history and local Python syntax checks.
 - The CLI supports `--demo-mode`, `--analyze IMAGE`, and `--offline-plan PLAN_ID`.
-- The earlier four-slice build in `dist/release-5c82f52/Rabu` passes both packaged demo checks. Decisions 024-027 cover memory-only live input, acknowledged reminders, local workflow previews and the separate opt-in patch dialog. Tutor remains read-only. Live Ollama produced ten validated steps via both local protocols after controlled primary failures. See `docs/RELEASE_EVIDENCE.md` for timing, desktop checks and remaining physical acceptance.
+- The unsigned 0.1.2 test builds for `68fcc58` are in `dist/qa-1224-68fcc58`. All 294 tests passed. A fresh Windows runner installed its own build, passed both demos and uninstalled it. Local checks verified Windows tray restoration, synthetic OCR masking and ten validated steps via both Ollama protocols after controlled primary failures. See [release evidence](RELEASE_EVIDENCE.md) for timings, signing and outstanding physical checks.
 
 ## Current limitations
 

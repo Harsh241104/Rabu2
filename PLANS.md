@@ -8,14 +8,14 @@ Build a Windows-only, privacy-first desktop companion that analyzes user-approve
 
 The project will be built vertically: each milestone must produce a working, demonstrable slice of the product.
 
-## Branch progress as of 2026-12-13
+## Branch progress as of 2026-12-24
 
 | Milestone | Status | Evidence or remaining work |
 | --- | --- | --- |
 | M0-M4 | Implemented | Animated offline sprites, explicit approval, local redaction and step-by-step guidance. |
 | M5 | Partial | Local Ollama passed controlled network failures on both protocols. A genuine primary provider outage and the original user workflow remain unverified. |
 | M6 | Implemented | Recoverable plans, searchable history, finished-session deletion and summaries. |
-| M7 | Acceptance in progress | See release evidence. A clean Windows machine and physical multi-monitor checks remain. |
+| M7 | Acceptance in progress | Fresh Windows runner passed installation, both demos and removal. Signing, an offline clean PC and physical mixed-scale displays remain open. |
 | M7.1 | Implemented on `feature/rabu2-3d-model` | Fird, keyboard and tray controls, local reminders, focus sessions, spaced review and quizzes. |
 | M8 | Opt-in foundation | Single-file diffs, confirmation, rollback and file-bound restore previews. |
 | M9 | Partial | One-shot local label matching and approved checks pass synthetic tests. Reliable native control matching across applications is unverified. |
@@ -27,16 +27,16 @@ The project will be built vertically: each milestone must produce a working, dem
 - [x] Integrate UI phases 1–4, including task input, provider settings, privacy and fallback indicators, progress, saved plans, history and local Python syntax checks.
 - [x] Validate live cloud hints and a 10-step roadmap using synthetic inputs. Verify offline replay and a simulated primary outage with live Ollama fallback.
 - [x] Omit invalid optional highlights, request a bounded text-only correction for eligible drafts and report safe validation errors.
-- [x] Verify the combined companion source with 136 tests and Ruff. Investigate intermittent offscreen Qt stalls and repeat physical checks before release.
-- [x] Verify the earlier acceptance package with 134 tests, Ruff lint and both packaged demo self-checks. See [release evidence](docs/RELEASE_EVIDENCE.md) for test conditions and limitations.
+- [x] Verify the combined companion source with 294 tests, Ruff and strict mypy.
+- [x] Verify both packaged demos from the local ZIP and MSI, then install, exercise and remove an independent build on a fresh Windows runner. See [release evidence](docs/RELEASE_EVIDENCE.md) for test conditions and limitations.
 
 ## Remaining work in recommended order
 
 Defer real-world verification to the [final release checklist](#final-release-checklist) when development is complete.
 
 1. **Provider reliability (M5).** Recheck the reported workflow with fresh approval. Observe fallback during a genuine primary provider outage when available.
-2. **Desktop usability (M7.1).** Check approved capture and highlighting on physical mixed-scale monitors. Confirm that clicking the Windows tray icon restores the pet.
-3. **Release acceptance (M7).** Complete both demos on a clean Windows machine and record results in [release evidence](docs/RELEASE_EVIDENCE.md).
+2. **Desktop usability (M7.1).** Check approved capture and highlighting on physical mixed-scale monitors.
+3. **Release acceptance (M7).** Verify trusted signing and run both demos on a clean offline Windows PC without development tools. Record results in [release evidence](docs/RELEASE_EVIDENCE.md).
 4. **Optional follow-up.** Field-test local control matching, new trusted outlines, practice recommendations and file-bound restore previews. Keep broader rendering and video research separate from launch acceptance.
 
 ## Milestones
@@ -199,11 +199,11 @@ Run these checks when finishing the project, before public release. Keep develop
 
 - [ ] **AI response speed and accuracy (unverified).** Time the first useful hint or step and the complete response for representative bug and workflow tasks. Compare guidance with known correct outcomes.
 - [ ] **Provider fallback (unverified).** During a genuine primary provider outage, verify automatic recovery through the configured fallback and confirm that the UI identifies the active provider.
-- [ ] **Windows OCR and masking (unverified).** Use synthetic secrets with real Windows OCR. Inspect the masked payload locally and verify that OCR failure blocks remote submission.
+- [x] **Windows OCR and masking.** Native OCR masked seven synthetic rows, preserved three ordinary rows and rejected a blank image. The transport test blocked submission on OCR failure.
 - [ ] **Physical multi-monitor capture and highlighting (unverified).** Move the tutor between monitors with different scaling. Check approved full-display and region captures and verify highlight alignment near screen edges.
-- [ ] **System tray restoration (unverified).** Hide Fird to the Windows tray, restore it from the tray icon and confirm that the active session retains its progress.
+- [x] **System tray restoration.** Windows UI Automation invoked the native tray icon. Fird restored the same active demo session at Hint 2.
 - [ ] **Keyboard-only navigation (partially verified).** Complete both packaged demos from launch to summary without a mouse. Confirm that level 4 requires explicit Reveal and Esc preserves progress.
-- [ ] **Clean Windows PC (pending).** Set up the distributed package on a clean machine without development tools or API keys. Launch Rabu and complete both offline demos.
+- [ ] **Clean Windows PC (partially verified).** A fresh hosted Windows runner passed the installed demos and uninstall. Repeat on an offline PC without development tools or API keys.
 - [ ] **Memory and CPU during AI analysis (pending).** Record idle, active and peak working set and CPU usage during repeated live analyses. Check whether resource use settles after each session and report local model usage separately.
 
 ## Companion submission plan
